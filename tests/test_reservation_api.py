@@ -25,10 +25,12 @@ from crr.opportunity_model import Opportunity
 from crr.reservation_model import Reservation
 from crr.transaction_model import Transaction, transaction_reservations
 
-NOW = datetime(2026, 11, 3, 0, tzinfo=UTC)
-
 
 def reservation_fixture(state_quantity: str = "20.000"):
+    reference = datetime.now(UTC)
+    valid_from = reference - timedelta(days=1)
+    valid_until = reference + timedelta(days=7)
+    delivery_by = (valid_until - timedelta(days=1)).date().isoformat()
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -38,7 +40,9 @@ def reservation_fixture(state_quantity: str = "20.000"):
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     token = "buyer-secret"
     with factory.begin() as session:
-        session.add(Organization(id="org_a", name="Factory", status="ACTIVE", created_at=NOW))
+        session.add(
+            Organization(id="org_a", name="Factory", status="ACTIVE", created_at=valid_from)
+        )
         session.add_all(
             [
                 Actor(
@@ -47,7 +51,7 @@ def reservation_fixture(state_quantity: str = "20.000"):
                     name="Seller",
                     role="ORG_ADMIN",
                     active=True,
-                    created_at=NOW,
+                    created_at=valid_from,
                 ),
                 Actor(
                     id="act_buyer",
@@ -55,7 +59,7 @@ def reservation_fixture(state_quantity: str = "20.000"):
                     name="Buyer",
                     role="ORG_ADMIN",
                     active=True,
-                    created_at=NOW,
+                    created_at=valid_from,
                 ),
             ]
         )
@@ -86,7 +90,7 @@ def reservation_fixture(state_quantity: str = "20.000"):
                     "executions:cancel",
                 ],
                 revoked=False,
-                created_at=NOW,
+                created_at=valid_from,
             )
         )
         session.add(
@@ -95,7 +99,7 @@ def reservation_fixture(state_quantity: str = "20.000"):
                 organization_id="org_a",
                 name="Yard",
                 provenance={"source_type": "TEST"},
-                created_at=NOW,
+                created_at=valid_from,
             )
         )
         session.add(
@@ -106,7 +110,7 @@ def reservation_fixture(state_quantity: str = "20.000"):
                 version=1,
                 created_by="act_seller",
                 provenance={"source_type": "TEST"},
-                created_at=NOW,
+                created_at=valid_from,
             )
         )
         session.add(
@@ -120,8 +124,8 @@ def reservation_fixture(state_quantity: str = "20.000"):
                 unit="t",
                 unit_registry_version="CRR-UNITS-0.1",
                 location_id="loc_a",
-                effective_at=NOW,
-                recorded_at=NOW,
+                effective_at=valid_from,
+                recorded_at=valid_from,
                 created_by="act_seller",
                 provenance={"source_type": "TEST"},
                 quality={},
@@ -148,14 +152,14 @@ def reservation_fixture(state_quantity: str = "20.000"):
                 quantity_value=Decimal("20.000"),
                 quantity_unit="t",
                 unit_registry_version="CRR-UNITS-0.1",
-                valid_from=NOW,
-                valid_until=datetime(2026, 12, 1, tzinfo=UTC),
+                valid_from=valid_from,
+                valid_until=valid_until,
                 status="OPEN",
                 version=1,
                 created_by="act_seller",
                 provenance={"source_type": "TEST"},
-                created_at=NOW,
-                updated_at=NOW,
+                created_at=valid_from,
+                updated_at=valid_from,
             )
         )
         session.add(
@@ -172,17 +176,17 @@ def reservation_fixture(state_quantity: str = "20.000"):
                 price=Decimal("125.50"),
                 currency="SAR",
                 delivery_terms={"incoterm": "DAP"},
-                timing_terms={"delivery_by": "2026-11-30"},
+                timing_terms={"delivery_by": delivery_by},
                 route_assumptions={"route_id": "route_a"},
                 conditions={},
-                valid_from=NOW,
-                valid_until=datetime(2026, 12, 1, tzinfo=UTC),
+                valid_from=valid_from,
+                valid_until=valid_until,
                 status="ACCEPTED",
                 version=2,
                 created_by="act_seller",
                 provenance={"source_type": "TEST"},
-                created_at=NOW,
-                updated_at=NOW,
+                created_at=valid_from,
+                updated_at=valid_from,
             )
         )
         session.add(
@@ -194,7 +198,7 @@ def reservation_fixture(state_quantity: str = "20.000"):
                 proposer_actor_id="act_seller",
                 recipient_actor_id="act_buyer",
                 accepted_by="act_buyer",
-                accepted_at=NOW,
+                accepted_at=valid_from,
                 terms_snapshot=json.dumps(
                     {
                         "quantity": {
@@ -205,15 +209,15 @@ def reservation_fixture(state_quantity: str = "20.000"):
                         "price": "125.50",
                         "currency": "SAR",
                         "delivery_terms": {"incoterm": "DAP"},
-                        "timing_terms": {"delivery_by": "2026-11-30"},
-                        "valid_from": NOW.isoformat(),
-                        "valid_until": datetime(2026, 12, 1, tzinfo=UTC).isoformat(),
+                        "timing_terms": {"delivery_by": delivery_by},
+                        "valid_from": valid_from.isoformat(),
+                        "valid_until": valid_until.isoformat(),
                     }
                 ),
                 status="ACTIVE",
                 version=1,
-                created_at=NOW,
-                updated_at=NOW,
+                created_at=valid_from,
+                updated_at=valid_from,
                 provenance=json.dumps({"source_type": "TEST"}),
             )
         )
@@ -432,6 +436,7 @@ def test_active_transaction_locks_linked_reservation_from_release():
     assert created.status_code == 201, created.text
     reservation_id = created.json()["data"]["id"]
     factory = sessionmaker(bind=engine, expire_on_commit=False)
+    created_at = datetime.now(UTC)
     with factory.begin() as session:
         session.add(
             Transaction(
@@ -457,8 +462,8 @@ def test_active_transaction_locks_linked_reservation_from_release():
                 status="AGREED",
                 version=1,
                 created_by="act_buyer",
-                created_at=NOW,
-                updated_at=NOW,
+                created_at=created_at,
+                updated_at=created_at,
                 provenance={"source_type": "TEST"},
             )
         )
