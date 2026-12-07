@@ -1,0 +1,5 @@
+# Go-to-market strategy
+
+Riyadh Second Industrial City plus first same-grade local truck basin. Prioritize Rawatim or another qualified repeat HDPE procurement/QA buyer, Al Watania and National Plastic Factory for supplier screening, RAPFCO and Al Qaryan as capacity/offtake alternatives (K01–K04/F01). Napco integrated service comparator E06; WASCO/MEPCO OCC fallback F02/F03; Ma’aden aluminum capability benchmark F04. Freight vetting via providers incl. TruKKer and validate authority directly, SASO/SAAC for accredited methods, MODON/Monsha’at for channels, KAUST TAQADAM for optional entrepreneur support, and Zadna for Qassim date opportunity. All are public prospects, uncontacted and uncommitted. Founder recruits buyer then two suppliers, obtains actual QA and cost history, closes a direct authorized agreement, delivers and independently verifies the physical load, invoices the fee and collects payment. Verify two paid repeats before development decisions.
+
+[prospective_organizations.csv](prospective_organizations.csv) · [15_CUSTOMER_VALIDATION_PLAN.md](15_CUSTOMER_VALIDATION_PLAN.md)

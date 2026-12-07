@@ -1,0 +1,35 @@
+# Master Directive 001 status
+
+## A · Workspace recovery complete, 2026-12-08
+
+Verified a clean Linux clone of RayAKaan/CRR at ed444bd37af42b605b828b0988539cc7b29e7d00 and created local research/phase-00. GitHub has no research ref. Original Windows checkout, fuller A–K materials and uncommitted state are unavailable. Private recovery copy accessible. Read-only Git identity and status checks passed.
+
+## B · Phase 0 reconciliation, 2026-12-08
+
+Restored all 29 requested filenames from the recovery copy. Added [reconciliation](../research/phase-00-reconciliation.md), [validation register](../research/primary-validation-register.md) and appended Phase 0 status. Independent sample checked ten crucial source IDs. CSV, source IDs, internal links, 75 formula cells, four scoring scenarios and three shipment cases checked. Fidelity to unavailable fuller A–K remains open and 68 sources retain inherited classification. No primary evidence. Next C: document strategy and gate change without replacing original work. Founder approval needed before field outreach or pilot activation.
+
+## C · Strategic realignment, 2026-12-08
+
+Recorded [MD001-01](DECISIONS.md) and added dated links to five Phase 0 documents. Original rankings and economic inputs preserved. Research breadth and launch readiness are separately gated. Documentation-only review and diff check. Next D: audit pinned repository code, specs, CI and tests. No operational approval implied.
+
+## D · Baseline audit, 2026-12-08
+
+Saved [code/spec traceability and risk inventory](BASELINE_AUDIT.md) and [test execution](TEST_EXECUTION.md). Ordinary pytest 206 passed, 18 failed, one skipped. Root fixture expiry verified with the 19/19 ticking date-controlled diagnostic. Ruff, formatting, mypy and SQLite migration round trip passed. PostgreSQL SQL emitted offline. Live PostgreSQL startup blocked by AF_UNIX permission in this environment. Evidence and external Jev are documented only. Routing authorization and opportunity provenance gaps require architecture review. Next E: record governance and proposed foundation. No code repair or live pilot approval.
+
+## E · Governance and architecture, 2026-12-08
+
+Added concise root AGENTS.md and [governance](GOVERNANCE.md), [architecture/readiness](ARCHITECTURE.md), [Jev](JEV.md) and [performance plan](BENCHMARK_PLAN.md). Checked the [archived benchmark](JEV_BENCHMARK_EVIDENCE.md) against 495 × 4 predictions; no model inference run, legal decision or code change. Proposed design preserves existing specifications pending review for new contracts. Next F: reconcile programme phases and approve no implementation. Decisions MD001-D02 through D05 remain open.
+
+## F · Programme roadmap and handoff, 2026-12-08
+
+Saved [P00–P22 roadmap](ROADMAP.md), milestone crosswalk, dependency map and per-phase acceptance, [commercial gates](COMMERCIAL_GATES.md), [P01 preparation](PHASE_01_PREPARATION.md) and [file map and continuation](HANDOFF.md). The proposed P01 scope is ready for independent review. Development and commercial validation remain gated. Documentation checks verified target filenames, structural CSV checks, internal links, roadmap coverage, Git diff boundaries and clean whitespace. No new code tests were necessary for F; D results stand.
+
+| Local checkpoint | SHA |
+|---|---|
+| B | 36a948035d84b89e7f66b03b55adb313de52de38 |
+| C | 03f4ea9d3421454cbca9df91de745bd2edb06ba8 |
+| D | 1c938e33389983d88e592bce1c7b24823f548dbc |
+| E | 4e5e0a8682e00bb5589aa9ae49058f1d7b18e498 |
+| F | HEAD of local research/phase-00 at this checkpoint; obtain from git log -1 |
+
+Next: independent founder/technical-lead review of recovery limitations and MD001-D02 to D05. Then approve either the narrow P01 observation work or a fixture-only conformance task. Track fuller Windows documents, remaining source checks, PostgreSQL CI, authority gaps and provider licenses as open. Neither outreach nor physical dispatch is authorized by this file.
