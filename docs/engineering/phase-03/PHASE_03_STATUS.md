@@ -6,5 +6,6 @@ Directive 004 started from `154590fa7cce1a2921a959ff1baa978ab4b4117c` on 2026-12
 |---|---|---|
 | CP0 | Verified | [Baseline](BASELINE.md) preserves the Phase 0–2 receipts and passing main checks. |
 | CP1 | Established | [Governance and overlays](README.md); 16 decision dispositions, 15 gap dispositions and 13 inherited BL IDs. Design directions are provisional; no independent acceptance claimed. |
-| CP2 | Next | Freeze candidate/assessment semantics, explicit approval and current-fact revalidation. Start with P2-D01–P2-D03, GAP-01 and BL-01. |
-| CP3–CP17 | Pending | Follow Directive 004 order. Separately record blocked approvals without lifting any activation gate. |
+| CP2 | Proposed | [Route and authority](ROUTE_AND_AUTHORITY.md), 19 actions and 18 acceptance cases. P2-D01–P2-D03 remain review-gated; no release authority. |
+| CP3 | Next | Resolve the CI-03 basis contract and exact physical invariants. |
+| CP4–CP17 | Pending | Follow Directive 004 order. Separately record blocked approvals without lifting any activation gate. |

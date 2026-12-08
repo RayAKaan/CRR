@@ -1,0 +1,20 @@
+action,actor_and_scope,required_current_facts,required_approval,successful_effect,boundary
+REGISTER_RESOURCE,Organization contributor with write entitlement,Tenant membership and syntax,Existing registration policy,Create declared draft,No eligibility inferred
+UPDATE_DECLARATION,Scoped contributor,Expected version and attributable source,Correction mandate where applicable,New attributed declaration revision,Canonical successor rules separately apply
+PUBLISH_RESOURCE,Organization publisher,Disclosure purpose and current audience scope,Publish mandate if required,Authorized discoverable projection,No availability guarantee
+DISCOVER,Scoped requester,Current permitted disclosure and query scope,None beyond read permission,Derived candidates,No hold or grant
+ASSESS_ROUTE,Scoped assessor,Pinned facts applicability and reviewable unknowns,None to compute,Historical derived findings,Assessment has no operational authority
+CREATE_OFFER,Scoped offer originator,Current opportunity terms and semantic basis,Offer authority under product rules,Commercial proposal,No stock consumption
+ACCEPT_OFFER,Designated counterparty,Current terms snapshot and expected revision,Commercial counterparty assent,Attributed commercial acceptance,No physical grant
+CREATE_AGREEMENT,Scoped agreement participant,Accepted immutable terms and parties,Existing agreement policy,Commercial agreement snapshot,No physical grant
+RESERVE,Authorized agreement participant,Current source state and exact available balance with policy and terms,Scope-specific grant where mandated,Atomic exact hold,No custody change
+CANCEL_RESERVATION,Scoped holder or authorized operations role,Current reservation and conflicts with transaction use,Release/cancel mandate where required,Atomic terminal transition and released balance,No reversal of physical facts
+CREATE_TRANSACTION,Authorized agreement participant,Complete current exact allocation and agreement terms,Commercial authority and applicable current rule scope,Commercial commitment,No movement
+SCHEDULE_PLAN,Scoped planner with facility delegation,Current transaction capacity interval and readiness,Planning mandate where required,Attributed planned operation,Not permission to initiate operation
+AUTHORIZE_OPERATION,Separately approved executor,All current scoped conditions including legal capacity evidence and time,Explicit activity grant under exact route and policy,Proposed future narrowly scoped action record,Held in Directive 004
+REPORT_OPERATION,Scoped observer or reporter,Attributable occurrence and available transaction relationship,Report mandate independent of authority to initiate,Append report or exception,No new physical action or verified fact
+SUBMIT_EVIDENCE,Scoped submitter,Permitted case identity and admissibility metadata,Submission policy only,Quarantined upload and attribution,No truth or verification
+VERIFY_CLAIM,Qualified scoped verifier,Independence policy and evidence versions,Current claim-specific mandate,Append determination,Unrelated slices unaffected
+CORRECT_OBSERVATION,Scoped authorized correction actor,Exact predecessor and reason with evidence,Correction review where mandated,Append correction and supersession,Prior history retained
+RECONCILE,Qualified scoped reconciler,Current applicable balance and verified slices,Reconciliation mandate and disposition for exceptions,Append scoped balance and eligible successor,No generic loss or automatic settlement
+CLOSE_COMMERCIAL,Authorized commercial operator,Current lifecycle and terms with required reconciliations,Contractual authority and close conditions,Commercial close only,No inferred payment dispatch or physical completion
