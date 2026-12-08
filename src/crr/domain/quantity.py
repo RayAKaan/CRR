@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
@@ -50,6 +50,11 @@ def _fraction_to_decimal(value: Fraction) -> Decimal:
     # Build the terminating decimal without applying ambient context rounding.
     sign, digits, _ = Decimal(scaled).as_tuple()
     return Decimal((sign, digits, -scale))
+
+
+def sum_exact_decimals(values: Iterable[Decimal]) -> Decimal:
+    # Avoid rounding finite decimals in the ambient context.
+    return _fraction_to_decimal(sum((Fraction(value) for value in values), Fraction(0)))
 
 
 @dataclass(frozen=True, slots=True)
