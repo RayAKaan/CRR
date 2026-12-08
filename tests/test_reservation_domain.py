@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 
 import pytest
@@ -112,6 +112,26 @@ def test_expiry_requires_expiry_instant_and_is_terminal():
     assert expired.version == 2
     with pytest.raises(DomainError):
         expired.expire(at=reservation.expires_at + timedelta(seconds=1))
+
+
+@pytest.mark.parametrize("microseconds", [-1, 0, 1])
+def test_expiry_and_available_capacity_agree_at_an_offset_boundary(microseconds: int):
+    reservation = make_reservation()
+    saudi_offset = timezone(timedelta(hours=3))
+    at = (reservation.expires_at + timedelta(microseconds=microseconds)).astimezone(saudi_offset)
+    reserved = active_reserved_quantity(
+        [reservation],
+        now=at,
+        unit="t",
+        unit_registry_version="CRR-UNITS-0.1",
+    )
+    if microseconds < 0:
+        assert reserved == reservation.quantity
+        with pytest.raises(DomainError):
+            reservation.expire(at=at)
+    else:
+        assert reserved.value == Decimal("0")
+        assert reservation.expire(at=at).status is ReservationStatus.EXPIRED
 
 
 def test_active_allocation_ignores_released_and_expired_reservations():
