@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Phase 3 proposed controlled command profile",
+  "$defs": {
+    "version_ref": {
+      "type": "object",
+      "required": [
+        "id",
+        "revision"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "quantity": {
+      "type": "object",
+      "required": [
+        "value",
+        "unit",
+        "dimension",
+        "basis",
+        "registry_version"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,23})(\\.[0-9]{0,11}[1-9])?$"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dimension": {
+          "type": "string",
+          "minLength": 1
+        },
+        "basis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "registry_version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "title": "ASSESS_ROUTE",
+      "description": "Proposed POST /v2/route-assessments. Apply RT-01, scoped receipt and expected versions. No v1 change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "route_ref",
+        "demand_ref"
+      ],
+      "properties": {
+        "action": {
+          "const": "ASSESS_ROUTE"
+        },
+        "route_ref": {
+          "$ref": "#/$defs/version_ref"
+        },
+        "demand_ref": {
+          "$ref": "#/$defs/version_ref"
+        }
+      }
+    },
+    {
+      "title": "RESERVE",
+      "description": "Proposed POST /v2/reservations. Apply PH-01, scoped receipt and expected versions. No v1 change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "agreement_ref",
+        "assessment_ref",
+        "source_ref",
+        "source_quantity"
+      ],
+      "properties": {
+        "action": {
+          "const": "RESERVE"
+        },
+        "agreement_ref": {
+          "$ref": "#/$defs/version_ref"
+        },
+        "assessment_ref": {
+          "$ref": "#/$defs/version_ref"
+        },
+        "source_ref": {
+          "$ref": "#/$defs/version_ref"
+        },
+        "source_quantity": {
+          "allOf": [
+            {
+              "$ref": "#/$defs/quantity"
+            },
+            {
+              "properties": {
+                "value": {
+                  "not": {
+                    "const": "0"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "title": "CREATE_TRANSACTION",
+      "description": "Proposed POST /v2/transactions. Apply TX-01, scoped receipt and expected versions. No v1 change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "agreement_ref",
+        "hold_refs",
+        "assessment_ref"
+      ],
+      "properties": {
+        "action": {
+          "const": "CREATE_TRANSACTION"
+        },
+        "agreement_ref": {
+          "$ref": "#/$defs/version_ref"
+        },
+        "hold_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/version_ref"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "assessment_ref": {
+          "$ref": "#/$defs/version_ref"
+        }
+      }
+    },
+    {
+      "title": "SCHEDULE_PLAN",
+      "description": "Proposed POST /v2/execution-plans. Apply AU-01, scoped receipt and expected versions. No v1 change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "transaction_ref",
+        "assessment_ref",
+        "slot_ref"
+      ],
+      "properties": {
+        "action": {
+          "const": "SCHEDULE_PLAN"
+        },
+        "transaction_ref": {
+          "$ref": "#/$defs/version_ref"
+        },
+        "assessment_ref": {
+          "$ref": "#/$defs/version_ref"
+        },
+        "slot_ref": {
+          "$ref": "#/$defs/version_ref"
+        }
+      }
+    },
+    {
+      "title": "REPORT_OPERATION",
+      "description": "Proposed POST /v2/execution-reports. Apply LIF-01, scoped receipt and expected versions. No v1 change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "transaction_ref",
+        "occurred_at",
+        "report_type"
+      ],
+      "properties": {
+        "action": {
+          "const": "REPORT_OPERATION"
+        },
+        "transaction_ref": {
+          "$ref": "#/$defs/version_ref"
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "report_type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        }
+      }
+    },
+    {
+      "title": "VERIFY_CLAIM",
+      "description": "Proposed POST /v2/claim-determinations. Apply EV-01, scoped receipt and expected versions. No v1 change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "claim_ref",
+        "evidence_refs",
+        "mandate_ref"
+      ],
+      "properties": {
+        "action": {
+          "const": "VERIFY_CLAIM"
+        },
+        "claim_ref": {
+          "$ref": "#/$defs/version_ref"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/version_ref"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "mandate_ref": {
+          "$ref": "#/$defs/version_ref"
+        }
+      }
+    },
+    {
+      "title": "RECONCILE",
+      "description": "Proposed POST /v2/reconciliations. Apply EV-01, scoped receipt and expected versions. No v1 change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "report_refs",
+        "claim_refs",
+        "balance_profile_ref"
+      ],
+      "properties": {
+        "action": {
+          "const": "RECONCILE"
+        },
+        "report_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/version_ref"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "claim_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/version_ref"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "balance_profile_ref": {
+          "$ref": "#/$defs/version_ref"
+        }
+      }
+    }
+  ]
+}

@@ -15,5 +15,15 @@ Directive 004 started from `154590fa7cce1a2921a959ff1baa978ab4b4117c` on 2026-12
 | CP8 | Proposed | 11 preserved AI task contracts. Production admission remains blocked. |
 | CP9 | Proposed | 26 preserved deterministic capability contracts. |
 | CP10 | Proposed | [Routing and economics](COMPUTATIONAL_CONTRACT.md). No measured solver or production result. |
-| CP11 | Next | Specify commercial and execution command state machines. |
-| CP12–CP17 | Pending | Follow Directive 004 order. Separately record blocked approvals without lifting any activation gate. |
+| CP11 | Proposed | [Lifecycle](LIFECYCLE_AND_INTERFACE.md) preserves commercial, planned, reported and verified boundaries. |
+| CP12 | Proposed | Seven proposed command schemas, persistence contracts and 117 field bindings. |
+| CP13 | Proposed | [Managed product](MANAGED_PRODUCT.md) and 30 bound workflows. |
+| CP14 | Proposed | [Operations](OPERATIONS_AND_PERFORMANCE.md); 16 governed but unmeasured targets. |
+| CP15 | Proposed | [Acceptance programme](ACCEPTANCE_AND_WORK_PACKAGES.md). Structural checks and exact synthetic tests recorded separately. |
+| CP16 | Proposed | 13 implementation packages retain BL identifiers and external activation gates. |
+| CP17 | Internally reviewed | [Acceptance, gates and handoff](REVIEW_AND_HANDOFF.md); publication receipt in [#46](https://github.com/RayAKaan/CRR/pull/46). Formal technical acceptance of proposed contracts remains open. |
+| CP18–CP17 | Pending | Follow Directive 004 order. Separately record blocked approvals without lifting any activation gate. |
+
+## Continuation
+
+No authorized Phase 3 drafting checkpoint remains. Review P3-N01/P3-N02 first and obtain the next founder directive before Phase 4. See the review and handoff for exact scope.

@@ -2,7 +2,7 @@ id,severity,contract_id,phase3_disposition,inherited_evidence_or_gate,exit_evide
 GAP-01,G1,AU-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Blocked pending P2-D01–D03,Prove current fact recheck and scoped approval invariants
 GAP-02,G1,PH-01,KEEP_VERIFIED_REMEDIATION,Remediated by PR 44,Two regression cases and CI
 GAP-03,G0,PH-01,KEEP_VERIFIED_REMEDIATION,Remediated in #45 with existing locking and unchanged operational scope,Five reproducing cases and ordinary/PostgreSQL checks
-GAP-04,G1,PH-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Hold affected mixed-unit or transformed commercial comparisons pending scoped contract,Define separate demand output and source allocation basis; then safe bounded tests
+GAP-04,G1,PH-01,PROPOSED_BASIS_PENDING_NORMATIVE_REVIEW,Hold affected mixed-unit or transformed commercial comparisons pending scoped contract,Define separate demand output and source allocation basis; then safe bounded tests
 GAP-05,G1,SEC-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Keep tenant scope; P2-D04 required,Review redacted projections and scope/expiry/replay negative cases
 GAP-06,G1,EV-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Hold verified acceptance; P2-D05–D07 required,Admissibility independence and conflicting subset tests
 GAP-07,G1,TX-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Preserve locks and add target PG matrix,Concurrent reserve release close and duplicate key actual PG
