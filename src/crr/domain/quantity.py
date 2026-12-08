@@ -47,7 +47,9 @@ def _fraction_to_decimal(value: Fraction) -> Decimal:
         )
     scale = max(twos, fives)
     scaled = value.numerator * (2 ** (scale - twos)) * (5 ** (scale - fives))
-    return Decimal(scaled).scaleb(-scale)
+    # Build the terminating decimal without applying ambient context rounding.
+    sign, digits, _ = Decimal(scaled).as_tuple()
+    return Decimal((sign, digits, -scale))
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,5 +1,5 @@
 from datetime import UTC, datetime
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
 import pytest
 
@@ -65,6 +65,23 @@ def test_versioned_unit_conversion_is_exact_and_dimension_safe() -> None:
     with pytest.raises(DomainError):
         UNITS.convert(Quantity("1", "t", "units-1"), "L")
     assert UNITS.convert(Quantity("1", "kg", "units-1"), "t").value == Decimal("0.001")
+
+
+@pytest.mark.parametrize(
+    ("value", "precision", "expected"),
+    [
+        ("15234.125", 6, "15.234125"),
+        ("12345678901234567890123456789.125", 28, "12345678901234567890123456.789125"),
+    ],
+)
+def test_terminating_unit_conversion_does_not_round_with_context(
+    value: str, precision: int, expected: str
+) -> None:
+    quantity = Quantity(value, "kg", "units-1")
+    with localcontext() as ctx:
+        ctx.prec = precision
+        converted = UNITS.convert(quantity, "t")
+    assert converted.value == Decimal(expected)
 
 
 def test_transition_preserves_predecessor_and_lineage() -> None:
