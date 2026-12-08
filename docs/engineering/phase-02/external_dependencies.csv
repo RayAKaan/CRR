@@ -1,0 +1,11 @@
+id,dependency,owner,needed_evidence,blocking_decision
+EX-01,Regulatory scope and mandatory license,Founder with qualified Saudi counsel,Reviewed current authorities and conditions for selected material and named use and roles plus transport/legal liability,R4 and action approval under MD2-D04
+EX-02,Purchase demand and price advantage,Buyer procurement and founder under approved discovery,Historical PO spec QT rejection and repeat terms plus actual paying decision,Commercial primary validation and comparable landed economics
+EX-03,Supplier generation and materials quality,Supplier operations and buyer QA,Actual recurring eligible generation; independent quality/test spec and lot provenance,Operational material/route qualification
+EX-04,Capacity and logistics,Processor and carrier match owner,Accepted lined slot and vehicle proof; actual comparative freight and handling quotes,Appointed route and cost/throughput assumptions
+EX-05,Insurance and handling liability,Founder and qualified legal/broker team,Insurance cover and scope; named custody conditions and return/dispute procedures,Gate C activity; never infer contract coverage
+EX-06,Independent laboratory and verifier,QA and authorized verification owner,Method calibration and sample custody; qualified reviewer conflict policy and evidence retention,MD2-D05 and claim admissibility
+EX-07,Arabic validity and documents,Industrial Arabic reviewer and qualified reviewer for binding terms,Existing source documents and validated terminology; user comprehension and exact bilingual translation,Localized UX and binding documents
+EX-08,Jev rights and model interface,Founder technical lead and verified model rights holder,Exact revision downloadable artifact and license; schema runtime privacy costs and mixed language evidence,No external model serving or production inference
+EX-09,Deployment representative environment,Technical operations and DB owner,Approved target dependency pins migration data backup/restore and concurrency harness,Backend parity availability and service readiness
+EX-10,Study recruitment and compensated validation,Founder and opted-in participants,Permission to run study and protected artefact retention plus approved economics/verification acceptance,Primary discovery and paid repeatability; no research outreach authorized here
