@@ -8,7 +8,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from crr.domain.errors import DomainError, TenantBoundaryError
-from crr.domain.quantity import Quantity
+from crr.domain.quantity import Quantity, sum_exact_decimals
 
 
 class ReservationStatus(StrEnum):
@@ -117,7 +117,7 @@ def active_reserved_quantity(
     """Sum only currently active, unexpired allocations in an exact canonical unit."""
     if now.tzinfo is None or now.utcoffset() is None:
         raise DomainError("Reservation capacity checks require timezone-aware time.")
-    total = Decimal("0")
+    active_values: list[Decimal] = []
     for reservation in reservations:
         if reservation.status is not ReservationStatus.ACTIVE:
             continue
@@ -128,8 +128,8 @@ def active_reserved_quantity(
             or reservation.quantity.unit_registry_version != unit_registry_version
         ):
             raise DomainError("Active reservations contain incompatible canonical units.")
-        total += reservation.quantity.value
-    return Quantity(total, unit, unit_registry_version)
+        active_values.append(reservation.quantity.value)
+    return Quantity(sum_exact_decimals(active_values), unit, unit_registry_version)
 
 
 def validate_reservation_capacity(
@@ -158,7 +158,10 @@ def validate_reservation_capacity(
         raise DomainError("Reservation quantity cannot exceed the agreed quantity.")
     if already_reserved.value < Decimal("0") or already_reserved_for_agreement.value < Decimal("0"):
         raise DomainError("Existing active reservations cannot be negative.")
-    if already_reserved_for_agreement.value + requested.value > agreement_quantity.value:
+    if (
+        sum_exact_decimals((already_reserved_for_agreement.value, requested.value))
+        > agreement_quantity.value
+    ):
         raise DomainError("Active Reservations would exceed the agreed quantity.")
-    if already_reserved.value + requested.value > state_quantity.value:
+    if sum_exact_decimals((already_reserved.value, requested.value)) > state_quantity.value:
         raise DomainError("Reservation would exceed the unreserved ResourceState quantity.")

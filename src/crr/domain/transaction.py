@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 from enum import StrEnum
 
 from crr.domain.errors import DomainError, TenantBoundaryError
-from crr.domain.quantity import Quantity
+from crr.domain.quantity import Quantity, sum_exact_decimals
 from crr.domain.reservation import Reservation, ReservationStatus
 
 
@@ -317,7 +317,6 @@ def validate_transaction_reservation_coverage(
         raise DomainError("Transaction creation requires an active Agreement.")
     if not reservations:
         raise DomainError("Transaction creation requires at least one Reservation.")
-    total = Decimal("0")
     seen: set[str] = set()
     for reservation in reservations:
         if reservation.id in seen:
@@ -342,6 +341,6 @@ def validate_transaction_reservation_coverage(
             or reservation.quantity.unit_registry_version != agreed_quantity.unit_registry_version
         ):
             raise DomainError("Transaction Reservations must use the agreed canonical unit.")
-        total += reservation.quantity.value
+    total = sum_exact_decimals(reservation.quantity.value for reservation in reservations)
     if total != agreed_quantity.value:
         raise DomainError("Active Reservation quantity must exactly cover the Agreement quantity.")

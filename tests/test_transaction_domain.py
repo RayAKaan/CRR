@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
 import pytest
 
@@ -318,3 +318,30 @@ def test_transaction_schedule_respects_accepted_delivery_window():
         scheduled_for=datetime(2026, 11, 20, tzinfo=UTC),
     )
     assert scheduled.status is TransactionStatus.SCHEDULED
+
+
+@pytest.mark.parametrize("agreed_amount", ["10", "10.000001"])
+def test_transaction_requires_exact_fractional_reservation_coverage(agreed_amount):
+    def verify():
+        validate_transaction_reservation_coverage(
+            organization_id="org_1",
+            agreement_id="agr_1",
+            resource_id="res_1",
+            resource_state_id="rst_1",
+            resource_version=3,
+            agreement_status="ACTIVE",
+            agreed_quantity=Quantity(Decimal(agreed_amount), "t", "CRR-UNITS-0.1"),
+            reservations=[
+                make_reservation("rsv_1", "10"),
+                make_reservation("rsv_2", "0.000001"),
+            ],
+            now=NOW,
+        )
+
+    with localcontext() as ctx:
+        ctx.prec = 6
+        if agreed_amount == "10":
+            with pytest.raises(DomainError, match="exactly cover"):
+                verify()
+        else:
+            verify()

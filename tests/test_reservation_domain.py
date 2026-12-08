@@ -1,5 +1,5 @@
 from datetime import UTC, datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
 import pytest
 
@@ -184,3 +184,40 @@ def test_capacity_rejects_cumulative_agreement_over_reservation():
             already_reserved=quantity("0"),
             already_reserved_for_agreement=quantity("9.5"),
         )
+
+
+def test_active_allocation_sums_exactly_at_low_precision():
+    with localcontext() as ctx:
+        ctx.prec = 6
+        total = active_reserved_quantity(
+            [
+                make_reservation(quantity=quantity("10")),
+                make_reservation(id="rsv_2", quantity=quantity("0.000001")),
+            ],
+            now=NOW,
+            unit="t",
+            unit_registry_version="CRR-UNITS-0.1",
+        )
+    assert total.value == Decimal("10.000001")
+
+
+@pytest.mark.parametrize(
+    ("state", "agreement", "physical", "reserved_for_agreement", "message"),
+    [
+        ("10", "20", "10", "0", "unreserved ResourceState"),
+        ("20", "10", "10", "10", "agreed quantity"),
+    ],
+)
+def test_capacity_does_not_round_away_a_fractional_allocation(
+    state, agreement, physical, reserved_for_agreement, message
+):
+    with localcontext() as ctx:
+        ctx.prec = 6
+        with pytest.raises(DomainError, match=message):
+            validate_reservation_capacity(
+                requested=quantity("0.000001"),
+                agreement_quantity=quantity(agreement),
+                state_quantity=quantity(state),
+                already_reserved=quantity(physical),
+                already_reserved_for_agreement=quantity(reserved_for_agreement),
+            )
