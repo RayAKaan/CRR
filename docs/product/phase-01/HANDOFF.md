@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Programme Phase 1 produced a reviewable product specification. Pilot use, implementation and commercial validation remain gated. External organizations were not contacted. No application, database or normative protocol was changed in the product branch. Baseline fixture correction is reviewed separately in [#38](https://github.com/RayAKaan/CRR/pull/38) and Phase 0 publication in [#39](https://github.com/RayAKaan/CRR/pull/39). Required approvals, policy visibility and dependent branch checks remain open before eligible merging.
+Programme Phase 1 produced a reviewable product specification. Pilot use, implementation and commercial validation remain gated. External organizations were not contacted. No application, database or normative protocol was changed in the product branch. Baseline fixture correction is reviewed separately in [#38](https://github.com/RayAKaan/CRR/pull/38) and Phase 0 publication in [#39](https://github.com/RayAKaan/CRR/pull/39). The fixture and research PRs are merged. [#41](https://github.com/RayAKaan/CRR/pull/41) integrated the Phase 1 package into main. The [formal closure record](PHASE_01_CLOSURE.md) supersedes the publication status from Directive 002.
 
 ## Authoritative document map
 
@@ -40,8 +40,8 @@ The 19 requested registers sit alongside their owning narrative. [Functional req
 
 ## Phase 2 continuation
 
-1. Confirm branch/check status and fetch current main. The fixture and Phase 0 PRs are separate. Obtain independent approval evidence and authorized policy confirmation from the repository owner or required reviewers. After #38 integrates, bring current main into #39 without rewriting history, rerun both required CI jobs, and merge only if eligible. Then retarget/update the Phase 1 PR against main, repeat documentation and CI checks, and record verified final main SHA after merge. Never use Phase 1 to merge a prerequisite indirectly.
-2. Begin Phase 2 only under a new directive. Establish review of MD2-D01 versus [baseline authorization](BASELINE_AND_AUTHORITY.md) and normative hard-constraint and mutation sections. Audit end-to-end scope and transaction consistency, existing versus proposed API fields, applicable source validity and proof replay; decide server-held/versioned approval and current revalidation contract before implementation.
+1. Verify the Phase 1 closure PR is on current main. Continue from CP1 in the [Phase 2 checkpoint status](../../programme/PHASE_02_STATUS.md) after closure is published and CI is green.
+2. Directive 003 authorizes Phase 2 after formal closure. Establish review of MD2-D01 versus [baseline authorization](BASELINE_AND_AUTHORITY.md) and normative hard-constraint and mutation sections. Audit end-to-end scope and transaction consistency, existing versus proposed API fields, applicable source validity and proof replay; decide server-held/versioned approval and current revalidation contract before implementation.
 3. Resolve scoped protected collaboration/retention and evidence independence (MD2-D03 and D05) jointly with the API, DB, security and QA owners. Verify PostgreSQL capacity and allocation coverage beyond the baseline test. Keep dispatch detached.
 4. Founder approves observation protocol separately if desired. Recruit by actual historical procurement and case evidence, not hypothetical process. Saudi counsel reviews applicable material, use, jurisdiction and role per scope. Confirm qualifying buyer, pilot lane, evidence, costs, insurance and permissions, then review Gate C; no live authorization here.
 5. Use GPT-6.2 Astra at high reasoning for route/trust authority review, xhigh if contradictory protocol requirements remain; GPT-6.2 Sol at high for bounded repository conformance and focused UX reconciliation.

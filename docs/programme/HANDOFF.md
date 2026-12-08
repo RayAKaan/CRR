@@ -1,4 +1,8 @@
-# Master Directive 001 handoff
+# CRR programme handoff
+
+For Directive 003 use the [programme status](STATUS.md), [Phase 1 specification closure](../product/phase-01/PHASE_01_CLOSURE.md) and [Phase 2 checkpoint status](PHASE_02_STATUS.md). The file map and chronology below preserve the Directive 001 handoff.
+
+## Historical Directive 001 handoff
 
 ## File mapping
 
