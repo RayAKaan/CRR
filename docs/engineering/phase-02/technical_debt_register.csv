@@ -1,0 +1,9 @@
+id,observed_debt,impact,disposition,checkpoint_and_owner
+TD-01,Router inclusion chained in package init and nested routers,Version/import timing can affect observed endpoints across resolved dependencies,Preserve until reproduction narrows trigger; add compatibility harness,CP7/CP9 platform
+TD-02,Different helpers repeat auth replay error and event flows across routers,Behavior can diverge by command and status,Compare semantics and contract tests before narrow consolidation,CP7 API owner
+TD-03,No lockfile and Windows CI resolution differs,Build/repro and local regression parity unreliable,Pin approved resolution in next authorized foundation step,CP9 operations
+TD-04,Represented JSON properties mix aliases and versioning,Hard to evidence and normalize exact material/quality facts,Approve minimal typed registry and map aliases incrementally,CP8 knowledge owner
+TD-05,Outbox has durable records but no verified worker or recovery,Delivery risks if consumers bypass receipt scope,Keep effects detached pending event ADR,CP7 operations and security
+TD-06,SQLite and PostgreSQL precision/constraint encodings differ,Surface validation and migration parity need targeted tests,Use actual PostgreSQL and representative migration upgrade data,CP7 database
+TD-07,Sequential layered registry and routing scans no measured budgets,Product breadth may increase latency and cost,Measure early and constrain if evidence warrants,CP8 performance
+TD-08,API view state status is routinely projected from canonical + derived,External labels can misstate eligibility or truth,Use reason codes role filters and retained authority version,CP3/CP5 product
