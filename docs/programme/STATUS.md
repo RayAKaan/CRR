@@ -1,5 +1,7 @@
 # CRR programme status
 
+Directive 003 current record is the [Phase 2 acceptance](../engineering/phase-02/PHASE_02_ACCEPTANCE.md). See [checkpoint ledger](PHASE_02_STATUS.md) and [Phase 3 handoff](../engineering/phase-02/PHASE_03_HANDOFF.md). Programme Phase 3 awaits founder authorization.
+
 ## Current checkpoint under Directive 003, 2026-12-08
 
 Phase 0 research and the reservation fixture correction are on main. Phase 1 specification integration merged as [#41](https://github.com/RayAKaan/CRR/pull/41) at `36625345d5336cac02d90920d1144231c837ac14`. The [Phase 1 closure record](../product/phase-01/PHASE_01_CLOSURE.md) records CP0 and its release gate. Continue from the [Programme Phase 2 checkpoint status](PHASE_02_STATUS.md). Research, customer validation and operational readiness keep separate evidence gates.
