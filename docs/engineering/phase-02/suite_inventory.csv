@@ -1,0 +1,36 @@
+file,test_class,named_defs,associated_boundary_tags,evidence_scope
+tests/test_agreement_api.py,API/integration or persistence; module may also contain domain invariants,4,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_agreement_domain.py,Domain invariant or unit,7,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_api_foundation.py,API/integration or persistence; module may also contain domain invariants,10,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_capability_api.py,API/integration or persistence; module may also contain domain invariants,5,authorization; concurrency,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_capability_domain.py,Domain invariant or unit,5,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_capability_persistence.py,API/integration or persistence; module may also contain domain invariants,1,No keyword tag,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_decision_support.py,Domain invariant or unit,4,authorization; deterministic advisory,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_decision_support_api.py,API/integration or persistence; module may also contain domain invariants,3,deterministic advisory,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_demand_api.py,API/integration or persistence; module may also contain domain invariants,6,authorization; concurrency,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_demand_domain.py,Domain invariant or unit,8,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_demand_persistence.py,API/integration or persistence; module may also contain domain invariants,1,No keyword tag,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_domain_foundation.py,Domain invariant or unit,9,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_economic_api.py,API/integration or persistence; module may also contain domain invariants,5,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_economics_domain.py,Domain invariant or unit,6,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_execution_domain.py,Domain invariant or unit,5,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_execution_operations.py,Domain invariant or unit,6,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_logistics_domain.py,Domain invariant or unit,18,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_migrations.py,SQLite migration,1,No keyword tag,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_offer_api.py,API/integration or persistence; module may also contain domain invariants,6,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_offer_domain.py,Domain invariant or unit,3,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_opportunity_api.py,API/integration or persistence; module may also contain domain invariants,5,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_opportunity_domain.py,Domain invariant or unit,3,No keyword tag,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_optimization.py,Domain invariant or unit,9,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_phase1_conformance_audit.py,API/integration or persistence; module may also contain domain invariants,6,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_phase1_conformance_closure.py,"API/integration, PostgreSQL successor, authorization and quantity boundaries",5,PostgreSQL; authorization; concurrency,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_phase2_network_reality_closure.py,API/integration or persistence; module may also contain domain invariants,4,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_phase3b_physical_feasibility.py,Domain invariant or unit,8,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_regulatory_routing.py,Domain invariant or unit,3,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_reservation_api.py,API/integration or persistence; module may also contain domain invariants,19,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_reservation_domain.py,Domain invariant or unit,12,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_routing_api.py,API/integration or persistence; module may also contain domain invariants,4,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_routing_domain.py,Domain invariant or unit,7,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_routing_optimization_api.py,API/integration or persistence; module may also contain domain invariants,3,No keyword tag,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_transaction_domain.py,Domain invariant or unit,14,authorization,Fetched main including #44 and #45; named test IDs; parametrization expands collection
+tests/test_transformation.py,API/integration or persistence; module may also contain domain invariants,4,authorization; concurrency,Fetched main including #44 and #45; named test IDs; parametrization expands collection

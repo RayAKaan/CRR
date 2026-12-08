@@ -1,5 +1,7 @@
 # CRR programme handoff
 
+Directive 003 current record is the [Phase 2 acceptance](../engineering/phase-02/PHASE_02_ACCEPTANCE.md). See [checkpoint ledger](PHASE_02_STATUS.md) and [Phase 3 handoff](../engineering/phase-02/PHASE_03_HANDOFF.md). Programme Phase 3 awaits founder authorization.
+
 For Directive 003 use the [programme status](STATUS.md), [Phase 1 specification closure](../product/phase-01/PHASE_01_CLOSURE.md) and [Phase 2 checkpoint status](PHASE_02_STATUS.md). The file map and chronology below preserve the Directive 001 handoff.
 
 ## Historical Directive 001 handoff

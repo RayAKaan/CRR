@@ -1,0 +1,9 @@
+id,scope,severity,state,required_owner_action,blocker_or_measurement
+PRK-01,Qualified physical authorization,G1,OPEN,Review P2-D01–D03 and implement changed fact handling under later authority,No physical release until action proof
+PRK-02,Tenant confidentiality and independence,G1,OPEN,Review projections and independent evidence retention/policy,No cross-organization or verification activation from baseline
+PRK-03,PostgreSQL allocation concurrency,G1,OPEN,Verify expanded concurrency on target after arithmetic fixes 44 and 45,No unreviewed contention paths for pilot
+PRK-04,Sandbox dependency parity,G2,OPEN,Pin clean runtime and reproduce routing import variance,34 baseline local API failures remain distinct from green target CI
+PRK-05,Unmeasured delivered economics and repeat demand,G1,OPEN,Collect historical qualified evidence with founder authorization,No R5 or customer claim
+PRK-06,Regulatory and insurer scope,G1,EXTERNAL,Review exact case and participant authority with qualified adviser,No Gate C exit
+PRK-07,Overbroad infrastructure and provider assumptions,G2,OPEN,Use simple bounded search and managed flows; obtain benchmark and rights,No external model or scale claim
+PRK-08,Data retention and secret/event disclosure,G1,OPEN,Complete privacy/scope review for production integration,No external notifications or evidence sharing from unapproved pipeline

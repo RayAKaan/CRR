@@ -1,0 +1,15 @@
+package,relationship,purpose,ci_44_resolved_version,windows_observed_version,windows_installed_license_metadata,rights_and_maintenance_limit,compatibility_and_replacement_risk
+fastapi,Direct,ASGI routing and validation,0.165.2,0.136.1,MIT,Publisher license for exact CI/deploy artifact and maintenance not independently certified,Existing nested-router compatibility variance
+pydantic,Direct,Schema and Decimal input validation,2.14.4,2.13.4,MIT,Publisher license for exact CI/deploy artifact and maintenance not independently certified,"Conversion, required fields and locale validation"
+sqlalchemy,Direct,"Sessions, ORM models, transactions and exact types",2.1.10,2.0.51,MIT,Publisher license for exact CI/deploy artifact and maintenance not independently certified,Cross-backend lock/schema guarantees
+alembic,Direct,Migration DDL and graph,1.20.1,1.19.1,MIT,Publisher license for exact CI/deploy artifact and maintenance not independently certified,Migrations and data preservation
+psycopg,Direct,PostgreSQL adapter,3.3.10,3.3.6,LGPL-3.0-only,Publisher license for exact CI/deploy artifact and maintenance not independently certified,Isolation and Numeric behavior
+psycopg-binary,Direct extra,Compiled PostgreSQL adapter distribution,3.3.10,3.3.6,LGPL-3.0-only,Publisher license for exact CI/deploy artifact and maintenance not independently certified,Bundled TLS/libpq notices and platform compatibility
+uvicorn,Direct,ASGI process server,0.56.0,0.46.0,BSD-3-Clause,Publisher license for exact CI/deploy artifact and maintenance not independently certified,"Shutdown, logging and worker/resilience behavior"
+starlette,Transitive,ASGI request and middleware substrate,1.10.0,1.0.0,BSD-3-Clause,Publisher license for exact CI/deploy artifact and maintenance not independently certified,Router/test client boundaries
+pydantic-core,Transitive,Pydantic schema runtime,2.50.5,2.46.4,MIT,Publisher license for exact CI/deploy artifact and maintenance not independently certified,Native ABI/runtime parity
+anyio,Transitive,Async I/O substrate,4.16.0,4.13.0,MIT,Publisher license for exact CI/deploy artifact and maintenance not independently certified,Versioned cancellation and concurrent behavior
+httpx,Dev,API test client,0.29.0,0.28.1,BSD-3-Clause,Publisher license for exact CI/deploy artifact and maintenance not independently certified,ASGI and client/runtime version parity
+pytest,Dev,Test collection and execution,9.2.0,9.0.3,MIT,Publisher license for exact CI/deploy artifact and maintenance not independently certified,Reproducible conformance fixtures
+ruff,Dev,Lint and format,0.17.6,0.15.13,MIT,Publisher license for exact CI/deploy artifact and maintenance not independently certified,CI/code developer parity
+mypy,Dev,Scoped typed contract checking,2.4.1,2.1.0,MIT,Publisher license for exact CI/deploy artifact and maintenance not independently certified,Stable check/error baselines

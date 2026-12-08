@@ -1,0 +1,13 @@
+id,scenario,expected_defensive_outcome,existing_related_coverage,status
+RA-01,Route loses current availability or version changes,Refresh or hold; no authorized allocation mutation from outdated context,Reservation stale state tests,PROPOSED
+RA-02,Approved source quality or route definition changes,Require new scoped decision and any needed human reapproval before new action,Selected source/demand version checks,PROPOSED
+RA-03,Quantity reduces following approval or two allocations contend,Use locked exact balance and return scoped conflict without overbooking,Reservation capacity and PostgreSQL successor exercise narrower paths,PROPOSED
+RA-04,Processor confirms capacity but slot is insufficient,Block affected operation and propose eligible alternatives,Domain capacity checks only,PROPOSED
+RA-05,Approval expires at exact boundary,Hold at boundary and retain immutable prior state,Reservation domain clock tests only,PROPOSED
+RA-06,Approval revoked after submission,Require renewed approval; preserve earlier receipt and keep action held,No reviewed approval runtime,PROPOSED
+RA-07,User permission removed or foreign scope requested,Return safe denial and no protected activation or evidence disclosure,Tenant route and foundation tests,PROPOSED
+RA-08,License expires or applicable rule changes mid-journey,Invalidate relevant eligibility and re-evaluate with named qualified owner,Represented regulatory and safety domain cases,PROPOSED
+RA-09,Missing evidence or FAIL/UNKNOWN mandatory outcome,Stay held and record action-specific reason even where commercial terms exist,Selected uncertainty and hard-safety tests,PROPOSED
+RA-10,Duplicate authorization use or ambiguous response,Return entitled receipt where eligible without repeating the authoritative action,Reservation and transaction idempotency tests,PROPOSED
+RA-11,Direct command lacks valid approval evidence or uses stale proof,No mutation or physical release; command boundary enforces same authority as UI,Existing scope and stale source tests narrower,PROPOSED
+RA-12,Advisory or ranked option conflicts with a prohibition or physical rule,Reject or hold affected action irrespective of advisory/rank and preserve reasons,Existing regulatory checks and advisory read-only tests,PROPOSED

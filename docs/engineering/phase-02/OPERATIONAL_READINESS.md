@@ -1,0 +1,40 @@
+# Saudi operational readiness, quality and deployment
+
+**CP9 · 2026-12-08.** Evidence comes from the pinned source/CI, [Phase 0 regulatory questions](../../research/phase-00/regulatory_question_register.csv), [commercial gates](../../programme/COMMERCIAL_GATES.md), [Phase 1 localization](../../product/phase-01/08_CONTROLS_AND_LOCALIZATION.md) and [discovery plan](../../product/phase-01/11_DISCOVERY_AND_ACCEPTANCE.md). No new legal interpretation, primary research, external customer contact or production readiness acceptance.
+
+## Regulatory architecture and industrial readiness
+
+Current code evaluates represented rules for bounded routes. It has no qualified Saudi rule registry or action proof. A reviewed rule should bind jurisdiction, authority and official dated source, exact activity and leg, grade and condition, intended application, role, affected participant, license/evidence, hard restrictions/valid exceptions, effective interval/repeal, version and technical/legal reviewer with decision scope. Separate informational sources, applicability rules and qualified case-specific interpretation. Pending, expired or conflicted mandatory requirements remain UNKNOWN or FAIL until resolved. Never extrapolate one region, material or role to another. No blanket assertion of Saudi legal or Sharia compliance.
+
+| Readiness per scoped resource and action | Technical gate | External gate |
+| --- | --- | --- |
+| R0 representable | Preserve source/tenant and unknown facts in structured representation | No operation implied |
+| R1 discoverable | Approved visibility plus catalogue-defined searchable facts | Consent/entitlement for sharing |
+| R2 assessable | Material identity, methods, property ranges, use and relevant versioned knowledge | Qualified specifications and actual counterpart requirements |
+| R3 routable | Applicable facts, scope, feasible path, capacity/timing and recorded unresolved conditions | Evidence relevant to operating lane may still be pending |
+| R4 operational | Revalidated deterministic authority, current licenses, evidence/roles, exact approval and independent verification requirements | Reviewed Gate C, jurisdiction and liability/insurance per scope |
+| R5 commercially validated | Traceable realized margin, accepted/verified balances and repeat outcomes | Paid transactions and repeat customer evidence under approved criteria |
+
+Readiness applies to material/grade/condition/use, transformation, leg, named participants, jurisdiction and required evidence. R0/R1 are useful while live activation is held. Programme readiness and protocol conformance remain separate.
+
+## Localization and data controls
+
+Backend stores string and text values and timezone-aware date types. It does not implement an approved Arabic glossary, search normalization, language approval or production UI. Preserve original industrial text and document bytes. Derived search may normalize Unicode, Arabic letter variants and digit display and map vetted transliterations to versioned terms. Never normalize identity codes or governing quantities silently. Preserve currency/basis/scale exactly; registry currently supports grams, kilograms and tonnes. Locale-specific numeral and separator input should round-trip exactly. Maintain UTC plus original timezone and show downstream Saudi schedule in Asia/Riyadh; UTC arithmetic is not a legally approved schedule display. Store translation source, reviewer/version and ambiguity reasons. Human-reviewed bilingual contract and notification templates require approved language authority and status; current software emits neither. Frontend needs RTL, semantic focus, responsive low-bandwidth Arabic/English flows and screen-reader tests. Knowledge owners review terminology and precision, and Jev/OCR remain gated.
+
+## Quality and deployment
+
+The [suite inventory](suite_inventory.csv) classifies direct collected test definitions and domains. The [coverage register](test_coverage.csv) attaches evidence to all 60 acceptance IDs. Current CI on #44 confirms two additional exact-conversion cases for 229 ordinary tests, one skipped, one warning, and one PostgreSQL conformance test with one warning. CI migration checks passed. Counts are test collection results including parametrization. No frontend, container manifests, production deploy workflow, worker, backup test, dependency lockfile or release SLO found. Local environment differences yielded the same 34 API test failures before and after #44, so pin and compare approved environments before choosing replacement infrastructure. Smoke CI does not validate recovery, performance, full backend races or security.
+
+For a controlled pilot, retain the Python modular monolith and an approved PostgreSQL deployment plus scoped file/object storage only when independently accepted. Use separate local/staging/deploy identities and scoped secret stores, pinned build artifacts and a reviewed migration path. Add readiness distinct from liveness, data-safe metrics, correlated logs, tested backups and restoring to an approved environment, manual incident ownership and deployment rollback/forward repair. Add a small idempotent worker only when verified use requires it. Existing app exposes a basic health endpoint. No claimed measured recovery, SLA, audit parity or decision to deploy. See [NFR and benchmark register](performance_requirements.csv).
+
+## Dependency and licensing evidence
+
+The [dependency inventory](dependency_inventory.csv) records 14 key direct, extra, transitive and development packages with differences between local installed metadata and the CI-resolved versions. It separates package purpose, necessity and replacement risk. Locally observed license metadata is not a reviewed grant for another pinned artifact or a complete distribution notice. In particular review the psycopg binary package's bundled components before adoption. The exact CI resolution succeeded on Linux; Windows has a demonstrably different fingerprint. Maintenance and license status of independently shipped artifacts were not verified. No dependency or license obligations were added to CRR.
+
+On 2026-12-08 pip-audit 2.10.1 screened the 34 pinned third-party package versions reconstructed from #44 CI installation output, using the default PyPI vulnerability service. Zero package skips and zero known advisories were reported. Command was `python -m pip_audit -r ../crr-d3-ci-pins.txt --no-deps --disable-pip --cache-dir ../crr-d3-advisory-cache --timeout 8 --format json --output ../crr-d3-pip-audit.json` with scratch-only tool and cache. This snapshot check does not establish secure dependencies, OS/container coverage, model license or exact deployed versions. Repeat against the approved resolved artifact and SBOM when release scope changes. [PyPA pip-audit](https://github.com/pypa/pip-audit) and [OSV dependency evidence guidance](https://github.com/google/osv-scanner/blob/main/docs/supported_languages_and_lockfiles.md).
+
+## Field evidence and scenario test order
+
+The [reference case register](multi_industry_scenario_review.csv) maps all 12 Phase 1 cases. These are validation designs and narrow implementation evidence, with no completed shipment. Start with synthetic examples and actual historical records when separately approved. [External dependency register](external_dependencies.csv) captures owner, applicable stop, and requested evidence. For the managed exchange lane, review a real purchase order and authority; actual generated lot quantity/seasonality; test methods, grade requirements, observed rejects and disposition; freight and binding quote basis; supplier/processor booking evidence; verified operator permissions and proof of insurance; current compliance interpretation; and willingness to pay based on comparable historical or scoped signed evidence. No outreach or asking for documents externally under this audit.
+
+Proceed to CP10 to isolate reproducible bounded defects. Keep legal review, independent verifier/evidence contracts, unmeasured operational SLOs, uncertain dependency advisories and rollout acceptance explicit. None authorizes an actual industrial activity.
