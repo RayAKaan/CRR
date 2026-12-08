@@ -1,0 +1,12 @@
+id,interleaving_or_condition,expected_invariant,status
+PG3-01,Two competing holds,At most total exact capacity and consistent receipt count,PROPOSED_NOT_RUN
+PG3-02,Reserve concurrent with release or cancel,Committed balances match serialized order,PROPOSED_NOT_RUN
+PG3-03,Reserve concurrent with ResourceState successor,Reject stale predecessor scope or enforce approved carry policy,PROPOSED_NOT_RUN
+PG3-04,Concurrent transaction coverage,One exact eligible consumption of holds,PROPOSED_NOT_RUN
+PG3-05,Same key same payload under contention,One mutation and replayed immutable entitled receipt,PROPOSED_NOT_RUN
+PG3-06,Same key changed payload,Conflict no state change,PROPOSED_NOT_RUN
+PG3-07,Revoke races with action on shared approval fence,Post-revocation never releases and pre-revocation history attributable,PROPOSED_NOT_RUN
+PG3-08,Competing correction on same claim revision,Exactly one compatible successor,PROPOSED_NOT_RUN
+PG3-09,Deadlock or serialization retry,Retry whole transaction freshly scoped and bounded,PROPOSED_NOT_RUN
+PG3-10,Injected local rollback of test transaction,State receipt and outbox none committed,PROPOSED_NOT_RUN
+PG3-11,Uncertain response after commit,Current entitled lookup returns original receipt with no repeat mutation,PROPOSED_NOT_RUN
