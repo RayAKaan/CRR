@@ -1,0 +1,17 @@
+id,phase2_status,phase3_disposition,checkpoint,contract_id,review_owner,referenced_recommendation
+P2-D01,PROPOSED,PROVISIONAL_DESIGN_DIRECTION,CP2,RT-01,Technical lead and founder for launch scope,Prefer server-held assessment and transactional recheck. Keep route release held
+P2-D02,PROPOSED,PROVISIONAL_DESIGN_DIRECTION,CP2,AU-01,Technical lead,Reuse narrowly shared deterministic predicates in existing command modules with bounded locks and explicit conflicts
+P2-D03,PROPOSED,PROVISIONAL_DESIGN_DIRECTION,CP2,AP-01,Technical lead and regulatory reviewer,Require explicit authoritative scoped grant where policy requires; preserve existing acceptance attribution
+P2-D04,PROPOSED,PROVISIONAL_DESIGN_DIRECTION,CP5,SEC-01,Technical lead and security/legal owners,Prefer grants and scoped purpose projection. Gate protected exports and event consumers separately
+P2-D05,PROPOSED,PROVISIONAL_DESIGN_DIRECTION,CP6,EV-01,Technical lead and privacy/legal owner,Keep protected quarantine and retention scope. No exposure by digest/URL alone
+P2-D06,PROPOSED,PROVISIONAL_DESIGN_DIRECTION,CP6,EV-01,Technical lead/QA and counsel,Use independently scoped determinations where required and retain originals; no live verification assumed
+P2-D07,PROPOSED,PROVISIONAL_DESIGN_DIRECTION,CP6,EV-01,Technical lead and qualified operations/verification owner,Use exact scope-linked balance and immutable correction with unresolved delta
+P2-D08,PRINCIPLE_GOVERNED; IMPLEMENTATION_OPEN,PROVISIONAL_DESIGN_DIRECTION,CP3,PH-01,Existing normative specs plus technical lead for public contract,Maintain existing distinctions. Version authority facts and use derived projections for read UX
+P2-D09,PROPOSED,PROVISIONAL_DESIGN_DIRECTION,CP4,TX-01,Technical lead and database owner,Keep relational source of truth; test shared lock fence and deadlock recovery before pilot
+P2-D10,PROPOSED,PROVISIONAL_DESIGN_DIRECTION,CP4,TX-01,Technical lead and security/operations owner,Build one scoped worker only after semantics and demand; keep dispatch detached
+P2-D11,EXTERNALLY_BLOCKED,EXTERNAL_GATE_OPEN,CP8,JEV-01,Founder and verified rights holder; technical and security leads,Structured first; admit provider only with exact rights and measurement. Strengthen schema and privacy
+P2-D12,PROPOSED,PROVISIONAL_DESIGN_DIRECTION,CP7,KN-01,Technical lead and industry knowledge reviewers,Keep scoped relational knowledge with requirements and facts distinct; no invented ontology
+P2-D13,PROPOSED,PROVISIONAL_DESIGN_DIRECTION,CP10,OPT-01,Technical lead,Start relational/bounded. Revisit batch/hyperedge when needed with measured demand and conservation
+P2-D14,PROPOSED,PROVISIONAL_DESIGN_DIRECTION,CP10,OPT-01,Technical lead and commercial sponsor,Use feasible candidate ranking until validated capacity portfolio case. Enforce exact recheck and bounded timing
+P2-D15,COUNSEL_AND_DESIGN_DEPENDENCY,EXTERNAL_GATE_OPEN,CP7,KN-01,Qualified Saudi counsel and technical lead,Version explicitly and hold unknown. Approval always action-specific; no legal certification
+P2-D16,PROPOSED,PROVISIONAL_DESIGN_DIRECTION,CP14,OPS-01,Founder technical lead and operations owner,Pin/retest target artifact and environments; manager and backup evidence before deployment

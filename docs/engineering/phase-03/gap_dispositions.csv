@@ -1,0 +1,16 @@
+id,severity,contract_id,phase3_disposition,inherited_evidence_or_gate,exit_evidence
+GAP-01,G1,AU-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Blocked pending P2-D01–D03,Prove current fact recheck and scoped approval invariants
+GAP-02,G1,PH-01,KEEP_VERIFIED_REMEDIATION,Remediated by PR 44,Two regression cases and CI
+GAP-03,G0,PH-01,KEEP_VERIFIED_REMEDIATION,Remediated in #45 with existing locking and unchanged operational scope,Five reproducing cases and ordinary/PostgreSQL checks
+GAP-04,G1,PH-01,PROPOSED_BASIS_PENDING_NORMATIVE_REVIEW,Hold affected mixed-unit or transformed commercial comparisons pending scoped contract,Define separate demand output and source allocation basis; then safe bounded tests
+GAP-05,G1,SEC-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Keep tenant scope; P2-D04 required,Review redacted projections and scope/expiry/replay negative cases
+GAP-06,G1,EV-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Hold verified acceptance; P2-D05–D07 required,Admissibility independence and conflicting subset tests
+GAP-07,G1,TX-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Preserve locks and add target PG matrix,Concurrent reserve release close and duplicate key actual PG
+GAP-08,G1,KN-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Route remains on hold,EX-01 and EX-05 evidence accepted for exact lane
+GAP-09,G1,OPS-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Separate engineering and customer gates,Obtain opted-in historical PO quotes quality and repeat paid proof
+GAP-10,G2,JEV-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Keep structured/manual path and no live Laya,Approve exact rights and shadow study before launch
+GAP-11,G2,TX-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Preserve current contracts pending approved replay scope,Actor/grant and closure/revocation test matrix
+GAP-12,G2,OPS-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,No framework replacement here; establish reproducible CI/Linux target,Pin target dependencies and isolate router-version variance
+GAP-13,G2,OPS-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Accepted comparison work before infrastructure changes,Benchmark correctness and cost with volume sweep
+GAP-14,G2,OPT-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Preserve quotes and raw amounts without claiming realized economics,Validate exact terms chronology fees and approved rounding
+GAP-15,G3,OPT-01,HOLD_AFFECTED_ACTIVATION_OR_REVIEW,Track without modifying objective semantics,Pin error envelope and minimal safe comparison behavior
