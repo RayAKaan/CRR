@@ -1,6 +1,8 @@
 # Programme Phase 1 status
 
-Issued 2026-12-08. Product specification assembled and validated for review. Live operation, primary validation, and merge eligibility remain gated.
+Issued 2026-12-08. The [formal closure record](PHASE_01_CLOSURE.md) contains the current verdict and verified integration results. Live operation and primary validation remain gated.
+
+## Historical Directive 002 checkpoints
 
 | CP | Completed scope and verification | Local checkpoint |
 |---|---|---|
@@ -21,4 +23,4 @@ Issued 2026-12-08. Product specification assembled and validated for review. Liv
 
 **Remaining.** Independent required PR reviews and authorized branch-protection evidence; live authorization decision and scoped legal gate; field validation; evidence and collaboration implementation gaps. The scope of Phase 2 requires a subsequent directive. See [handoff](HANDOFF.md) and [decisions](decision_register.csv).
 
-**Publication receipt.** [#40](https://github.com/RayAKaan/CRR/pull/40) is open on the Phase 1 branch, stacked on [#39](https://github.com/RayAKaan/CRR/pull/39). Full review package initially published at 101577aa4005eac252dfaa58ec489de37e6db1f6. Latest revision and checks are visible on the pull request. Phase 0 GitHub PostgreSQL checks succeeded but the ordinary test jobs failed on the inherited expired fixture. [#38](https://github.com/RayAKaan/CRR/pull/38) remains open with both CI jobs green. Main was verified unchanged at ed444bd37af42b605b828b0988539cc7b29e7d00 when opening #40. Do not use the stacked branch to bypass the blocked fixture merge.
+**Historical publication receipt.** [#40](https://github.com/RayAKaan/CRR/pull/40) is open on the Phase 1 branch, stacked on [#39](https://github.com/RayAKaan/CRR/pull/39). Full review package initially published at 101577aa4005eac252dfaa58ec489de37e6db1f6. Latest revision and checks are visible on the pull request. Phase 0 GitHub PostgreSQL checks succeeded but the ordinary test jobs failed on the inherited expired fixture. [#38](https://github.com/RayAKaan/CRR/pull/38) remains open with both CI jobs green. Main was verified unchanged at ed444bd37af42b605b828b0988539cc7b29e7d00 when opening #40. Do not use the stacked branch to bypass the blocked fixture merge.

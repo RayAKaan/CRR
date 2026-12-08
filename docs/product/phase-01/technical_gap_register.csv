@@ -1,5 +1,5 @@
 "id","gap","status","evidence_or_limit","dependency"
-"TG-01","Fixture clock baseline","REMEDIATED_LOCALLY_AND_CI","Tests only on PR #38, merge blocked","P04/main eligibility"
+"TG-01","Fixture clock baseline","CLOSED","Test-only fix merged in PR #38; CI rerun on integration PR #41","Keep deterministic clock boundary coverage"
 "TG-02","Authoritative route, direct leg policy and stale proofs","P0 HOLD","Partial route engine and client candidate integrity; do not authorize production","MD2-D01/P09-P12"
 "TG-03","Allocation and capacity slot concurrency","P0 HOLD for transformation slots","Current resource holds and transaction guards; scoped capacity unavailable","P12 PostgreSQL multi-allocation tests"
 "TG-04","Evidence admission, independent verification and reconciliation","P0 HOLD","Repository 7 plan; execution CLOSED separate","MD2-D05/P06"
@@ -7,5 +7,5 @@
 "TG-06","Arabic UX, normative fields and knowledge versions","OPEN","No frontend; knowledge/locale registry design only","P01 review/P08/P13"
 "TG-07","Jev adapter interface, licensing, Arabic and metrics","DEFERRED","No production provider validated; manual path ","MD2-D06/P07"
 "TG-08","Field evidence, counsel and repeat economics","P0 HOLD for live pilot","Phase 0 recovered evidence is desk research; no outreach","MD2-D04/MD2-D07"
-"TG-09","Baseline branch publication and merge","BLOCKED","Independent approval evidence unavailable to agent; approved connector rejected merge after review visibility gap","Complete PR #38 then refresh #39 then eligible Phase 1"
+"TG-09","Baseline branch publication and merge","CLOSED","PRs #38 and #39 merged to main. PR #40 merged into research/phase-00 and PR #41 integrated its exact Phase 1 tree into main.","Phase 1 acceptance is recorded separately in PHASE_01_CLOSURE.md"
 "TG-10","Event delivery, retention and runtime NFR validation","OPEN","Outbox present, processing/production operations not audited","P04/P13/P22"
