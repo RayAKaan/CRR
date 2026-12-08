@@ -1,0 +1,16 @@
+id,title,version,status,decisions,backlog,checkpoint,specification,acceptance,review,compatibility
+RT-01,Route assessment,0.1.0,DRAFT,P2-D01,BL-01,CP2,—,Pending checkpoint,Technical lead; domain or security owner as applicable,Existing normative and runtime behavior preserved
+AU-01,Command authorization,0.1.0,DRAFT,P2-D02,BL-01; BL-06,CP2,—,Pending checkpoint,Technical lead; domain or security owner as applicable,Existing normative and runtime behavior preserved
+AP-01,Scope approval and revocation,0.1.0,DRAFT,P2-D03,BL-01,CP2,—,Pending checkpoint,Technical lead; domain or security owner as applicable,Existing normative and runtime behavior preserved
+PH-01,Canonical quantity and balance,0.1.0,DRAFT,P2-D08,BL-02,CP3,—,Pending checkpoint,Technical lead; domain or security owner as applicable,Existing normative and runtime behavior preserved
+TX-01,Transactions and event consistency,0.1.0,DRAFT,P2-D09; P2-D10,BL-02; BL-13,CP4,—,Pending checkpoint,Technical lead; domain or security owner as applicable,Existing normative and runtime behavior preserved
+SEC-01,Tenant collaboration,0.1.0,DRAFT,P2-D04,BL-03,CP5,—,Pending checkpoint,Technical lead; domain or security owner as applicable,Existing normative and runtime behavior preserved
+EV-01,Evidence claim and reconciliation,0.1.0,DRAFT,P2-D05; P2-D06; P2-D07,BL-05,CP6,—,Pending checkpoint,Technical lead; domain or security owner as applicable,Existing normative and runtime behavior preserved
+KN-01,Knowledge and regulatory readiness,0.1.0,DRAFT,P2-D12; P2-D15,BL-04,CP7,—,Pending checkpoint,Technical lead; domain or security owner as applicable,Existing normative and runtime behavior preserved
+JEV-01,Advisory tasks and model admission,0.1.0,DRAFT,P2-D11,BL-12,CP8,—,Pending checkpoint,Technical lead; domain or security owner as applicable,Existing normative and runtime behavior preserved
+DET-01,Deterministic capability contracts,0.1.0,DRAFT,P2-D08; P2-D12,BL-04; BL-06,CP9,—,Pending checkpoint,Technical lead; domain or security owner as applicable,Existing normative and runtime behavior preserved
+OPT-01,Routing and economic optimization,0.1.0,DRAFT,P2-D13; P2-D14,BL-08; BL-11,CP10,—,Pending checkpoint,Technical lead; domain or security owner as applicable,Existing normative and runtime behavior preserved
+LIF-01,Commercial and execution lifecycle,0.1.0,DRAFT,P2-D03; P2-D07,BL-06,CP11,—,Pending checkpoint,Technical lead; domain or security owner as applicable,Existing normative and runtime behavior preserved
+API-01,API persistence and lineage,0.1.0,DRAFT,P2-D02; P2-D09,BL-06,CP12,—,Pending checkpoint,Technical lead; domain or security owner as applicable,Existing normative and runtime behavior preserved
+UX-01,Managed-first product integration,0.1.0,DRAFT,P2-D04; P2-D08,BL-07,CP13,—,Pending checkpoint,Technical lead; domain or security owner as applicable,Existing normative and runtime behavior preserved
+OPS-01,Environment performance and release,0.1.0,DRAFT,P2-D16,BL-09; BL-10,CP14,—,Pending checkpoint,Technical lead; domain or security owner as applicable,Existing normative and runtime behavior preserved
