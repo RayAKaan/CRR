@@ -1,0 +1,5 @@
+# Date-processing opportunity
+
+GASTAT reports 1.923m t of crop in 2024 nationally and about 584k t in Qassim [B02]. Typical pit-to-fruit mass fractions vary and apply only to pitted fruit, not all harvest [G01/G02]. A legacy estimate is not a current stream measurement [G04]. Processing generates pits, culls, fiber and press cake, with different properties and uses. SPA documents product preparation locally, not volume and paid recurring offtake [G03/G08]. Historical feed and emerging beverage/oil use require distinct approval and commercial verification [G01/G03/G05/J07/J08]. Industrial applications such as fillers or adsorbents are hypotheses until a buyer and economics are proven. Qassim pilot requires one named pitter, buyer spec and ceiling per usable tonne, classified intended use, representative sample, segregation/storage, calibrated weighments, tests and two freight quotes. No verified local industrial pit price, source volume, disposal distribution or contracted demand was found.
+
+[10_REGULATORY_AND_ETHICAL_ANALYSIS.md](10_REGULATORY_AND_ETHICAL_ANALYSIS.md)

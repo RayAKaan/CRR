@@ -1,0 +1,5 @@
+# Competitor intelligence
+
+Saudi direct threats include OxCira (buy/offer/auction, approved weight, limits on independent quality guarantees), Raj auctions, Recycling Bank’s self-described prime model, SIRC and integrated service providers like Napco, plus the national platform. GCC comparators include UAE Tahweel and AlKhiidma marketplaces and Rebound’s plastics effort. Global comparators include WasteTrade with advertised logistics/compliance/payments, Cyrkl’s free marketplace and matching, Rheaply’s materials network, EME passports/assisted matching, and Queen of Raw enterprise surplus workflow. SAP traceability/procurement, TrusTrace custody records and TruKKer freight are adjacencies. Broker plus phone, direct agreement and ERP is the behavioral incumbent. Benchmark one end-to-end live alternative. Fees, pricing, executed volume, deterministic feasibility and AI are unverified unless the specific source says otherwise. Use E01–E18, B07/B08 and A02 in the register.
+
+[competitor_matrix.csv](competitor_matrix.csv)
