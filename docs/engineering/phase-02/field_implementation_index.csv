@@ -1,0 +1,118 @@
+field_id,mapping_status,workflows,typed_candidate_refs,scope_or_gap
+actor_id,REVIEWED_PARTIAL_BINDING,WF-03; WF-29; WF-30,src/crr/models.py:92 (Actor.id),Tenant key principal actor ID; assignment/owner roles are separate.
+advisory_confidence,NO_DIRECT_TYPED_MATCH,WF-07,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+affected_claim_id,NO_DIRECT_TYPED_MATCH,WF-24,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+agreement_id,REVIEWED_PARTIAL_BINDING,WF-19; WF-20,src/crr/reservation_schemas.py:14 (ReservationCreate.agreement_id),Reservation command references agreement.
+alternative_grades,REVIEWED_PARTIAL_BINDING,WF-09,src/crr/demand_schemas.py:29 (DemandInput.substitutions),Strings represent allowed substitutions; grade versions/tolerances are proposed.
+approval_limit,NO_DIRECT_TYPED_MATCH,WF-03; WF-18,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+approval_ref,NO_DIRECT_TYPED_MATCH,WF-18; WF-20; WF-22; WF-29,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+artifact_original,NO_DIRECT_TYPED_MATCH,WF-06,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+assessment_ref,NO_DIRECT_TYPED_MATCH,WF-16; WF-20,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+assignment_ref,NO_DIRECT_TYPED_MATCH,WF-22,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+available_window,NO_DIRECT_TYPED_MATCH,WF-05; WF-12; WF-27,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+budget_amount,NO_DIRECT_TYPED_MATCH,WF-09,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+business_artifact,NO_DIRECT_TYPED_MATCH,WF-02,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+byproduct_spec,NO_DIRECT_TYPED_MATCH,WF-11,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+candidate_id,REVIEWED_PARTIAL_BINDING,WF-15; WF-16,src/crr/opportunity_schemas.py:34 (RouteCandidateReference.id),Submitted candidate ID. Integrity/authority reviewed separately.
+capability_id,NO_DIRECT_TYPED_MATCH,WF-10; WF-12,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+capacity_slot,NO_DIRECT_TYPED_MATCH,WF-12; WF-14; WF-19,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+case_id,NO_DIRECT_TYPED_MATCH,WF-29,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+channel_preference,NO_DIRECT_TYPED_MATCH,WF-30,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+claim_id,NO_DIRECT_TYPED_MATCH,WF-06; WF-25; WF-26,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+client_ref,NO_DIRECT_TYPED_MATCH,WF-04,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+condition,NO_DIRECT_TYPED_MATCH,WF-05,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+copy_scope,NO_DIRECT_TYPED_MATCH,WF-27,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+corrects_id,REVIEWED_PARTIAL_BINDING,WF-24; WF-26,src/crr/execution_schemas.py:105 (ExecutionCorrectionInput.original_operation_id),References operation corrected by append-only compensating record.
+cost_lines,REVIEWED_PARTIAL_BINDING,WF-15,src/crr/economic_schemas.py:51 (EconomicModelInput.components),Configured cost components; no realized costs implied.
+currency,DIRECT_NAME_CANDIDATE,WF-15; WF-17,src/crr/economic_model.py:26 (EconomicModel.currency); src/crr/economic_schemas.py:46 (EconomicModelInput.currency); src/crr/offer_model.py:34 (Offer.currency); src/crr/offer_schemas.py:24 (OfferInput.currency); src/crr/opportunity_model.py:43 (Opportunity.currency); src/crr/opportunity_schemas.py:70 (OpportunityInput.currency); src/crr/transaction_model.py:106 (Transaction.currency),"Presence alone does not establish shared scope, source, units or retention. Reconcile per endpoint and command before contract approval."
+custody_ref,NO_DIRECT_TYPED_MATCH,WF-23,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+declared_quantity,REVIEWED_PARTIAL_BINDING,WF-05; WF-12; WF-17; WF-19,src/crr/capability_schemas.py:19 (CapabilityInput.capacity),Declaration; does not prove a booked slot.
+delivery_terms,DIRECT_NAME_CANDIDATE,WF-17,src/crr/offer_model.py:35 (Offer.delivery_terms); src/crr/offer_schemas.py:25 (OfferInput.delivery_terms),"Presence alone does not establish shared scope, source, units or retention. Reconcile per endpoint and command before contract approval."
+delivery_window,REVIEWED_PARTIAL_BINDING,WF-09,src/crr/demand_schemas.py:24 (DemandInput.timing_end),Maps with timing_start; subject to demand rather than executed delivery timestamp.
+demand_id,REVIEWED_PARTIAL_BINDING,WF-14,src/crr/routing_schemas.py:38 (RoutingComputeInput.target_demand_id),Identifies one demand supplied explicitly to compute.
+description,DIRECT_NAME_CANDIDATE,WF-04,src/crr/models.py:122 (Resource.description); src/crr/schemas.py:43 (ResourceCreate.description),"Presence alone does not establish shared scope, source, units or retention. Reconcile per endpoint and command before contract approval."
+equipment_constraints,NO_DIRECT_TYPED_MATCH,WF-10; WF-12,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+event_ref,NO_DIRECT_TYPED_MATCH,WF-30,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+evidence_policy,NO_DIRECT_TYPED_MATCH,WF-13; WF-25; WF-09,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+evidence_ref,NO_DIRECT_TYPED_MATCH,WF-06; WF-25; WF-23,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+evidence_type,NO_DIRECT_TYPED_MATCH,WF-06,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+exception_code,REVIEWED_PARTIAL_BINDING,WF-24,src/crr/execution_schemas.py:92 (ExecutionExceptionInput.code),Execution exception classification; no independent claim determination.
+execution_id,REVIEWED_PARTIAL_BINDING,WF-22; WF-23; WF-24; WF-26; WF-27,src/crr/execution_operation_model.py:100 (ExecutionOperation.execution_id),Scoped aggregate linkage for an operation.
+expires_at,DIRECT_NAME_CANDIDATE,WF-19,src/crr/reservation_model.py:56 (Reservation.expires_at); src/crr/reservation_schemas.py:20 (ReservationCreate.expires_at),"Presence alone does not establish shared scope, source, units or retention. Reconcile per endpoint and command before contract approval."
+export_purpose,NO_DIRECT_TYPED_MATCH,WF-28,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+external_ref,NO_DIRECT_TYPED_MATCH,WF-28,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+facility_id,NO_DIRECT_TYPED_MATCH,WF-10; WF-21; WF-23,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+field_source,NO_DIRECT_TYPED_MATCH,WF-07,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+geo_filter,NO_DIRECT_TYPED_MATCH,WF-14,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+handling,NO_DIRECT_TYPED_MATCH,WF-21; WF-05; WF-10,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+input_spec,REVIEWED_PARTIAL_BINDING,WF-11,src/crr/transformation_schemas.py:17 (TransformationInput.input_specifications),Declared input requirement; verify quality or provenance separately.
+intake_source,NO_DIRECT_TYPED_MATCH,WF-04,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+jurisdiction,DIRECT_NAME_CANDIDATE,WF-02; WF-13,src/crr/models.py:110 (Location.jurisdiction); src/crr/schemas.py:22 (LocationCreate.jurisdiction),"Presence alone does not establish shared scope, source, units or retention. Reconcile per endpoint and command before contract approval."
+language,NO_DIRECT_TYPED_MATCH,WF-01,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+legal_review_ref,NO_DIRECT_TYPED_MATCH,WF-13,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+license_refs,NO_DIRECT_TYPED_MATCH,WF-10; WF-13; WF-21,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+loss_model,REVIEWED_PARTIAL_BINDING,WF-11,src/crr/transformation_schemas.py:22 (TransformationInput.loss_residuals),Declared residue/loss representation. Actual quantities and method remain separate.
+material_grade,NO_DIRECT_TYPED_MATCH,WF-05; WF-09; WF-27,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+material_id,REVIEWED_PARTIAL_BINDING,WF-04,src/crr/models.py:121 (Resource.resource_type),Analogue representing declared resource type. It is not a stable canonical material ID.
+method_id,NO_DIRECT_TYPED_MATCH,WF-06; WF-25,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+min_batch,REVIEWED_PARTIAL_BINDING,WF-11,src/crr/capability_schemas.py:22 (CapabilityInput.minimum_batch),Declared line minimum in capacity unit.
+model_ref,REVIEWED_PARTIAL_BINDING,WF-07,src/crr/opportunity_schemas.py:67 (OpportunityInput.economic_model_id),Must be considered with model version and authorized scope.
+money_amount,REVIEWED_PARTIAL_BINDING,WF-17; WF-26,src/crr/offer_schemas.py:23 (OfferInput.price),One exact offer price field. Applicability to basis and currency defined separately.
+object_scope,NO_DIRECT_TYPED_MATCH,WF-03,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+observed_at,REVIEWED_PARTIAL_BINDING,WF-06; WF-23,src/crr/execution_schemas.py:57 (ExecutionReportInput.occurred_at),Reported time distinct from server persistence time.
+offer_id,DIRECT_NAME_CANDIDATE,WF-18,src/crr/agreement_model.py:23 (Agreement.offer_id); src/crr/agreement_schemas.py:9 (AgreementCreate.offer_id); src/crr/transaction_model.py:92 (Transaction.offer_id),"Presence alone does not establish shared scope, source, units or retention. Reconcile per endpoint and command before contract approval."
+operation_id,REVIEWED_PARTIAL_BINDING,WF-23,src/crr/execution_schemas.py:56 (ExecutionReportInput.planned_operation_id),Reference to exact planned operation; actual report has its own ID.
+opportunity_id,DIRECT_NAME_CANDIDATE,WF-17,src/crr/offer_model.py:26 (Offer.opportunity_id); src/crr/offer_schemas.py:16 (OfferInput.opportunity_id); src/crr/transaction_model.py:94 (Transaction.opportunity_id),"Presence alone does not establish shared scope, source, units or retention. Reconcile per endpoint and command before contract approval."
+org_id,REVIEWED_PARTIAL_BINDING,WF-03; WF-04; WF-30,src/crr/models.py:82 (Organization.id),Tenant identity. API command scope originates from authenticated key.
+org_legal_id,NO_DIRECT_TYPED_MATCH,WF-02,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+org_name,REVIEWED_PARTIAL_BINDING,WF-02,src/crr/models.py:83 (Organization.name),Organization name only. No qualified legal identity proof.
+output_spec,REVIEWED_PARTIAL_BINDING,WF-11,src/crr/transformation_schemas.py:18 (TransformationInput.output_specifications),Declared output specification; no inferred actual output.
+override_reason,NO_DIRECT_TYPED_MATCH,WF-07,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+policy_ref,NO_DIRECT_TYPED_MATCH,WF-13,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+pricing_ref,NO_DIRECT_TYPED_MATCH,WF-11,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+property_values,REVIEWED_PARTIAL_BINDING,WF-05,src/crr/models.py:150 (ResourceState.physical_properties),Stored JSON properties; not a verified property schema or proof.
+qualification_artifacts,NO_DIRECT_TYPED_MATCH,WF-21,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+quality_spec,REVIEWED_PARTIAL_BINDING,WF-09; WF-05,src/crr/demand_schemas.py:25 (DemandInput.quality_requirements),Represented JSON. Review contextual keyword typing and current evidence.
+quantity_basis,NO_DIRECT_TYPED_MATCH,WF-15; WF-26,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+quantity_max,DIRECT_NAME_CANDIDATE,WF-09,src/crr/demand_schemas.py:19 (DemandInput.quantity_max); src/crr/demand_schemas.py:66 (DemandPatch.quantity_max),"Presence alone does not establish shared scope, source, units or retention. Reconcile per endpoint and command before contract approval."
+quantity_min,DIRECT_NAME_CANDIDATE,WF-09,src/crr/demand_schemas.py:17 (DemandInput.quantity_min); src/crr/demand_schemas.py:64 (DemandPatch.quantity_min),"Presence alone does not establish shared scope, source, units or retention. Reconcile per endpoint and command before contract approval."
+reason,DIRECT_NAME_CANDIDATE,WF-24; WF-25; WF-29; WF-18,src/crr/execution_operation_model.py:140 (ExecutionException.reason); src/crr/execution_operation_model.py:177 (ExecutionExceptionResolution.reason); src/crr/execution_schemas.py:93 (ExecutionExceptionInput.reason); src/crr/execution_schemas.py:99 (ExecutionExceptionResolutionInput.reason); src/crr/execution_schemas.py:107 (ExecutionCorrectionInput.reason); src/crr/execution_schemas.py:142 (ExecutionLifecycleInput.reason); src/crr/execution_schemas.py:149 (ExecutionLifecycleTransitionInput.reason); src/crr/models.py:174 (StateTransition.reason); src/crr/schemas.py:84 (ResourceStateTransitionCreate.reason); src/crr/transaction_schemas.py:29 (TransactionLifecycleInput.reason),"Presence alone does not establish shared scope, source, units or retention. Reconcile per endpoint and command before contract approval."
+record_version,REVIEWED_PARTIAL_BINDING,WF-03; WF-07; WF-08; WF-12; WF-16; WF-18; WF-19; WF-20; WF-23; WF-24; WF-25; WF-28; WF-29; WF-05,src/crr/models.py:139 (ResourceState.resource_version),Specific resource-history version. Other records have own versions and commands their applicable expected version.
+recovery_plan,NO_DIRECT_TYPED_MATCH,WF-24,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+recurrence,DIRECT_NAME_CANDIDATE,WF-09; WF-27,src/crr/demand_model.py:46 (Demand.recurrence); src/crr/demand_schemas.py:30 (DemandInput.recurrence); src/crr/demand_schemas.py:77 (DemandPatch.recurrence),"Presence alone does not establish shared scope, source, units or retention. Reconcile per endpoint and command before contract approval."
+redacted_attributes,NO_DIRECT_TYPED_MATCH,WF-08,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+rejection_assumption,NO_DIRECT_TYPED_MATCH,WF-15,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+reported_quantity,REVIEWED_PARTIAL_BINDING,WF-23; WF-26,src/crr/execution_schemas.py:59 (ExecutionReportInput.quantity_value),"Needs quantity_unit and registry version, links to attributed report not independently verified claim."
+required_certifications,REVIEWED_PARTIAL_BINDING,WF-09,src/crr/demand_schemas.py:27 (DemandInput.certifications),Demand-side represented certification identifiers. Current evidence may be required.
+reservation_ids,DIRECT_NAME_CANDIDATE,WF-20,src/crr/transaction_schemas.py:12 (TransactionCreate.reservation_ids),"Presence alone does not establish shared scope, source, units or retention. Reconcile per endpoint and command before contract approval."
+resource_id,REVIEWED_PARTIAL_BINDING,WF-05; WF-07; WF-08; WF-14,src/crr/models.py:138 (ResourceState.resource_id),State references a tenant-owned resource.
+resource_state_id,REVIEWED_PARTIAL_BINDING,WF-19,src/crr/routing_schemas.py:37 (RoutingComputeInput.source_resource_state_id),Route request source ID; does not attest freshness.
+review_outcome,NO_DIRECT_TYPED_MATCH,WF-25,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+role_scope,REVIEWED_PARTIAL_BINDING,WF-03,src/crr/models.py:187 (APIKey.scopes),"Observed key capability scopes, not proposed object or field grants."
+route_scope,NO_DIRECT_TYPED_MATCH,WF-13; WF-14; WF-21,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+sample_id,NO_DIRECT_TYPED_MATCH,WF-06; WF-25,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+schedule_window,REVIEWED_PARTIAL_BINDING,WF-22; WF-20,src/crr/transaction_schemas.py:28 (TransactionLifecycleInput.scheduled_for),Existing schedule instant. Product window and authority binding are separate.
+sector_hint,NO_DIRECT_TYPED_MATCH,WF-01,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+share_grant,NO_DIRECT_TYPED_MATCH,WF-08; WF-28; WF-16,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+site_id,REVIEWED_PARTIAL_BINDING,WF-05; WF-09; WF-10; WF-04,src/crr/capability_schemas.py:23 (CapabilityInput.location_id),Scoped location reference only. Additional site qualification may apply.
+storage,NO_DIRECT_TYPED_MATCH,WF-05,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+supplier_allowlist,NO_DIRECT_TYPED_MATCH,WF-09,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+tax_basis,NO_DIRECT_TYPED_MATCH,WF-15; WF-26,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+terms_version,NO_DIRECT_TYPED_MATCH,WF-17; WF-18,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+transform_id,NO_DIRECT_TYPED_MATCH,WF-11,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+unit_id,REVIEWED_PARTIAL_BINDING,WF-05; WF-09; WF-12; WF-19; WF-23,src/crr/models.py:142 (ResourceState.unit),Pair with exact quantity and registry version.
+valid_until,REVIEWED_PARTIAL_BINDING,WF-03; WF-08; WF-16; WF-17,src/crr/offer_schemas.py:30 (OfferInput.valid_until),Offer validity only. Other facts need their own time-bounded checks.
+variance_reason,NO_DIRECT_TYPED_MATCH,WF-26,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+vehicle_ref,NO_DIRECT_TYPED_MATCH,WF-21; WF-22,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+yield_range,REVIEWED_PARTIAL_BINDING,WF-11; WF-15,src/crr/transformation_schemas.py:19 (TransformationInput.yield_min),Read with target and maximum. Expected yields are not actual change.
+idempotency_key,REVIEWED_PARTIAL_BINDING,—,src/crr/models.py:222 (IdempotencyRecord.idempotency_key),Ledger key reference; commands bind scope and body with their current contract.
+recorded_at,DIRECT_NAME_CANDIDATE,—,src/crr/models.py:146 (ResourceState.recorded_at),"Presence alone does not establish shared scope, source, units or retention. Reconcile per endpoint and command before contract approval."
+decision_basis,NO_DIRECT_TYPED_MATCH,—,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+verification_scope,NO_DIRECT_TYPED_MATCH,—,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+schema_version,DIRECT_NAME_CANDIDATE,—,src/crr/models.py:211 (OutboxEvent.schema_version),"Presence alone does not establish shared scope, source, units or retention. Reconcile per endpoint and command before contract approval."
+correlation_id,DIRECT_NAME_CANDIDATE,—,src/crr/models.py:206 (OutboxEvent.correlation_id),"Presence alone does not establish shared scope, source, units or retention. Reconcile per endpoint and command before contract approval."
+retention_class,NO_DIRECT_TYPED_MATCH,—,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+action_receipt,NO_DIRECT_TYPED_MATCH,—,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+net_usable_mass,NO_DIRECT_TYPED_MATCH,—,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
+outbox_item_id,REVIEWED_PARTIAL_BINDING,—,src/crr/models.py:196 (OutboxEvent.id),"Identifies persisted outbox, not delivered notice."
+original_language,NO_DIRECT_TYPED_MATCH,—,—,"Check named workflow against route result, headers, nested JSON, events or absent feature before choosing storage or an API field."
