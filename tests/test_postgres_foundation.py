@@ -1,0 +1,353 @@
+"""Synthetic integration checks against isolated, migrated PostgreSQL schemas."""
+
+import os
+import subprocess
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+from threading import Barrier
+from uuid import uuid4
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, event, func, select, text, update
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import SQLAlchemyError
+from test_reservation_api import (
+    auth,
+    create_full_transaction_reservations,
+    create_scheduled_transaction,
+    payload,
+    reservation_fixture,
+)
+
+from crr.models import APIKey, IdempotencyRecord, OutboxEvent, Resource
+from crr.reservation_model import Reservation
+from crr.transaction_model import Transaction
+
+pytestmark = pytest.mark.postgres
+
+
+@pytest.fixture
+def postgres_engine(monkeypatch):
+    value = os.getenv("CRR_TEST_POSTGRES_URL")
+    if not value:
+        pytest.skip("requires CRR_TEST_POSTGRES_URL for isolated PostgreSQL tests")
+    url = make_url(value)
+    if (
+        url.drivername != "postgresql+psycopg"
+        or url.host not in {"localhost", "127.0.0.1", "::1"}
+        or not url.database
+        or not url.database.endswith("_test")
+        or url.query
+    ):
+        pytest.fail("use an unadorned loopback PostgreSQL URL with a database ending in _test")
+    schema = f"test_{uuid4().hex}"
+    admin = create_engine(url)
+    with admin.begin() as connection:
+        connection.exec_driver_sql(f"CREATE SCHEMA {schema}")
+    scoped = url.update_query_dict(
+        {"options": f"-csearch_path={schema} -cstatement_timeout=15000 -clock_timeout=10000"}
+    )
+    engine = create_engine(scoped, isolation_level="READ COMMITTED")
+    try:
+        config = Config("alembic.ini")
+        # Alembic's ConfigParser interpolates percent escapes in URL query parameters.
+        monkeypatch.setenv(
+            "CRR_DATABASE_URL", scoped.render_as_string(hide_password=False).replace("%", "%%")
+        )
+        command.upgrade(config, "head")
+        yield engine
+    finally:
+        engine.dispose()
+        with admin.begin() as connection:
+            connection.exec_driver_sql(f"DROP SCHEMA {schema} CASCADE")
+        admin.dispose()
+
+
+def _parallel(app, *requests):
+    barrier = Barrier(len(requests), timeout=10)
+
+    def call(request):
+        method, path, body, headers = request
+        with TestClient(app) as client:
+            barrier.wait()
+            return client.request(method, path, json=body, headers=headers)
+
+    with ThreadPoolExecutor(max_workers=len(requests)) as pool:
+        futures = [pool.submit(call, request) for request in requests]
+        return [future.result(timeout=25) for future in futures]
+
+
+def _counts(engine):
+    with engine.connect() as connection:
+        return tuple(
+            connection.scalar(select(func.count()).select_from(model))
+            for model in (Reservation, IdempotencyRecord, OutboxEvent, Transaction)
+        )
+
+
+def _hold(token, key, body):
+    return ("POST", "/v1/reservations", body, auth(token, key))
+
+
+def test_competing_holds_preserve_exact_bound(postgres_engine):
+    client, token, engine = reservation_fixture("8.000", engine=postgres_engine)
+    before = _counts(engine)
+    with engine.connect() as connection:
+        assert connection.scalar(text("SHOW transaction_isolation")) == "read committed"
+    responses = _parallel(
+        client.app, _hold(token, "first", payload()), _hold(token, "second", payload())
+    )
+    assert sorted(r.status_code for r in responses) == [201, 422]
+    with engine.connect() as connection:
+        assert connection.scalar(select(Reservation.quantity_value)) == Decimal("6.000")
+    assert _counts(engine) == tuple(a + b for a, b in zip(before, (1, 1, 1, 0), strict=True))
+
+
+def test_hold_and_release_preserve_serialized_balance(postgres_engine):
+    client, token, engine = reservation_fixture("10.000", engine=postgres_engine)
+    existing = client.post("/v1/reservations", json=payload("8.000"), headers=auth(token, "old"))
+    assert existing.status_code == 201, existing.text
+    reservation_id = existing.json()["data"]["id"]
+
+    hold, release = _parallel(
+        client.app,
+        _hold(token, "new", payload()),
+        (
+            "PATCH",
+            f"/v1/reservations/{reservation_id}",
+            {"status": "RELEASED"},
+            auth(token, "release") | {"If-Match": '"version-1"'},
+        ),
+    )
+    assert release.status_code == 200, release.text
+    assert hold.status_code in {201, 422}, hold.text
+    with engine.connect() as connection:
+        assert (
+            connection.scalar(select(Reservation.status).where(Reservation.id == reservation_id))
+            == "RELEASED"
+        )
+        active = connection.scalars(
+            select(Reservation.quantity_value).where(Reservation.status == "ACTIVE")
+        ).all()
+    assert active == ([Decimal("6.000")] if hold.status_code == 201 else [])
+
+
+@pytest.mark.parametrize(("same_payload", "other_status"), [(True, 200), (False, 409)])
+def test_competing_idempotency_key(postgres_engine, same_payload, other_status):
+    client, token, engine = reservation_fixture(engine=postgres_engine)
+    before = _counts(engine)
+    first = payload()
+    second = first if same_payload else {**first, "quantity_value": "5.000"}
+    responses = _parallel(client.app, _hold(token, "same", first), _hold(token, "same", second))
+    assert sorted(r.status_code for r in responses) == sorted([201, other_status])
+    if same_payload:
+        assert responses[0].json()["data"]["id"] == responses[1].json()["data"]["id"]
+    else:
+        conflict = next(r for r in responses if r.status_code == 409)
+        assert conflict.json()["error"]["code"] == "IDEMPOTENCY_CONFLICT"
+    assert _counts(engine) == tuple(a + b for a, b in zip(before, (1, 1, 1, 0), strict=True))
+
+
+def test_transaction_coverage_has_one_winner(postgres_engine):
+    client, token, engine = reservation_fixture(engine=postgres_engine)
+    holds = create_full_transaction_reservations(client, token)
+    before = _counts(engine)
+    body = {"agreement_id": "agr_a", "reservation_ids": holds}
+    responses = _parallel(
+        client.app,
+        ("POST", "/v1/transactions", body, auth(token, "transaction-1")),
+        ("POST", "/v1/transactions", body, auth(token, "transaction-2")),
+    )
+    assert sorted(r.status_code for r in responses) == [201, 409]
+    assert _counts(engine) == tuple(a + b for a, b in zip(before, (0, 1, 1, 1), strict=True))
+
+
+def test_failed_commit_rolls_back_stock_receipt_and_outbox(postgres_engine):
+    client, token, engine = reservation_fixture(engine=postgres_engine)
+    factory = client.app.state.session_factory
+    before = _counts(engine)
+
+    def fail_after_flush(session):
+        session.flush()
+        raise SQLAlchemyError("synthetic failure")
+
+    event.listen(factory, "before_commit", fail_after_flush)
+    try:
+        failed = client.post("/v1/reservations", json=payload(), headers=auth(token, "rollback"))
+    finally:
+        event.remove(factory, "before_commit", fail_after_flush)
+    assert failed.status_code == 503
+    assert _counts(engine) == before
+
+
+def test_committed_response_can_be_recovered_without_second_mutation(postgres_engine):
+    client, token, engine = reservation_fixture(engine=postgres_engine)
+    body, headers = payload(), auth(token, "recover")
+    created = client.post("/v1/reservations", json=body, headers=headers)
+    assert created.status_code == 201
+    after = _counts(engine)
+    with TestClient(client.app) as retrier:
+        replay = retrier.post("/v1/reservations", json=body, headers=headers)
+    assert replay.status_code == 200
+    assert replay.json()["data"]["id"] == created.json()["data"]["id"]
+    assert _counts(engine) == after
+
+
+def test_competing_successor_and_reservation_share_source_fence(postgres_engine):
+    client, token, engine = reservation_fixture(engine=postgres_engine)
+    body = {
+        "kind": "CORRECTION",
+        "reason": "synthetic concurrent successor",
+        "occurred_at": datetime.now(UTC).isoformat(),
+        "state_type": "ALUMINUM_INGOT",
+        "quantity": {"value": "20.000", "unit": "t", "unit_registry_version": "CRR-UNITS-0.1"},
+        "location_id": "loc_a",
+        "provenance": {"source_type": "TEST"},
+    }
+    hold, successor = _parallel(
+        client.app,
+        _hold(token, "hold", payload()),
+        (
+            "POST",
+            "/v1/resource-states/rst_a/transitions",
+            body,
+            auth(token, "successor") | {"If-Match": '"version-1"'},
+        ),
+    )
+    assert (hold.status_code, successor.status_code) in {(201, 409), (409, 201)}, (
+        hold.text,
+        successor.text,
+    )
+    with engine.connect() as connection:
+        assert connection.scalar(select(Resource.version).where(Resource.id == "res_a")) == (
+            2 if successor.status_code == 201 else 1
+        )
+
+
+def test_revoked_actor_cannot_replay_committed_reservation(postgres_engine):
+    client, token, engine = reservation_fixture(engine=postgres_engine)
+    body, headers = payload(), auth(token, "restricted-replay")
+    assert client.post("/v1/reservations", json=body, headers=headers).status_code == 201
+    before = _counts(engine)
+    with engine.begin() as connection:
+        connection.execute(update(APIKey).where(APIKey.id == "key_buyer").values(revoked=True))
+
+    replay = client.post("/v1/reservations", json=body, headers=headers)
+    assert replay.status_code == 401
+    assert replay.json()["error"]["code"] == "INVALID_CREDENTIAL"
+    assert "data" not in replay.json()
+    assert _counts(engine) == before
+
+
+def _restore_snapshot(engine):
+    with engine.connect() as connection:
+        return (
+            connection.scalar(text("SELECT version_num FROM alembic_version")),
+            connection.execute(
+                select(Reservation.id, Reservation.quantity_value, Reservation.status)
+            ).all(),
+            connection.execute(select(IdempotencyRecord.__table__)).all(),
+            connection.execute(select(OutboxEvent.__table__)).all(),
+        )
+
+
+def test_backup_restore_preserves_canonical_data_receipt_and_outbox(postgres_engine, tmp_path):
+    client, token, engine = reservation_fixture(engine=postgres_engine)
+    assert (
+        client.post("/v1/reservations", json=payload(), headers=auth(token, "dump")).status_code
+        == 201
+    )
+    with engine.connect() as connection:
+        schema = connection.scalar(text("SELECT current_schema()"))
+    assert schema and schema.startswith("test_")
+    expected = _restore_snapshot(engine)
+    assert len(expected[1]) == len(expected[2]) == len(expected[3]) == 1
+
+    url = engine.url
+    admin = create_engine(url.difference_update_query(url.query), isolation_level="AUTOCOMMIT")
+    database = f"restore_{uuid4().hex}_test"
+    archive = tmp_path / "synthetic.dump"
+    # Omit inherited libpq options that could redirect the drill to a different server.
+    env = {key: value for key, value in os.environ.items() if not key.startswith("PG")}
+    env.update(
+        PGHOST=url.host,
+        PGPORT=str(url.port or 5432),
+        PGUSER=url.username,
+        PGPASSWORD=url.password or "",
+    )
+    try:
+        subprocess.run(
+            [
+                "pg_dump",
+                "--format=custom",
+                "--no-owner",
+                "--no-privileges",
+                "--schema",
+                schema,
+                "--file",
+                str(archive),
+                url.database,
+            ],
+            env=env,
+            timeout=45,
+            check=True,
+        )
+        with admin.connect() as connection:
+            connection.exec_driver_sql(f"CREATE DATABASE {database}")
+        try:
+            subprocess.run(
+                [
+                    "pg_restore",
+                    "--exit-on-error",
+                    "--no-owner",
+                    "--no-privileges",
+                    "--dbname",
+                    database,
+                    str(archive),
+                ],
+                env=env,
+                timeout=45,
+                check=True,
+            )
+            restored = create_engine(url.set(database=database))
+            try:
+                assert _restore_snapshot(restored) == expected
+                assert _counts(restored) == _counts(engine)
+            finally:
+                restored.dispose()
+        finally:
+            with admin.connect() as connection:
+                connection.exec_driver_sql(f"DROP DATABASE {database}")
+    finally:
+        admin.dispose()
+        archive.unlink(missing_ok=True)
+
+
+def test_synthetic_transaction_to_plan_preserves_operation_boundary(postgres_engine):
+    client, token, engine = reservation_fixture(engine=postgres_engine)
+    transaction_id = create_scheduled_transaction(client, token, "synthetic")
+    execution = client.post(
+        "/v1/executions",
+        json={"transaction_id": transaction_id},
+        headers=auth(token, "synthetic-execution"),
+    )
+    assert execution.status_code == 201, execution.text
+    assert execution.json()["data"]["status"] == "PLANNED"
+    execution_id = execution.json()["data"]["id"]
+    planned = client.post(
+        f"/v1/executions/{execution_id}/operations/planned",
+        json={
+            "operation_type": "PICKUP",
+            "planned_for": (datetime.now(UTC) + timedelta(days=2)).isoformat(),
+        },
+        headers=auth(token, "synthetic-plan") | {"If-Match": execution.headers["etag"]},
+    )
+    assert planned.status_code == 201, planned.text
+    operation = planned.json()["data"]["operations"][0]
+    assert operation["mode"] == "PLANNED"
+    assert operation["occurred_at"] is None
+    assert operation.get("quantity") is None

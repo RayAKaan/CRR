@@ -10,6 +10,7 @@ from sqlalchemy.pool import StaticPool
 
 from crr.agreement_model import Agreement
 from crr.api import create_app
+from crr.demand_model import Demand
 from crr.models import (
     Actor,
     APIKey,
@@ -26,23 +27,25 @@ from crr.reservation_model import Reservation
 from crr.transaction_model import Transaction, transaction_reservations
 
 
-def reservation_fixture(state_quantity: str = "20.000"):
+def reservation_fixture(state_quantity: str = "20.000", *, engine=None):
     reference = datetime.now(UTC)
     valid_from = reference - timedelta(days=1)
     valid_until = reference + timedelta(days=7)
     delivery_by = (valid_until - timedelta(days=1)).date().isoformat()
-    engine = create_engine(
-        "sqlite://",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
-    Base.metadata.create_all(engine)
+    if engine is None:
+        engine = create_engine(
+            "sqlite://",
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+        Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     token = "buyer-secret"
     with factory.begin() as session:
         session.add(
             Organization(id="org_a", name="Factory", status="ACTIVE", created_at=valid_from)
         )
+        session.flush()
         session.add_all(
             [
                 Actor(
@@ -63,6 +66,7 @@ def reservation_fixture(state_quantity: str = "20.000"):
                 ),
             ]
         )
+        session.flush()
         session.add(
             APIKey(
                 id="key_buyer",
@@ -93,6 +97,7 @@ def reservation_fixture(state_quantity: str = "20.000"):
                 created_at=valid_from,
             )
         )
+        session.flush()
         session.add(
             Location(
                 id="loc_a",
@@ -102,6 +107,7 @@ def reservation_fixture(state_quantity: str = "20.000"):
                 created_at=valid_from,
             )
         )
+        session.flush()
         session.add(
             Resource(
                 id="res_a",
@@ -113,6 +119,7 @@ def reservation_fixture(state_quantity: str = "20.000"):
                 created_at=valid_from,
             )
         )
+        session.flush()
         session.add(
             ResourceState(
                 id="rst_a",
@@ -133,6 +140,37 @@ def reservation_fixture(state_quantity: str = "20.000"):
                 predecessor_state_ids=[],
             )
         )
+        session.flush()
+        quantity = Decimal("20.000")
+        session.add(
+            Demand(
+                id="dem_a",
+                organization_id="org_a",
+                required_state="ALUMINUM_SCRAP",
+                quantity_min_value=quantity,
+                quantity_target_value=quantity,
+                quantity_max_value=quantity,
+                remaining_quantity_value=quantity,
+                unit="t",
+                unit_registry_version="CRR-UNITS-0.1",
+                status="OPEN",
+                location_constraints={},
+                timing_start=valid_from,
+                timing_end=valid_until,
+                quality_requirements={},
+                pricing_constraints={},
+                certifications=[],
+                regulatory_constraints={},
+                substitutions=[],
+                recurrence={},
+                version=1,
+                created_by="act_buyer",
+                provenance={"source_type": "TEST"},
+                created_at=valid_from,
+                updated_at=valid_from,
+            )
+        )
+        session.flush()
         session.add(
             Opportunity(
                 id="opp_a",
@@ -162,6 +200,7 @@ def reservation_fixture(state_quantity: str = "20.000"):
                 updated_at=valid_from,
             )
         )
+        session.flush()
         session.add(
             Offer(
                 id="off_a",
@@ -189,6 +228,7 @@ def reservation_fixture(state_quantity: str = "20.000"):
                 updated_at=valid_from,
             )
         )
+        session.flush()
         session.add(
             Agreement(
                 id="agr_a",
