@@ -20,7 +20,7 @@ dependencies = [
 crr-bootstrap = "crr.bootstrap:main"
 
 [project.optional-dependencies]
-dev = ["httpx>=0.28,<1", "mypy>=1.10,<3", "pytest>=8,<10", "ruff>=0.9,<1"]
+dev = ["httpx>=0.28,<1", "jsonschema>=4.23,<5", "mypy>=1.10,<3", "pytest>=8,<10", "ruff>=0.9,<1"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -28,6 +28,7 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+markers = ["postgres: synthetic live PostgreSQL integration"]
 
 [tool.ruff]
 line-length = 100
@@ -38,3 +39,6 @@ select = ["E", "F", "I", "UP", "B"]
 
 [tool.setuptools.package-data]
 crr = ["data/*.json"]
+
+[tool.uv]
+build-constraint-dependencies = ["setuptools==80.10.2"]

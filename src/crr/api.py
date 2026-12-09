@@ -2,16 +2,18 @@
 
 import hashlib
 import json
+import logging
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime
+from time import perf_counter
 from typing import Annotated
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -44,6 +46,7 @@ from crr.schemas import (
 from crr.unit_registry import load_unit_registry
 
 bearer = HTTPBearer(auto_error=False)
+request_log = logging.getLogger("crr.requests")
 
 
 class Principal:
@@ -192,13 +195,27 @@ def create_app(session_factory: sessionmaker = SessionLocal, unit_registry=None)
 
     @app.middleware("http")
     async def request_context(request: Request, call_next):
+        started = perf_counter()
+        trace_id = f"req_{uuid4().hex}"
         supplied_id = request.headers.get("X-Request-ID", "")
         request.state.request_id = (
-            supplied_id
-            if re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", supplied_id)
-            else f"req_{uuid4().hex}"
+            supplied_id if re.fullmatch(r"[A-Za-z0-9._:-]{1,128}", supplied_id) else trace_id
         )
-        response = await call_next(request)
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+        finally:
+            route = request.scope.get("route")
+            request_log.info(
+                "request completed",
+                extra={
+                    "crr_trace_id": trace_id,
+                    "crr_route": getattr(route, "path_format", "unmatched"),
+                    "crr_status": status,
+                    "crr_duration_ms": round((perf_counter() - started) * 1000, 2),
+                },
+            )
         response.headers["X-Request-ID"] = request.state.request_id
         return response
 
@@ -322,6 +339,16 @@ def create_app(session_factory: sessionmaker = SessionLocal, unit_registry=None)
     @app.get("/health")
     def health():
         return {"status": "ok"}
+
+    @app.get("/ready")
+    def readiness(request: Request, response: Response):
+        try:
+            with request.app.state.session_factory() as session:
+                session.execute(text("SELECT 1"))
+        except SQLAlchemyError:
+            response.status_code = 503
+            return {"status": "unavailable"}
+        return {"status": "ready"}
 
     @app.get("/v1/organizations/{organization_id}")
     def get_organization(

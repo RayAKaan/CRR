@@ -163,3 +163,14 @@ def test_canonical_nested_metadata_is_immutable() -> None:
     assert state.provenance["source"]["system"] == "scale-1"
     with pytest.raises(TypeError):
         state.provenance["source"]["system"] = "forged"  # type: ignore[index]
+
+
+@pytest.mark.parametrize("value", ["0", "0.000000000001", "105.250", "12345678901234567890.54321"])
+def test_mass_conversion_round_trip_does_not_round_at_low_precision(value: str) -> None:
+    quantity = Quantity(value, "t", "units-1")
+    with localcontext() as ctx:
+        ctx.prec = 3
+        recovered = UNITS.convert(UNITS.convert(quantity, "kg"), "t")
+    assert recovered.value == quantity.value
+    assert recovered.unit == "t"
+    assert recovered.unit_registry_version == "units-1"
