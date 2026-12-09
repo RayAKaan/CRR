@@ -33,15 +33,30 @@ from test_reservation_api import (
     payload,
     reservation_fixture,
 )
+from test_verification_api import (
+    BASE as VERIFICATION_BASE,
+)
+from test_verification_api import (
+    REVIEWER,
+    admitted_claim,
+    determination_body,
+    exercise_verification,
+    verification_fixture,
+)
+from test_verification_api import (
+    quantity as verification_quantity,
+)
 
 from crr import transaction_api
 from crr.api import create_app
 from crr.catalogue_model import CatalogueBinding, CatalogueDefinition
 from crr.demand_model import Demand
 from crr.direct_quantity import BASIS_KEY, PROFILE
+from crr.execution_operation_model import ExecutionOperation
 from crr.models import APIKey, IdempotencyRecord, OutboxEvent, Resource, ResourceState
 from crr.reservation_model import Reservation
 from crr.transaction_model import Transaction
+from crr.verification_model import VerificationRecord
 
 pytestmark = pytest.mark.postgres
 
@@ -800,3 +815,100 @@ def test_catalogue_migration_preserves_legacy_state_and_leaves_it_unclassified(p
             select(ResourceState.quantity_value).where(ResourceState.id == "rst_a")
         ) == Decimal("20.000")
         assert connection.scalar(select(func.count()).select_from(CatalogueBinding)) == 0
+
+
+def test_phase06_full_synthetic_verification_on_postgres(postgres_engine):
+    exercise_verification(postgres_engine)
+
+
+def test_phase06_competing_determinations_commit_one_revision(postgres_engine):
+    client, _, token, engine, _, _, report_id = verification_fixture(postgres_engine)
+    admitted_claim(client, token, report_id)
+    headers = auth(REVIEWER)
+    body = determination_body()
+    alternate = body | {"verified": verification_quantity("2000")}
+    decision = f"{VERIFICATION_BASE}/pickup/1"
+    outcomes = _parallel(
+        client.app, ("PUT", decision, body, headers), ("PUT", decision, alternate, headers)
+    )
+    assert sorted(r.status_code for r in outcomes) == [201, 409]
+    correction = f"{VERIFICATION_BASE}/pickup/2"
+    alternatives = _parallel(
+        client.app,
+        ("PUT", correction, body | {"rationale": "correction A"}, headers),
+        ("PUT", correction, alternate | {"rationale": "correction B"}, headers),
+    )
+    assert sorted(r.status_code for r in alternatives) == [201, 409]
+    historical = client.get(f"{VERIFICATION_BASE}/determination/pickup/1", headers=headers)
+    assert historical.json()["data"]["state"] == "HISTORICAL"
+    revision = client.get(f"{VERIFICATION_BASE}/determination/pickup/2", headers=headers)
+    assert revision.json()["data"]["previous_revision"] == 1
+    with engine.connect() as connection:
+        assert (
+            connection.scalar(
+                select(func.count())
+                .select_from(VerificationRecord)
+                .where(VerificationRecord.kind == "determination")
+            )
+            == 2
+        )
+        assert (
+            connection.scalar(
+                select(func.count())
+                .select_from(OutboxEvent)
+                .where(OutboxEvent.event_type == "synthetic_verification.determination.recorded")
+            )
+            == 2
+        )
+
+
+def test_phase06_evidence_and_outbox_rollback_together(postgres_engine):
+    client, _, token, engine, _, _, report_id = verification_fixture(postgres_engine)
+    body = {
+        "kind": "exhibit",
+        "report_id": report_id,
+        "synthetic_text": "fixture",
+        "source": "test only",
+    }
+    factory = client.app.state.session_factory
+
+    def abort_after_flush(session):
+        session.flush()
+        raise SQLAlchemyError("test rollback")
+
+    event.listen(factory, "before_commit", abort_after_flush)
+    try:
+        rejected = client.put(f"{VERIFICATION_BASE}/rollback/1", json=body, headers=auth(token))
+    finally:
+        event.remove(factory, "before_commit", abort_after_flush)
+    assert rejected.status_code == 503, rejected.text
+    with engine.connect() as connection:
+        assert connection.scalar(select(func.count()).select_from(VerificationRecord)) == 0
+        assert (
+            connection.scalar(
+                select(func.count())
+                .select_from(OutboxEvent)
+                .where(OutboxEvent.event_type.like("synthetic_verification.%"))
+            )
+            == 0
+        )
+
+
+def test_phase06_migration_preserves_v1_reports_between_revisions(postgres_engine):
+    _, _, _, engine, _, _, report_id = verification_fixture(postgres_engine)
+    config = Config("alembic.ini")
+    command.downgrade(config, "06ca7a10a9e1")
+    with engine.connect() as connection:
+        amount = connection.scalar(
+            select(ExecutionOperation.quantity_value).where(ExecutionOperation.id == report_id)
+        )
+    assert amount == Decimal("4.000")
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        assert (
+            connection.scalar(
+                select(ExecutionOperation.quantity_value).where(ExecutionOperation.id == report_id)
+            )
+            == amount
+        )
+        assert connection.scalar(select(func.count()).select_from(VerificationRecord)) == 0
