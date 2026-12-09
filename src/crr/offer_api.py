@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from crr.direct_quantity import opportunity_basis
 from crr.domain.errors import DomainError
 from crr.domain.offer import Offer as DomainOffer
 from crr.domain.offer import OfferStatus
@@ -244,25 +245,45 @@ def _validate_opportunity(
             "VALIDATION_FAILURE",
             "Offer validity must be contained within the Opportunity validity window.",
         )
-    if body.quantity_value > opportunity.quantity_value:
-        _fail(
-            request,
-            422,
-            "OFFER_QUANTITY_EXCEEDS_OPPORTUNITY",
-            "VALIDATION_FAILURE",
-            "Offer quantity cannot exceed the Opportunity quantity.",
-        )
-    if (
-        body.quantity_unit != opportunity.quantity_unit
-        or body.unit_registry_version != opportunity.unit_registry_version
-    ):
-        _fail(
-            request,
-            422,
-            "OFFER_UNIT_MISMATCH",
-            "VALIDATION_FAILURE",
-            "Offer quantity unit must match the Opportunity snapshot.",
-        )
+    try:
+        basis = opportunity_basis(session, request, opportunity)
+        if basis is not None:
+            quantity = basis.normalize(
+                Quantity(body.quantity_value, body.quantity_unit, body.unit_registry_version)
+            )
+            maximum = basis.normalize(
+                Quantity(
+                    opportunity.quantity_value,
+                    opportunity.quantity_unit,
+                    opportunity.unit_registry_version,
+                )
+            )
+            if quantity.value > maximum.value:
+                raise DomainError(
+                    "Offer quantity cannot exceed the normalized Opportunity quantity."
+                )
+    except DomainError as exc:
+        _fail(request, 422, exc.code, "VALIDATION_FAILURE", str(exc))
+    if basis is None:
+        if body.quantity_value > opportunity.quantity_value:
+            _fail(
+                request,
+                422,
+                "OFFER_QUANTITY_EXCEEDS_OPPORTUNITY",
+                "VALIDATION_FAILURE",
+                "Offer quantity cannot exceed the Opportunity quantity.",
+            )
+        if (
+            body.quantity_unit != opportunity.quantity_unit
+            or body.unit_registry_version != opportunity.unit_registry_version
+        ):
+            _fail(
+                request,
+                422,
+                "OFFER_UNIT_MISMATCH",
+                "VALIDATION_FAILURE",
+                "Offer quantity unit must match the Opportunity snapshot.",
+            )
     if body.currency != opportunity.currency:
         _fail(
             request,
@@ -508,6 +529,29 @@ def transition_offer(
             "DOMAIN_CONFLICT",
             "An expired Offer cannot be accepted.",
         )
+    if body.status == "ACCEPTED":
+        opportunity = session.scalar(
+            select(Opportunity).where(
+                Opportunity.organization_id == principal.organization_id,
+                Opportunity.id == item.opportunity_id,
+            )
+        )
+        if opportunity is not None:
+            try:
+                basis = opportunity_basis(session, request, opportunity)
+                if basis is not None:
+                    if (
+                        opportunity.version != item.opportunity_version
+                        or opportunity.status != "OPEN"
+                    ):
+                        raise DomainError("Direct profile Offer Opportunity has changed.")
+                    basis.normalize(
+                        Quantity(
+                            item.quantity_value, item.quantity_unit, item.unit_registry_version
+                        )
+                    )
+            except DomainError as exc:
+                _fail(request, 409, exc.code, "DOMAIN_CONFLICT", str(exc))
     expected = f'"version-{item.version}"'
     if if_match != expected:
         _fail(

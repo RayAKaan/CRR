@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from crr.agreement_model import Agreement
+from crr.direct_quantity import BASIS_KEY, agreement_basis, quantity_record
 from crr.domain.errors import DomainError
 from crr.domain.quantity import Quantity, exact_decimal
 from crr.domain.reservation import Reservation as DomainReservation
@@ -343,6 +344,40 @@ def create_reservation(
             "Reservation must reference the source ResourceState of the accepted Opportunity.",
         )
 
+    if BASIS_KEY in opportunity.route_provenance:
+        # Match Transaction's existing Agreement -> Opportunity -> Resource order.
+        agreement = session.scalar(
+            select(Agreement)
+            .where(
+                Agreement.id == agreement.id, Agreement.organization_id == principal.organization_id
+            )
+            .with_for_update(read=True)
+            .execution_options(populate_existing=True)
+        )
+        opportunity = session.scalar(
+            select(Opportunity)
+            .where(
+                Opportunity.id == opportunity.id,
+                Opportunity.organization_id == principal.organization_id,
+            )
+            .with_for_update(read=True)
+            .execution_options(populate_existing=True)
+        )
+        if (
+            agreement is None
+            or agreement.status != "ACTIVE"
+            or opportunity is None
+            or opportunity.status != "OPEN"
+            or opportunity.version != offer.opportunity_version
+        ):
+            _fail(
+                request,
+                409,
+                "DIRECT_TERMS_STALE",
+                "DOMAIN_CONFLICT",
+                "Direct profile Agreement or Opportunity changed before allocation.",
+            )
+
     # This row lock serializes every allocation against this Resource on PostgreSQL.
     state = session.scalar(
         select(ResourceState).where(
@@ -397,8 +432,14 @@ def create_reservation(
             "An Agreement with a Transaction cannot accept additional Reservations.",
         )
 
-    now = datetime.now(UTC)
     agreement_quantity, valid_from, valid_until = _agreement_quantity(agreement, request)
+    try:
+        basis = agreement_basis(
+            session, request, opportunity, agreement.terms_snapshot, agreement_quantity
+        )
+    except DomainError as exc:
+        _fail(request, 409, exc.code, "DOMAIN_CONFLICT", str(exc))
+    now = datetime.now(UTC)
     if now < valid_from or now >= valid_until:
         _fail(
             request,
@@ -443,6 +484,11 @@ def create_reservation(
     active_for_state = [_domain(item) for item in existing_for_state]
     active_for_agreement = [_domain(item) for item in existing_for_agreement]
     try:
+        basis_provenance = {}
+        if basis is not None:
+            basis_provenance = {BASIS_KEY: quantity_record(requested)}
+            requested = basis.normalize(requested, check_demand=False)
+            agreement_quantity = basis.normalize(agreement_quantity)
         already_reserved = active_reserved_quantity(
             active_for_state,
             now=now,
@@ -482,6 +528,7 @@ def create_reservation(
                 "offer_id": offer.id,
                 "agreement_id": agreement.id,
                 "resource_state_version": str(state.resource_version),
+                **basis_provenance,
             },
         )
     except DomainError as exc:

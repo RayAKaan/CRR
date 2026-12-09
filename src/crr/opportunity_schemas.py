@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -61,6 +61,7 @@ class OpportunityInput(BaseModel):
     target_demand_id: str
     valid_from: datetime
     valid_until: datetime
+    quantity_profile: Literal["p3-n02-direct-v1"] | None = None
     quantity_value: Decimal
     quantity_unit: str = Field(min_length=1, max_length=80)
     unit_registry_version: str = Field(min_length=1, max_length=80)

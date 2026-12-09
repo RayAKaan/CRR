@@ -188,9 +188,15 @@ def scope_required(scope: str) -> Callable:
     return dependency
 
 
-def create_app(session_factory: sessionmaker = SessionLocal, unit_registry=None) -> FastAPI:
+def create_app(
+    session_factory: sessionmaker = SessionLocal,
+    unit_registry=None,
+    *,
+    direct_quantity_development_tenant: str | None = None,
+) -> FastAPI:
     app = FastAPI(title="CRR Reference API", version="v1")
     app.state.session_factory = session_factory
+    app.state.direct_quantity_development_tenant = direct_quantity_development_tenant
     app.state.unit_registry = unit_registry or load_unit_registry()
 
     @app.middleware("http")

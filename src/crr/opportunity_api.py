@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from crr.demand_model import Demand
+from crr.direct_quantity import BASIS_KEY, require_development_tenant, resolve_basis
 from crr.domain.errors import DomainError
 from crr.domain.opportunity import Opportunity as DomainOpportunity
 from crr.domain.opportunity import OpportunityStatus
@@ -355,7 +356,7 @@ def _validate_source(
     except DomainError as exc:
         _fail(request, 422, "UNIT_VALIDATION_FAILED", "VALIDATION_FAILURE", str(exc))
 
-    if (
+    if body.quantity_profile is None and (
         body.quantity_value > demand.quantity_max_value
         or body.quantity_value > source.quantity_value
     ):
@@ -385,6 +386,7 @@ def _build_domain_item(
     economic_model: EconomicModel | None,
     candidate: RouteCandidate,
     now: datetime,
+    direct_snapshot: dict | None,
 ) -> DomainOpportunity:
     return DomainOpportunity(
         id=body.id or f"opp_{uuid4().hex}",
@@ -398,6 +400,7 @@ def _build_domain_item(
         route_provenance={
             "candidate": body.route_candidate.model_dump(mode="json"),
             "candidate_set_fingerprint": body.candidate_set_fingerprint,
+            **({BASIS_KEY: direct_snapshot} if direct_snapshot is not None else {}),
         },
         advisory_provenance=body.advisory_provenance,
         economic_model_id=economic_model.id if economic_model is not None else None,
@@ -459,7 +462,15 @@ def create_opportunity(
     principal: Annotated[Any, Depends(_scope_dependency("opportunities:write"))],
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ):
-    digest = _body_hash(body.model_dump(mode="json"))
+    if body.quantity_profile is not None:
+        try:
+            require_development_tenant(request, principal.organization_id)
+        except DomainError as exc:
+            _fail(request, 403, exc.code, "AUTHORIZATION_FAILURE", str(exc))
+    payload = body.model_dump(mode="json")
+    if body.quantity_profile is None:
+        del payload["quantity_profile"]
+    digest = _body_hash(payload)
     prior = _idempotency(session, principal.organization_id, idempotency_key, digest, request)
     _check_reuse(prior, digest, request)
     if prior:
@@ -477,8 +488,26 @@ def create_opportunity(
 
     now = datetime.now(UTC)
     try:
+        direct_snapshot = None
+        if body.quantity_profile is not None:
+            if candidate.legs != (
+                RouteLeg("DIRECT", source.id, source.state_type, demand.required_state),
+            ):
+                raise DomainError("Direct quantity profile requires a canonical direct leg.")
+            basis = resolve_basis(
+                session,
+                request,
+                principal.organization_id,
+                source.id,
+                source.resource_version,
+                demand.id,
+                demand.version,
+            )
+            direct_snapshot = basis.snapshot(
+                Quantity(body.quantity_value, body.quantity_unit, body.unit_registry_version)
+            )
         domain_item = _build_domain_item(
-            body, principal, source, demand, economic_model, candidate, now
+            body, principal, source, demand, economic_model, candidate, now, direct_snapshot
         )
     except DomainError as exc:
         _fail(request, 422, exc.code, "VALIDATION_FAILURE", str(exc))

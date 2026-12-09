@@ -14,11 +14,13 @@ from sqlalchemy.orm import Session
 
 from crr.agreement_model import Agreement
 from crr.agreement_schemas import AgreementCreate, AgreementLifecycleInput
+from crr.direct_quantity import BASIS_KEY, opportunity_basis
 from crr.domain.agreement import Agreement as DomainAgreement
 from crr.domain.agreement import AgreementStatus
 from crr.domain.errors import DomainError
 from crr.models import IdempotencyRecord, OutboxEvent
 from crr.offer_model import Offer
+from crr.opportunity_model import Opportunity
 from crr.transaction_model import Transaction
 
 router = APIRouter()
@@ -250,6 +252,24 @@ def create_agreement(
         )
     except DomainError as exc:
         _fail(request, 422, exc.code, "VALIDATION_FAILURE", str(exc))
+    terms_snapshot = domain.terms_snapshot
+    opportunity = session.scalar(
+        select(Opportunity).where(
+            Opportunity.id == offer.opportunity_id,
+            Opportunity.organization_id == principal.organization_id,
+        )
+    )
+    if opportunity is not None:
+        try:
+            basis = opportunity_basis(session, request, opportunity)
+            if basis is not None:
+                if opportunity.version != offer.opportunity_version or opportunity.status != "OPEN":
+                    raise DomainError("Direct profile Agreement Opportunity has changed.")
+                terms = json.loads(terms_snapshot)
+                terms[BASIS_KEY] = basis.snapshot(_domain_offer(offer).quantity)
+                terms_snapshot = json.dumps(terms, sort_keys=True, separators=(",", ":"))
+        except DomainError as exc:
+            _fail(request, 409, exc.code, "DOMAIN_CONFLICT", str(exc))
     item = Agreement(
         id=domain.id,
         organization_id=domain.organization_id,
@@ -259,7 +279,7 @@ def create_agreement(
         recipient_actor_id=domain.recipient_actor_id,
         accepted_by=domain.accepted_by,
         accepted_at=domain.accepted_at,
-        terms_snapshot=domain.terms_snapshot,
+        terms_snapshot=terms_snapshot,
         status=domain.status.value,
         version=domain.version,
         created_at=domain.created_at,
