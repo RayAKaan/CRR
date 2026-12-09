@@ -73,6 +73,15 @@ def test_unit_incompatibility_is_infeasible(registry):
     assert any(item.code == "UNIT_INCOMPATIBLE" for item in candidate.rejections)
 
 
+def test_direct_route_rejects_source_from_another_registry(registry):
+    candidate = evaluate(
+        registry,
+        source_quantity=Quantity(Decimal("10"), "t", "other-registry"),
+    )
+    assert candidate.status == "INFEASIBLE"
+    assert any(item.code == "UNIT_INCOMPATIBLE" for item in candidate.rejections)
+
+
 def test_tenant_boundary_is_rejected(registry):
     with pytest.raises(TenantBoundaryError):
         evaluate(registry, demand_organization_id="org_2")

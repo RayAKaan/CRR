@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
+from fractions import Fraction
 from typing import Any
 
 from crr.domain.capability import Capability, CapabilityStatus
@@ -111,6 +112,7 @@ def evaluate_direct_route(
             )
         )
     try:
+        unit_registry.validate(source_quantity)
         converted_min = unit_registry.convert(demand_min, source_quantity.unit)
         unit_registry.convert(demand_max, source_quantity.unit)
     except DomainError as exc:
@@ -268,6 +270,8 @@ def evaluate_transformation_route(
         )
 
     try:
+        unit_registry.validate(capability.capacity)
+        unit_registry.validate(transformation.capacity)
         source_capacity = _convert_quantity(
             source.quantity, capability.capacity.unit, unit_registry
         )
@@ -275,7 +279,7 @@ def evaluate_transformation_route(
             source.quantity, transformation.capacity.unit, unit_registry
         )
         demand_min = _convert_quantity(demand.quantity_min, source.quantity.unit, unit_registry)
-        guaranteed_output = source.quantity.value * transformation.yield_min
+        guaranteed_output = Fraction(source.quantity.value) * Fraction(transformation.yield_min)
     except DomainError as exc:
         rejections.append(_reject("UNIT_INCOMPATIBLE", source.id, str(exc)))
     else:
@@ -314,15 +318,6 @@ def evaluate_transformation_route(
                     "Minimum guaranteed transformation output is below demand minimum.",
                 )
             )
-
-    if source.quantity.unit_registry_version != transformation.capacity.unit_registry_version:
-        rejections.append(
-            _reject(
-                "UNIT_INCOMPATIBLE",
-                transformation.id,
-                "Source and transformation capacity use different unit registries.",
-            )
-        )
 
     status = RouteStatus.INFEASIBLE if rejections else RouteStatus.FEASIBLE
     return RouteCandidate(
