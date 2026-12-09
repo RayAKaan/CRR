@@ -962,14 +962,14 @@ That is the standard this repository is intended to meet.
 
 The reference API now includes the Phase 1 canonical physical-state foundation, routing and feasibility, and commercial Opportunity, Offer, Agreement, Reservation and Transaction boundaries. Agreement creation is accepted-Offer-only and retains an immutable terms snapshot with recipient-attributed acceptance provenance. Reservation creation is restricted to active Agreement participants and the current Opportunity source ResourceState; exact allocation is serialized against the owning Resource and bounded by both the Agreement and ResourceState. Transaction creation requires the complete active Reservation set to exactly cover the accepted Agreement quantity, snapshots Offer/Opportunity versions, and emits auditable outbox events. Scheduling, dispute resolution and cancellation are versioned; cancellation releases linked Reservations atomically. Transactions do not mutate physical inventory or imply execution, delivery, payment or verified outcomes.
 
-From the repository root, install the package and start the API:
+On the [Linux reference environment](docs/engineering/phase-04/FOUNDATION.md), run these commands from the repository root:
 
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install -e ".[dev]"
-crr-bootstrap --organization-id org_factory_a --organization-name "Factory A" --actor-id act_admin --actor-name "Factory A Admin"
-python -m uvicorn crr.api:app --reload
+```sh
+uv sync --locked --extra dev
+crr_dev_dir=$(mktemp -d)
+export CRR_DATABASE_URL="sqlite:///$crr_dev_dir/crr.sqlite"
+uv run --locked --extra dev crr-bootstrap --organization-id org_factory_a --organization-name "Factory A" --actor-id act_admin --actor-name "Factory A Admin"
+uv run --locked --extra dev uvicorn crr.api:app --host 127.0.0.1 --reload
 ```
 
 The bootstrap command applies Alembic migrations, creates the initial organization administrator, stores only a hash of the generated API key, and prints the secret once. Set `CRR_DATABASE_URL` before starting either command to select PostgreSQL or another configured SQLAlchemy database.

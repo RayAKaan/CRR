@@ -29,6 +29,7 @@ def bootstrap(organization_id: str, organization_name: str, actor_id: str, actor
                 created_at=now,
             )
         )
+        session.flush()
         session.add(
             Actor(
                 id=actor_id,
@@ -39,6 +40,7 @@ def bootstrap(organization_id: str, organization_name: str, actor_id: str, actor
                 created_at=now,
             )
         )
+        session.flush()
         session.add(
             APIKey(
                 id="key_" + secrets.token_hex(12),
