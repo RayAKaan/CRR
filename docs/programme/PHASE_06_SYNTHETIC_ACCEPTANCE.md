@@ -14,7 +14,7 @@ Decision E authorizes the bounded synthetic work recorded in the [dated founder 
 
 The implementation PR records the tested tree, full ordinary and PostgreSQL suites, migration alignment, legacy report preservation, scoped reads, append-only correction invalidation, contention, rollback and exact reconciliation. See the PR for the verified main SHA and post-merge receipt.
 
-**F · Proposed founder acceptance:** Accept the bounded Phase 6 synthetic development result at the verified merged head. This acceptance records reproducible development completion only. Independent real evidence, privacy, legal, safety, commercial and production approvals remain separate. P3-N01, P3-N03 and P3-N05 remain held outside the existing baseline. P3-N04 remains limited to decision E's controlled development scope.
+**F · Founder acceptance (Decision F, approved 2026-12-10):** The sole founder accepted the bounded Phase 6 synthetic development result at the verified merged head `2a782b1ac4b81b076b277e165e7bbfd5af172ba8`. Receipt: [PR #56, comment 7562904868](https://github.com/RayAKaan/CRR/pull/56#issuecomment-7562904868); post-merge CI run [48382027552](https://github.com/RayAKaan/CRR/actions/runs/48382027552) success. This acceptance records reproducible development completion only. Independent real evidence, privacy, legal, safety, commercial and production approvals remain separate. P3-N01, P3-N03 and P3-N05 remain held outside the existing baseline. P3-N04 remains limited to decision E's controlled development scope. Recorded in [DECISIONS.md](DECISIONS.md#md006-f--phase-6-synthetic-development-acceptance-decision-f).
 
 ## Phase 7 handoff
 

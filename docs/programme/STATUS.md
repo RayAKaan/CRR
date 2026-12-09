@@ -14,9 +14,13 @@ Directive 005 integrated the [Phase 4 engineering foundation](../engineering/pha
 | 3 | Partially accepted. P3-N01–N05 require the independent decisions in the [review sheet](../engineering/phase-04/005A_DECISION_SHEET.md). |
 | 4 | Development verified and founder accepted under GOV-006-SF-01. |
 | 5 | Compatible engineering in progress under Directive 006. Exact feasibility, PostgreSQL intake, explicit demand/capability updates, and expiry checks at transaction binding are verified. P3-N02 is adopted for the direct synthetic development chain. The [CP08–CP11 decision](DECISIONS.md#md006-cp08cp11--synthetic-catalogue-and-typed-bindings) authorizes synthetic typed bindings. [Phase 5 development is founder accepted](DECISIONS.md#md006-de--phase-5-acceptance-and-bounded-phase-6-adoption). [Checkpoint](DIRECTIVE_006_ENTRY.md). |
-| 6 | Bounded synthetic development authorized by decision E. See [implementation and acceptance evidence](PHASE_06_SYNTHETIC_ACCEPTANCE.md). Phase 6 founder acceptance and external validation remain pending. |
+| 6 | Bounded synthetic development authorized by decision E. See [implementation and acceptance evidence](PHASE_06_SYNTHETIC_ACCEPTANCE.md). **Founder accepted per Decision F** ([DECISIONS.md](DECISIONS.md#md006-f--phase-6-synthetic-development-acceptance-decision-f), receipt [PR #56 comment 7562904868](https://github.com/RayAKaan/CRR/pull/56#issuecomment-7562904868), baseline `2a782b1ac4b81b076b277e165e7bbfd5af172ba8`). Independent validation and operational authorization remain pending; Directive 006 is closed within its accepted development-only scope ([closure record](DIRECTIVE_006_ENTRY.md#directive-006-closure-2026-12-10)). |
 
 Directive 004 published the Phase 3 proposals in [#46](https://github.com/RayAKaan/CRR/pull/46). See the [Phase 3 checkpoint ledger](../engineering/phase-03/PHASE_03_STATUS.md) and [engineering contracts](../engineering/phase-03/README.md).
+
+## MVP delivery layer (Master Directive 007, 2026-12-10)
+
+The revised strategy adds delivery milestones MVP-7 (computational core), MVP-8 (product and technical proof) and MVP-9 (market and business validation) on top of the preserved P00–P22 roadmap; see the non-destructive [mapping and governance record](MD007_MVP7_GOVERNANCE.md). Current state: **MVP-7 in development** on branch `feat/mvp-07-opportunity-engine` under MD007-B bounded governance; base `2a782b1ac4b81b076b277e165e7bbfd5af172ba8`. MVP-7 is not yet founder-accepted; no independent validation, commercial validation or operational authorization exists.
 
 Directive 003 historical record is the [Phase 2 acceptance](../engineering/phase-02/PHASE_02_ACCEPTANCE.md). See [checkpoint ledger](PHASE_02_STATUS.md) and [Phase 3 handoff](../engineering/phase-02/PHASE_03_HANDOFF.md).
 
