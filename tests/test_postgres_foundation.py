@@ -5,6 +5,7 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from hashlib import sha256
 from threading import Barrier, Event
 from uuid import uuid4
 
@@ -15,6 +16,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event, func, select, text, update
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import SQLAlchemyError
+from test_offer_api import offer_payload
+from test_opportunity_api import opportunity_payload
 from test_reservation_api import (
     auth,
     create_full_transaction_reservations,
@@ -24,6 +27,7 @@ from test_reservation_api import (
 )
 
 from crr import transaction_api
+from crr.demand_model import Demand
 from crr.models import APIKey, IdempotencyRecord, OutboxEvent, Resource, ResourceState
 from crr.reservation_model import Reservation
 from crr.transaction_model import Transaction
@@ -470,6 +474,118 @@ def test_backup_restore_preserves_canonical_data_receipt_and_outbox(postgres_eng
     finally:
         admin.dispose()
         archive.unlink(missing_ok=True)
+
+
+def test_legacy_direct_commercial_chain_preserves_accepted_quantity(postgres_engine):
+    client, token, engine = reservation_fixture(engine=postgres_engine)
+    seller_token = "synthetic-chain-seller"
+    with client.app.state.session_factory.begin() as session:
+        buyer_key = session.get(APIKey, "key_buyer")
+        buyer_key.scopes = [
+            *buyer_key.scopes,
+            "routes:compute",
+            "opportunities:write",
+            "offers:write",
+            "agreements:write",
+        ]
+        session.add(
+            APIKey(
+                id="key_chain_seller",
+                organization_id="org_a",
+                actor_id="act_seller",
+                secret_hash=sha256(seller_token.encode()).hexdigest(),
+                scopes=["offers:write"],
+                revoked=False,
+                created_at=datetime.now(UTC),
+            )
+        )
+        session.get(Demand, "dem_a").status = "ACTIVE"
+
+    route = client.post(
+        "/v1/routes/compute",
+        headers=auth(token),
+        json={
+            "source_resource_state_id": "rst_a",
+            "target_demand_id": "dem_a",
+            "optimization": {
+                "policy_id": "policy-duration",
+                "policy_version": 1,
+                "objective": "MIN_DURATION",
+                "calculation_version": "1",
+                "allow_negative": False,
+            },
+        },
+    )
+    assert route.status_code == 200, route.text
+    data = route.json()["data"]
+    (candidate,) = data["candidates"]
+    assert candidate["status"] == "FEASIBLE"
+    start = datetime.now(UTC) - timedelta(hours=1)
+    end = start + timedelta(days=3)
+    proposal = opportunity_payload(candidate, data["optimization"]["candidate_set_fingerprint"])
+    proposal.update(
+        id="opp_chain",
+        source_resource_state_id="rst_a",
+        target_demand_id="dem_a",
+        valid_from=start.isoformat(),
+        valid_until=end.isoformat(),
+        currency="SAR",
+    )
+    opportunity = client.post("/v1/opportunities", json=proposal, headers=auth(token, "chain-opp"))
+    assert opportunity.status_code == 201, opportunity.text
+
+    offer_body = offer_payload() | {
+        "id": "off_chain",
+        "opportunity_id": "opp_chain",
+        "proposer_actor_id": "act_seller",
+        "recipient_actor_id": "act_buyer",
+        "quantity_value": "10.250",
+        "currency": "SAR",
+        "valid_from": start.isoformat(),
+        "valid_until": end.isoformat(),
+        "timing_terms": {"delivery_by": (end - timedelta(days=1)).date().isoformat()},
+    }
+    offered = client.post("/v1/offers", json=offer_body, headers=auth(seller_token, "chain-offer"))
+    assert offered.status_code == 201, offered.text
+    accepted = client.patch(
+        "/v1/offers/off_chain",
+        json={"status": "ACCEPTED"},
+        headers=auth(token, "chain-accept") | {"If-Match": offered.headers["ETag"]},
+    )
+    assert accepted.status_code == 200, accepted.text
+    agreement = client.post(
+        "/v1/agreements", json={"offer_id": "off_chain"}, headers=auth(token, "chain-agreement")
+    )
+    assert agreement.status_code == 201, agreement.text
+    agreement_data = agreement.json()["data"]
+    quantity = {"value": "10.250", "unit": "t", "unit_registry_version": "CRR-UNITS-0.1"}
+    assert agreement_data["terms"]["quantity"] == quantity
+
+    hold = client.post(
+        "/v1/reservations",
+        json=payload("10.250") | {"agreement_id": agreement_data["id"]},
+        headers=auth(token, "chain-hold"),
+    )
+    assert hold.status_code == 201, hold.text
+    assert hold.json()["data"]["quantity"] == quantity
+    transaction_body = {
+        "agreement_id": agreement_data["id"],
+        "reservation_ids": [hold.json()["data"]["id"]],
+    }
+    headers = auth(token, "chain-transaction")
+    before = _counts(engine)
+    transaction = client.post("/v1/transactions", json=transaction_body, headers=headers)
+    assert transaction.status_code == 201, transaction.text
+    replay = client.post("/v1/transactions", json=transaction_body, headers=headers)
+    assert replay.status_code == 200, replay.text
+    assert replay.json()["data"] == transaction.json()["data"]
+    assert replay.json()["data"]["quantity"] == quantity
+    assert _counts(engine) == tuple(a + b for a, b in zip(before, (0, 1, 1, 1), strict=True))
+    with engine.connect() as connection:
+        persisted = connection.scalar(
+            select(Transaction.quantity_value).where(Transaction.id == replay.json()["data"]["id"])
+        )
+    assert persisted == Decimal("10.250")
 
 
 def test_synthetic_transaction_to_plan_preserves_operation_boundary(postgres_engine):
