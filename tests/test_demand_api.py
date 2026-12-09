@@ -268,3 +268,30 @@ def test_demand_patch_is_idempotent() -> None:
     )
     assert replay.status_code == 200
     assert replay.json()["data"]["version"] == first.json()["data"]["version"]
+
+
+def test_demand_patch_persists_explicit_zero_and_validates_zero_maximum():
+    client, token, _ = make_client()
+    created = client.post("/v1/demands", headers=headers(token, "create-zero-patch"), json=DEMAND)
+    assert created.status_code == 201, created.text
+    path = f"/v1/demands/{created.json()['data']['id']}"
+
+    changed = client.patch(
+        path,
+        headers=headers(token, "zero-bounds") | {"If-Match": '"version-1"'},
+        json={"quantity_min": "0.000", "quantity_target": "0.000"},
+    )
+    assert changed.status_code == 200, changed.text
+    stored = client.get(path, headers=headers(token)).json()["data"]
+    assert stored["quantity_min"]["value"] == "0.000"
+    assert stored["quantity_target"]["value"] == "0.000"
+    assert stored["remaining_quantity"]["value"] == "25.000"
+
+    invalid = client.patch(
+        path,
+        headers=headers(token, "zero-maximum") | {"If-Match": '"version-2"'},
+        json={"quantity_max": "0.000"},
+    )
+    assert invalid.status_code == 422, invalid.text
+    assert invalid.json()["error"]["code"] == "INVALID_REMAINING_QUANTITY"
+    assert client.get(path, headers=headers(token)).json()["data"] == stored

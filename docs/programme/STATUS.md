@@ -10,7 +10,7 @@ Directive 005 integrated the [Phase 4 engineering foundation](../engineering/pha
 | 2 | Technical audit and authorized remediation complete. |
 | 3 | Partially accepted. P3-N01–N05 require the independent decisions in the [review sheet](../engineering/phase-04/005A_DECISION_SHEET.md). |
 | 4 | Foundation engineering complete and verified. Independent phase acceptance remains open. |
-| 5 | Compatible engineering in progress under Directive 006. Exact feasibility and existing PostgreSQL intake are verified. Resolve P3-N02 before the direct commercial quantity change and obtain approval before new typed bindings. [Checkpoint](DIRECTIVE_006_ENTRY.md). |
+| 5 | Compatible engineering in progress under Directive 006. Exact feasibility, PostgreSQL intake, explicit demand/capability updates, and expiry checks at transaction binding are verified. Resolve P3-N02 before the direct commercial quantity change and obtain approval before new typed bindings. [Checkpoint](DIRECTIVE_006_ENTRY.md). |
 | 6 | Entry gated on accepted Phase 5 scope and the applicable independent verification and privacy approvals. |
 
 Directive 004 published the Phase 3 proposals in [#46](https://github.com/RayAKaan/CRR/pull/46). See the [Phase 3 checkpoint ledger](../engineering/phase-03/PHASE_03_STATUS.md) and [engineering contracts](../engineering/phase-03/README.md).
