@@ -1,6 +1,6 @@
 id,related_ids,scope,status,required_owner_and_evidence
 P3-N01,P2-D01; P2-D02; P2-D03; GAP-01,Server-held assessment and current command authority with explicit approved action scope,PROPOSED_AMENDMENT_IF_NEEDED,Technical lead review of protocol routing and API implications before an accepted change
-P3-N02,GAP-04; BL-02; BL-08,CI-03 source allocation and demand coverage additive shapes,PROPOSED_AMENDMENT_IF_NEEDED,Technical lead and domain reviewer approve direct and transform quantities and legacy compatibility
+P3-N02,GAP-04; BL-02; BL-08,CI-03 source allocation and demand coverage additive shapes,FOUNDER_ADOPTED_DIRECT_SYNTHETIC_ONLY,PR #52 founder decision C. Transformed writes and production activation require separate approvals
 P3-N03,P2-D04; GAP-05; GAP-11,Owner recipient projection and actor-bound replay,PROPOSED_AMENDMENT_IF_NEEDED,Technical lead and security owner approve object and API compatibility
 P3-N04,P2-D05; P2-D06; P2-D07; GAP-06,Independent evidence reconciliation and correction,PROPOSED_AMENDMENT_IF_NEEDED,Technical lead and qualified verification and privacy owners approve authority and retention
 P3-N05,P2-D09; P2-D10; GAP-07,Lock ordering and new command receipt/event profile,PROPOSED_BACKEND_VALIDATION,Database owner checks PostgreSQL matrix and compatible migrations

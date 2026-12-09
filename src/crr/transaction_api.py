@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from crr.agreement_model import Agreement
+from crr.direct_quantity import BASIS_KEY, agreement_basis
 from crr.domain.errors import DomainError
 from crr.domain.quantity import Quantity, exact_decimal
 from crr.domain.reservation import Reservation as DomainReservation
@@ -487,6 +488,15 @@ def create_transaction(
     if prior:
         return _replay(session, response, request, prior, principal.organization_id)
 
+    agreed_quantity, price, currency, valid_from, valid_until = _agreement_terms(agreement, request)
+    try:
+        basis = agreement_basis(
+            session, request, opportunity, agreement.terms_snapshot, agreed_quantity
+        )
+        coverage_quantity = basis.normalize(agreed_quantity) if basis else agreed_quantity
+    except DomainError as exc:
+        _fail(request, 409, exc.code, "DOMAIN_CONFLICT", str(exc))
+
     cutoff = datetime.now(UTC)
     locked_reservations = session.scalars(
         select(ReservationRecord)
@@ -510,7 +520,6 @@ def create_transaction(
             "DOMAIN_CONFLICT",
             "Transaction creation requires a currently valid Opportunity.",
         )
-    agreed_quantity, price, currency, valid_from, valid_until = _agreement_terms(agreement, request)
     if now < valid_from or now >= valid_until:
         _fail(
             request,
@@ -540,7 +549,7 @@ def create_transaction(
             resource_state_id=state.id,
             resource_version=state.resource_version,
             agreement_status=agreement.status,
-            agreed_quantity=agreed_quantity,
+            agreed_quantity=coverage_quantity,
             reservations=domain_reservations,
             now=now,
         )
@@ -749,6 +758,14 @@ def transition_transaction(
             "Transaction version is stale.",
         )
     domain = _transaction_domain(session, item)
+    if body.status == "SCHEDULED" and BASIS_KEY in json.loads(item.terms_snapshot):
+        _fail(
+            request,
+            409,
+            "SYNTHETIC_PROFILE_ONLY",
+            "DOMAIN_CONFLICT",
+            "Direct quantity development transactions cannot be scheduled.",
+        )
     now = datetime.now(UTC)
     try:
         if body.status == "SCHEDULED":

@@ -28,6 +28,7 @@ from test_reservation_api import (
 
 from crr import transaction_api
 from crr.demand_model import Demand
+from crr.direct_quantity import BASIS_KEY, PROFILE
 from crr.models import APIKey, IdempotencyRecord, OutboxEvent, Resource, ResourceState
 from crr.reservation_model import Reservation
 from crr.transaction_model import Transaction
@@ -476,8 +477,20 @@ def test_backup_restore_preserves_canonical_data_receipt_and_outbox(postgres_eng
         archive.unlink(missing_ok=True)
 
 
-def test_legacy_direct_commercial_chain_preserves_accepted_quantity(postgres_engine):
-    client, token, engine = reservation_fixture(engine=postgres_engine)
+@pytest.mark.parametrize(
+    "opportunity_unit", [None, "kg", "t"], ids=["legacy", "kg-first", "t-first"]
+)
+def test_direct_commercial_chain_preserves_accepted_quantity(postgres_engine, opportunity_unit):
+    exercise_direct_commercial_chain(postgres_engine, opportunity_unit)
+
+
+def exercise_direct_commercial_chain(engine, opportunity_unit):
+    client, token, engine = reservation_fixture(engine=engine)
+    profile = opportunity_unit is not None
+    if profile:
+        client.app.state.direct_quantity_development_tenant = "org_a"
+    offer_unit = "kg" if opportunity_unit == "t" else "t"
+    offer_value = ("20000" if offer_unit == "kg" else "20") if profile else "10.250"
     seller_token = "synthetic-chain-seller"
     with client.app.state.session_factory.begin() as session:
         buyer_key = session.get(APIKey, "key_buyer")
@@ -499,7 +512,14 @@ def test_legacy_direct_commercial_chain_preserves_accepted_quantity(postgres_eng
                 created_at=datetime.now(UTC),
             )
         )
-        session.get(Demand, "dem_a").status = "ACTIVE"
+        demand = session.get(Demand, "dem_a")
+        demand.status = "ACTIVE"
+        if profile:
+            demand.unit = "kg"
+            demand.quantity_min_value = Decimal("20000")
+            demand.quantity_target_value = Decimal("20000")
+            demand.quantity_max_value = Decimal("20000")
+            demand.remaining_quantity_value = Decimal("20000")
 
     route = client.post(
         "/v1/routes/compute",
@@ -531,6 +551,39 @@ def test_legacy_direct_commercial_chain_preserves_accepted_quantity(postgres_eng
         valid_until=end.isoformat(),
         currency="SAR",
     )
+    if profile:
+        proposal.update(
+            quantity_profile=PROFILE,
+            quantity_unit=opportunity_unit,
+            quantity_value="20000" if opportunity_unit == "kg" else "20",
+        )
+        for index, bad_value in enumerate(("0", "20.000000000001", "9999999999999999999999999")):
+            bad = client.post(
+                "/v1/opportunities",
+                json=proposal | {"quantity_unit": "t", "quantity_value": bad_value},
+                headers=auth(token, f"chain-bad-{index}"),
+            )
+            assert bad.status_code == 422, bad.text
+        client.app.state.direct_quantity_development_tenant = "other-org"
+        disabled = client.post(
+            "/v1/opportunities", json=proposal, headers=auth(token, "chain-disabled")
+        )
+        assert disabled.status_code == 403
+        client.app.state.direct_quantity_development_tenant = "org_a"
+        with engine.begin() as connection:
+            connection.execute(
+                update(Demand)
+                .where(Demand.id == "dem_a")
+                .values(quality_requirements={"grade": "A"})
+            )
+        unknown_quality = client.post(
+            "/v1/opportunities", json=proposal, headers=auth(token, "chain-unknown-quality")
+        )
+        assert unknown_quality.status_code == 422
+        with engine.begin() as connection:
+            connection.execute(
+                update(Demand).where(Demand.id == "dem_a").values(quality_requirements={})
+            )
     opportunity = client.post("/v1/opportunities", json=proposal, headers=auth(token, "chain-opp"))
     assert opportunity.status_code == 201, opportunity.text
 
@@ -539,7 +592,8 @@ def test_legacy_direct_commercial_chain_preserves_accepted_quantity(postgres_eng
         "opportunity_id": "opp_chain",
         "proposer_actor_id": "act_seller",
         "recipient_actor_id": "act_buyer",
-        "quantity_value": "10.250",
+        "quantity_value": offer_value,
+        "quantity_unit": offer_unit,
         "currency": "SAR",
         "valid_from": start.isoformat(),
         "valid_until": end.isoformat(),
@@ -558,16 +612,44 @@ def test_legacy_direct_commercial_chain_preserves_accepted_quantity(postgres_eng
     )
     assert agreement.status_code == 201, agreement.text
     agreement_data = agreement.json()["data"]
-    quantity = {"value": "10.250", "unit": "t", "unit_registry_version": "CRR-UNITS-0.1"}
+    quantity = {"value": offer_value, "unit": offer_unit, "unit_registry_version": "CRR-UNITS-0.1"}
     assert agreement_data["terms"]["quantity"] == quantity
 
-    hold = client.post(
-        "/v1/reservations",
-        json=payload("10.250") | {"agreement_id": agreement_data["id"]},
-        headers=auth(token, "chain-hold"),
-    )
+    if profile:
+        snapshot = agreement_data["terms"][BASIS_KEY]
+        assert snapshot["original"] == quantity
+        assert snapshot["source"]["value"] == "20"
+        assert snapshot["source"]["unit"] == "t"
+        assert snapshot["demand"]["value"] == "20000"
+        assert snapshot["demand"]["unit"] == "kg"
+    hold_body = payload("20000" if profile else offer_value) | {
+        "agreement_id": agreement_data["id"],
+        "quantity_unit": "kg" if profile else "t",
+    }
+    if profile:
+        with engine.begin() as connection:
+            connection.execute(update(Demand).where(Demand.id == "dem_a").values(version=2))
+        stale = client.post("/v1/reservations", json=hold_body, headers=auth(token, "chain-stale"))
+        assert stale.status_code == 409
+        with engine.begin() as connection:
+            connection.execute(update(Demand).where(Demand.id == "dem_a").values(version=1))
+    if profile and engine.dialect.name == "postgresql":
+        responses = _parallel(
+            client.app,
+            _hold(token, "chain-hold", hold_body),
+            _hold(
+                token,
+                "chain-hold-competing",
+                hold_body | {"quantity_value": "20", "quantity_unit": "t"},
+            ),
+        )
+        assert sorted(response.status_code for response in responses) == [201, 422]
+        hold = next(response for response in responses if response.status_code == 201)
+    else:
+        hold = client.post("/v1/reservations", json=hold_body, headers=auth(token, "chain-hold"))
     assert hold.status_code == 201, hold.text
-    assert hold.json()["data"]["quantity"] == quantity
+    source_quantity = quantity | {"value": "20", "unit": "t"} if profile else quantity
+    assert hold.json()["data"]["quantity"] == source_quantity
     transaction_body = {
         "agreement_id": agreement_data["id"],
         "reservation_ids": [hold.json()["data"]["id"]],
@@ -585,7 +667,15 @@ def test_legacy_direct_commercial_chain_preserves_accepted_quantity(postgres_eng
         persisted = connection.scalar(
             select(Transaction.quantity_value).where(Transaction.id == replay.json()["data"]["id"])
         )
-    assert persisted == Decimal("10.250")
+    assert persisted == Decimal(offer_value)
+    if profile:
+        scheduled = client.patch(
+            f"/v1/transactions/{replay.json()['data']['id']}",
+            json={"status": "SCHEDULED", "scheduled_for": (start + timedelta(days=1)).isoformat()},
+            headers=auth(token, "chain-schedule") | {"If-Match": '"version-1"'},
+        )
+        assert scheduled.status_code == 409
+        assert scheduled.json()["error"]["code"] == "SYNTHETIC_PROFILE_ONLY"
 
 
 def test_synthetic_transaction_to_plan_preserves_operation_boundary(postgres_engine):
