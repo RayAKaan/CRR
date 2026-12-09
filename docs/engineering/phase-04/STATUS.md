@@ -2,8 +2,18 @@
 
 Directive 005 authorizes independent foundation work. Entry on 2026-12-09 was main `3ea7eb09fffd00380185aa7b9b2f9a15dc8f7e6a`, with both [main CI jobs](https://github.com/RayAKaan/CRR/actions/runs/48152542778) passing and no open PRs. The previous Phase 1 worktree remains intact. Use the separate `engineering/phase-04` worktree and protected main merge workflow.
 
-- CP0 verified. PRs #38, #39 and #41–#46 occur in main's merge history. The Phase 1 product trees at #40 and #41 matched. Phase 2 arithmetic fixes and Phase 3 design reached main. No post-#46 main drift at entry.
-- CP1 disposition recorded in [technical closure](PHASE_03_RATIFICATION.md). Independent review gates remain open.
-- CP2 onward follows this directive. [Engineering evidence](FOUNDATION.md) records executable scope and results.
+| Checkpoint | Disposition and evidence |
+|---|---|
+| CP0 | Verified. PRs #38, #39 and #41–#46 occur on main. Phase 1 trees for #40 and #41 match. No main drift after #46 at entry. |
+| CP1 | [Partial acceptance](PHASE_03_RATIFICATION.md). Specific normative and activation approvals remain open. |
+| CP2–CP4 | Verified locally. Locked clean environment, preserved quality checks, structural design validation, live migrated PostgreSQL. |
+| CP5 | Existing concurrency and integrity verified for tested paths. [PG3 register](postgres_evidence.csv) records partial and held cases. |
+| CP6 | Existing CI-01/CI-02 preserved and exactness tests pass. CI-03 held. |
+| CP7–CP8 | Existing security suite and live revocation/replay and atomicity checks pass. Immutable actor-bound replay, new locking and retry semantics held. |
+| CP9 | Readiness and request telemetry verified, with operational configuration and deployment dependencies documented. |
+| CP10 | Local PostgreSQL 16.2 backup and restore verified for synthetic data. |
+| CP11 | Synthetic reservation, scheduling, execution and planning rehearsed; no physical activity. |
+| CP12 | Local acceptance and [evidence](FOUNDATION.md) recorded. Remote CI, review eligibility and main verification remain publication gates. |
+| CP13 | [Handoff prepared](PHASE_05_HANDOFF.md). Phase 5 entry is held pending separate authorization and applicable decisions. |
 
-Phase 5, live operations and external provider activation require their own authorization.
+Continue with CP12: verify the published head and check runs against the locally tested tree, obtain any required reviews, inspect merge eligibility, and record the exact merged main SHA if eligible. Route unresolved Phase 3 decisions to their owners in parallel. Live operations and external provider activation require separate approval.

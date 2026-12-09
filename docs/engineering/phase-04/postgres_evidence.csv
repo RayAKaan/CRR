@@ -1,0 +1,12 @@
+id,disposition,executable_evidence,remaining_condition
+PG3-01,PASSED,test_competing_holds_preserve_exact_bound,Independent request sessions and exact committed total
+PG3-02,PASSED,test_hold_and_release_preserve_serialized_balance,Both valid serial outcomes permitted
+PG3-03,PASSED,test_competing_successor_and_reservation_share_source_fence,Current v1 source fence only
+PG3-04,PASSED,test_transaction_coverage_has_one_winner,Current v1 agreement and hold coverage only
+PG3-05,PARTIAL,test_competing_idempotency_key[True-200],P3-N03 immutable actor-bound replay needs ratification
+PG3-06,PASSED,test_competing_idempotency_key[False-409],Current v1 key scope only
+PG3-07,BLOCKED,,P3-N01 and P3-N05 shared approval fence needs ratification
+PG3-08,BLOCKED,,P3-N04 independent claim correction needs ratification
+PG3-09,BLOCKED,,P3-N05 bounded transaction retry profile needs ratification
+PG3-10,PASSED,test_failed_commit_rolls_back_stock_receipt_and_outbox,Injected after explicit flush of same database transaction
+PG3-11,PARTIAL,test_committed_response_can_be_recovered_without_second_mutation,Current entitled same-actor retry; full immutable receipt requires P3-N03
