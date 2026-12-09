@@ -22,8 +22,7 @@ Directive 004 started from `154590fa7cce1a2921a959ff1baa978ab4b4117c` on 2026-12
 | CP15 | Proposed | [Acceptance programme](ACCEPTANCE_AND_WORK_PACKAGES.md). Structural checks and exact synthetic tests recorded separately. |
 | CP16 | Proposed | 13 implementation packages retain BL identifiers and external activation gates. |
 | CP17 | Internally reviewed | [Acceptance, gates and handoff](REVIEW_AND_HANDOFF.md); publication receipt in [#46](https://github.com/RayAKaan/CRR/pull/46). Formal technical acceptance of proposed contracts remains open. |
-| CP18–CP17 | Pending | Follow Directive 004 order. Separately record blocked approvals without lifting any activation gate. |
 
 ## Continuation
 
-No authorized Phase 3 drafting checkpoint remains. Review P3-N01/P3-N02 first and obtain the next founder directive before Phase 4. See the review and handoff for exact scope.
+Directive 004 ended at CP17. The [Phase 3 technical disposition under Directive 005](../phase-04/PHASE_03_RATIFICATION.md) carries the open contract approvals forward. See the [Phase 4 ledger](../phase-04/STATUS.md) for implementation scope and continuation.

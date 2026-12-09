@@ -49,6 +49,10 @@ The synthetic integration started from a seeded agreement and actual mutation en
 - Competing holds, hold/release, state successor, and transaction coverage returned coherent serialized outcomes. The rollback test flushes writes in the transaction before injecting a failure, then checks that stock, idempotency and outbox counts all remain unchanged. This evidence covers those tested paths.
 - Test fixture setup now respects real PostgreSQL foreign keys, including the demand referenced by its opportunity. This is a test-only adjustment and does not affect production storage models. No migration revisions, normative protocol, or v1 business request shapes were changed.
 
+## Bounded timing observations
+
+On the Debian x86-64 reference host described above, the final cached clean environment's ordinary suite reported 19.25 seconds for 257 passes and 12 PostgreSQL skips. The subsequent PostgreSQL run reported 14.13 seconds for 12 passes, including migrated fixtures and the recovery exercise. Each is one wall-clock observation. Neither measures request latency or throughput, and the executor did not expose a reliable physical CPU model or quota. Keep the larger [Phase 3 benchmark workloads](../phase-03/benchmark_workloads.csv) unmeasured pending a controlled comparative run.
+
 ## Local operational diagnostics
 
 `GET /health` keeps its liveness response. `GET /ready` probes database reachability and returns a generic 503 if the probe raises a database error. An operator must still verify migrations separately. For any future deployment, set database connection budgets and a probe timeout in the approved runtime and restrict the diagnostic endpoints to the intended audience.
