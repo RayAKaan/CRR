@@ -23,7 +23,7 @@ from test_reservation_api import (
     reservation_fixture,
 )
 
-from crr.models import APIKey, IdempotencyRecord, OutboxEvent, Resource
+from crr.models import APIKey, IdempotencyRecord, OutboxEvent, Resource, ResourceState
 from crr.reservation_model import Reservation
 from crr.transaction_model import Transaction
 
@@ -91,6 +91,62 @@ def _counts(engine):
 
 def _hold(token, key, body):
     return ("POST", "/v1/reservations", body, auth(token, key))
+
+
+def test_canonical_intake_preserves_exact_amount_and_identity_across_materials(postgres_engine):
+    samples = {
+        "natural_hdpe_offcuts": "1234567890123456789012345.1234567890123",
+        "sorted_aluminum_scrap": "20.000",
+        "baled_cardboard": "0.000",
+    }
+    client, token, engine = reservation_fixture(engine=postgres_engine)
+
+    for label, quantity in samples.items():
+        provenance = {"source_type": "SYNTHETIC"}
+        resource = client.post(
+            "/v1/resources",
+            json={"id": label, "resource_type": label, "provenance": provenance},
+            headers=auth(token, f"resource-{label}"),
+        )
+        assert resource.status_code == 201, resource.text
+        body = {
+            "id": f"state-{label}",
+            "resource_id": label,
+            "state_type": label,
+            "location_id": "loc_a",
+            "effective_at": "2026-10-17T12:00:00Z",
+            "quantity": {"value": quantity, "unit": "kg", "unit_registry_version": "CRR-UNITS-0.1"},
+            "provenance": provenance,
+        }
+        headers = auth(token, f"intake-{label}")
+        created = client.post("/v1/resource-states", json=body, headers=headers)
+        repeated = client.post("/v1/resource-states", json=body, headers=headers)
+        assert (created.status_code, repeated.status_code) == (201, 200)
+        assert repeated.json()["data"]["id"] == body["id"]
+        assert Decimal(repeated.json()["data"]["quantity"]["value"]) == Decimal(quantity)
+
+    with engine.connect() as connection:
+        for label, quantity in samples.items():
+            state = connection.execute(
+                select(
+                    ResourceState.quantity_value,
+                    ResourceState.resource_version,
+                    ResourceState.created_by,
+                    ResourceState.organization_id,
+                ).where(ResourceState.resource_id == label)
+            ).one()
+            assert state == (Decimal(quantity), 1, "act_buyer", "org_a")
+            assert (
+                connection.scalar(
+                    select(func.count())
+                    .select_from(OutboxEvent)
+                    .where(
+                        OutboxEvent.aggregate_id == label,
+                        OutboxEvent.event_type == "resource.state.created",
+                    )
+                )
+                == 1
+            )
 
 
 def test_competing_holds_preserve_exact_bound(postgres_engine):

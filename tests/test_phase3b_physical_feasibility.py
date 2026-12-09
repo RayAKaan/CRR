@@ -1,7 +1,8 @@
 # isort: skip_file
 
+from dataclasses import replace
 from datetime import UTC, datetime
-from decimal import Decimal
+from decimal import Decimal, localcontext
 
 import pytest
 
@@ -176,6 +177,42 @@ def test_insufficient_yield_is_blocked(registry):
     candidate = evaluate(registry, transformation=transformation)
     assert candidate.status == "INFEASIBLE"
     assert any(item.code == "INSUFFICIENT_QUANTITY" for item in candidate.rejections)
+
+
+@pytest.mark.parametrize(
+    ("minimum_yield", "expected_status"),
+    [("0.80", "FEASIBLE"), ("0.79999", "INFEASIBLE")],
+)
+def test_minimum_yield_bound_is_exact_under_low_decimal_precision(
+    registry, minimum_yield, expected_status
+):
+    values = make_route_inputs(registry)
+    values["demand"] = replace(
+        values["demand"],
+        quantity_min=Quantity(Decimal("8"), "t", registry.version),
+        quantity_target=Quantity(Decimal("8"), "t", registry.version),
+    )
+    values["transformation"] = replace(values["transformation"], yield_min=Decimal(minimum_yield))
+
+    with localcontext() as context:
+        context.prec = 2
+        candidate = evaluate_transformation_route(**values)
+
+    assert candidate.status == expected_status
+    if expected_status == "INFEASIBLE":
+        assert [item.code for item in candidate.rejections] == ["INSUFFICIENT_QUANTITY"]
+
+
+def test_transformation_route_rejects_capability_from_another_registry(registry):
+    values = make_route_inputs(registry)
+    values["capability"] = replace(
+        values["capability"], capacity=Quantity(Decimal("10"), "t", "other-registry")
+    )
+
+    candidate = evaluate_transformation_route(**values)
+
+    assert candidate.status == "INFEASIBLE"
+    assert any(item.code == "UNIT_INCOMPATIBLE" for item in candidate.rejections)
 
 
 def test_capacity_is_blocked(registry):
