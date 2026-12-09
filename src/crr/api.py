@@ -17,6 +17,7 @@ from sqlalchemy import select, text, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
+import crr.catalogue_model  # noqa: F401
 import crr.execution_model  # noqa: F401
 import crr.execution_operation_model  # noqa: F401
 import crr.transaction_model  # noqa: F401
@@ -193,6 +194,7 @@ def create_app(
     unit_registry=None,
     *,
     direct_quantity_development_tenant: str | None = None,
+    catalogue_development_tenant: str | None = None,
 ) -> FastAPI:
     app = FastAPI(title="CRR Reference API", version="v1")
     app.state.session_factory = session_factory
@@ -1154,6 +1156,11 @@ def create_app(
     app.include_router(reservation_router)
     app.include_router(transaction_router)
     app.include_router(execution_router)
+    if catalogue_development_tenant is not None:
+        from crr.catalogue_api import router as catalogue_router
+
+        app.state.catalogue_development_tenant = catalogue_development_tenant
+        app.include_router(catalogue_router)
     return app
 
 

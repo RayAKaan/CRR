@@ -22,3 +22,9 @@ The original Phase 0 ranking remains evidence of a **conditional commercial prio
 | MD001-D03 | Founder/counsel | Approve discovery outreach and choose pilot customer, commercial role and third-party liability after written findings |
 | MD001-D04 | Technical lead/privacy reviewer | Approve provider task/rights/data scope or deterministic/manual fallback after reproducible review |
 | MD001-D05 | Founder and technical lead | Approve programme Phase 1 scope and sequencing separately from dispatch and scaling |
+
+## MD006-CP08–CP11 · Synthetic catalogue and typed bindings
+
+**Approved by the sole founder on 2026-12-09 under GOV-006-SF-01.** The [approval record on PR #54](https://github.com/RayAKaan/CRR/pull/54#issuecomment-7561319000) and founder continuation authorize a default-disabled tenant-scoped synthetic catalogue, immutable material and quality definitions with explicit revisions, optional ResourceState/Demand/Capability bindings, explicit unknowns, and separate declared transformation inputs and expected outputs in synthetic tests. Existing records retain their values and unclassified status until an explicit revision-specific declaration.
+
+This is a founder development decision. It does not adopt P3-N01, P3-N03, P3-N04 or P3-N05, permit transformed allocations, grant real qualification or dispatch, establish independent validation, or constitute Phase 5 acceptance. The external privacy, safety, commercial and operational gates remain separate.
