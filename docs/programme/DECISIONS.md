@@ -28,3 +28,9 @@ The original Phase 0 ranking remains evidence of a **conditional commercial prio
 **Approved by the sole founder on 2026-12-09 under GOV-006-SF-01.** The [approval record on PR #54](https://github.com/RayAKaan/CRR/pull/54#issuecomment-7561319000) and founder continuation authorize a default-disabled tenant-scoped synthetic catalogue, immutable material and quality definitions with explicit revisions, optional ResourceState/Demand/Capability bindings, explicit unknowns, and separate declared transformation inputs and expected outputs in synthetic tests. Existing records retain their values and unclassified status until an explicit revision-specific declaration.
 
 This is a founder development decision. It does not adopt P3-N01, P3-N03, P3-N04 or P3-N05, permit transformed allocations, grant real qualification or dispatch, establish independent validation, or constitute Phase 5 acceptance. The external privacy, safety, commercial and operational gates remain separate.
+
+## MD006-D/E · Phase 5 acceptance and bounded Phase 6 adoption
+
+**Approved by the founder on 2026-12-10 in the response to the consolidated decision request: “Approve D and E.”** The response refers to the [exact decision package at main `36703a6ce348d3b50381410197040dffcee97335`](https://github.com/RayAKaan/CRR/blob/36703a6ce348d3b50381410197040dffcee97335/docs/programme/PHASE_05_ACCEPTANCE_AND_P06_ENTRY.md). [PR #55](https://github.com/RayAKaan/CRR/pull/55) and its post-merge checks establish the verified Phase 5 development baseline. D records founder acceptance of that development scope. E approves only the default-disabled same-tenant synthetic Phase 6 evidence, verification, correction and reconciliation scope under GOV-006-SF-01.
+
+This decision adopts only the stated synthetic portion of P3-N04 and does not record independent validation, Phase 6 acceptance, or operational authority. P3-N01, P3-N03, P3-N05 and external gates remain separate.

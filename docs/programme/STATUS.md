@@ -13,8 +13,8 @@ Directive 005 integrated the [Phase 4 engineering foundation](../engineering/pha
 | 2 | Technical audit and authorized remediation complete. |
 | 3 | Partially accepted. P3-N01–N05 require the independent decisions in the [review sheet](../engineering/phase-04/005A_DECISION_SHEET.md). |
 | 4 | Development verified and founder accepted under GOV-006-SF-01. |
-| 5 | Compatible engineering in progress under Directive 006. Exact feasibility, PostgreSQL intake, explicit demand/capability updates, and expiry checks at transaction binding are verified. P3-N02 is adopted for the direct synthetic development chain. The [CP08–CP11 decision](DECISIONS.md#md006-cp08cp11--synthetic-catalogue-and-typed-bindings) authorizes synthetic typed bindings. Formal Phase 5 acceptance remains pending. [Checkpoint](DIRECTIVE_006_ENTRY.md). |
-| 6 | Entry gated on accepted Phase 5 scope and the applicable independent verification and privacy approvals. |
+| 5 | Compatible engineering in progress under Directive 006. Exact feasibility, PostgreSQL intake, explicit demand/capability updates, and expiry checks at transaction binding are verified. P3-N02 is adopted for the direct synthetic development chain. The [CP08–CP11 decision](DECISIONS.md#md006-cp08cp11--synthetic-catalogue-and-typed-bindings) authorizes synthetic typed bindings. [Phase 5 development is founder accepted](DECISIONS.md#md006-de--phase-5-acceptance-and-bounded-phase-6-adoption). [Checkpoint](DIRECTIVE_006_ENTRY.md). |
+| 6 | Bounded synthetic development authorized by decision E. See [implementation and acceptance evidence](PHASE_06_SYNTHETIC_ACCEPTANCE.md). Phase 6 founder acceptance and external validation remain pending. |
 
 Directive 004 published the Phase 3 proposals in [#46](https://github.com/RayAKaan/CRR/pull/46). See the [Phase 3 checkpoint ledger](../engineering/phase-03/PHASE_03_STATUS.md) and [engineering contracts](../engineering/phase-03/README.md).
 

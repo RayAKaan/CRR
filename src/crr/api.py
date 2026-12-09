@@ -21,6 +21,7 @@ import crr.catalogue_model  # noqa: F401
 import crr.execution_model  # noqa: F401
 import crr.execution_operation_model  # noqa: F401
 import crr.transaction_model  # noqa: F401
+import crr.verification_model  # noqa: F401
 from crr.database import SessionLocal
 from crr.domain import Quantity, TransitionKind, transition_state
 from crr.domain import ResourceState as DomainState
@@ -195,6 +196,8 @@ def create_app(
     *,
     direct_quantity_development_tenant: str | None = None,
     catalogue_development_tenant: str | None = None,
+    verification_development_tenant: str | None = None,
+    synthetic_reviewers: frozenset[str] = frozenset(),
 ) -> FastAPI:
     app = FastAPI(title="CRR Reference API", version="v1")
     app.state.session_factory = session_factory
@@ -1161,6 +1164,12 @@ def create_app(
 
         app.state.catalogue_development_tenant = catalogue_development_tenant
         app.include_router(catalogue_router)
+    if verification_development_tenant is not None:
+        from crr.verification_api import router as verification_router
+
+        app.state.verification_development_tenant = verification_development_tenant
+        app.state.synthetic_reviewers = synthetic_reviewers
+        app.include_router(verification_router)
     return app
 
 
