@@ -1,6 +1,6 @@
 # Phase 3 technical closure under Directive 005
 
-**PARTIALLY ACCEPTED — SPECIFIC CONTRACTS BLOCKED.** Existing normative behavior and isolated foundation/testing work provide the accepted baseline for this directive. [Phase 3 proposals](../phase-03/REVIEW_AND_HANDOFF.md) retain their existing statuses. No independent technical, security, database, verification or legal approval is recorded.
+**PARTIALLY ACCEPTED — SPECIFIC REQUIRED REVIEWS REMAIN.** Directive 005A completed an engineering review and supplied [exact amendment text and reviewer decisions](005A_DECISION_SHEET.md) with a [remaining-work matrix](005A_REMAINING_WORK.csv). The table records the carried-forward Directive 005 boundaries. Existing normative behavior and isolated foundation/testing work provide the accepted baseline for this directive. [Phase 3 proposals](../phase-03/REVIEW_AND_HANDOFF.md) retain their existing statuses. No independent technical, security, database, verification or legal approval is recorded.
 
 | Gate | Compatibility and exact proposed amendment for review | Disposition and owner |
 |---|---|---|
