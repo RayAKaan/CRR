@@ -1,6 +1,6 @@
 # CRR programme status
 
-Directive 005 authorizes [Phase 4 foundation implementation](../engineering/phase-04/STATUS.md). The [Phase 3 technical disposition](../engineering/phase-04/PHASE_03_RATIFICATION.md) records the contracts held for approval.
+Directive 005 integrated the [Phase 4 engineering foundation](../engineering/phase-04/STATUS.md) in [#47](https://github.com/RayAKaan/CRR/pull/47). The [Phase 3 technical disposition](../engineering/phase-04/PHASE_03_RATIFICATION.md) records the contracts held for approval. Formal Phase 4 signoff and the next authorized [Phase 5 entry](../engineering/phase-04/PHASE_05_HANDOFF.md) remain separate decisions.
 
 Directive 004 published the Phase 3 proposals in [#46](https://github.com/RayAKaan/CRR/pull/46). See the [Phase 3 checkpoint ledger](../engineering/phase-03/PHASE_03_STATUS.md) and [engineering contracts](../engineering/phase-03/README.md).
 
