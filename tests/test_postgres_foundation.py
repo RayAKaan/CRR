@@ -5,7 +5,7 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from threading import Barrier
+from threading import Barrier, Event
 from uuid import uuid4
 
 import pytest
@@ -23,6 +23,7 @@ from test_reservation_api import (
     reservation_fixture,
 )
 
+from crr import transaction_api
 from crr.models import APIKey, IdempotencyRecord, OutboxEvent, Resource, ResourceState
 from crr.reservation_model import Reservation
 from crr.transaction_model import Transaction
@@ -149,6 +150,44 @@ def test_canonical_intake_preserves_exact_amount_and_identity_across_materials(p
             )
 
 
+def test_competing_initial_states_commit_one_head_and_one_event(postgres_engine):
+    client, token, engine = reservation_fixture(engine=postgres_engine)
+    resource_id = "res_uninitialized"
+    provenance = {"source_type": "SYNTHETIC"}
+    created = client.post(
+        "/v1/resources",
+        json={"id": resource_id, "resource_type": "CARDBOARD", "provenance": provenance},
+        headers=auth(token, "empty-resource"),
+    )
+    assert created.status_code == 201, created.text
+    body = {
+        "resource_id": resource_id,
+        "state_type": "CARDBOARD",
+        "location_id": "loc_a",
+        "effective_at": "2026-10-17T12:00:00Z",
+        "quantity": {"value": "120.000", "unit": "kg", "unit_registry_version": "CRR-UNITS-0.1"},
+        "provenance": provenance,
+    }
+    before = _counts(engine)
+    responses = _parallel(
+        client.app,
+        ("POST", "/v1/resource-states", body | {"id": "rst_first"}, auth(token, "first")),
+        ("POST", "/v1/resource-states", body | {"id": "rst_second"}, auth(token, "second")),
+    )
+    assert sorted(result.status_code for result in responses) == [201, 409]
+    winner = next(result.json()["data"]["id"] for result in responses if result.status_code == 201)
+    with engine.connect() as connection:
+        states = connection.execute(
+            select(
+                ResourceState.id, ResourceState.resource_version, ResourceState.quantity_value
+            ).where(ResourceState.resource_id == resource_id)
+        ).all()
+        head_version = connection.scalar(select(Resource.version).where(Resource.id == resource_id))
+    assert states == [(winner, 1, Decimal("120.000"))]
+    assert head_version == 1
+    assert _counts(engine) == tuple(a + b for a, b in zip(before, (0, 1, 1, 0), strict=True))
+
+
 def test_competing_holds_preserve_exact_bound(postgres_engine):
     client, token, engine = reservation_fixture("8.000", engine=postgres_engine)
     before = _counts(engine)
@@ -220,6 +259,56 @@ def test_transaction_coverage_has_one_winner(postgres_engine):
     )
     assert sorted(r.status_code for r in responses) == [201, 409]
     assert _counts(engine) == tuple(a + b for a, b in zip(before, (0, 1, 1, 1), strict=True))
+
+
+@pytest.mark.parametrize("contested_model", [Resource, Reservation], ids=["resource", "hold"])
+def test_transaction_rechecks_expiry_after_lock_contention(
+    postgres_engine, monkeypatch, contested_model
+):
+    client, token, engine = reservation_fixture(engine=postgres_engine)
+    holds = create_full_transaction_reservations(client, token)
+    before = _counts(engine)
+    with engine.connect() as connection:
+        last_expiry = connection.scalar(select(func.max(Reservation.expires_at)))
+
+    clock = datetime.now(UTC)
+
+    class TransactionClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return clock.astimezone(tz) if tz else clock.replace(tzinfo=None)
+
+    monkeypatch.setattr(transaction_api, "datetime", TransactionClock)
+    lock_requested = Event()
+    contested_id = "res_a" if contested_model is Resource else holds[0]
+
+    def observe_lock(_connection, _cursor, statement, *_args):
+        if f"FROM {contested_model.__tablename__}" in statement and "FOR UPDATE" in statement:
+            lock_requested.set()
+
+    request_body = {"agreement_id": "agr_a", "reservation_ids": holds}
+    try:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with engine.begin() as blocker:
+                blocker.execute(
+                    select(contested_model.id)
+                    .where(contested_model.id == contested_id)
+                    .with_for_update()
+                )
+                event.listen(engine, "before_cursor_execute", observe_lock)
+                request = pool.submit(
+                    client.post, "/v1/transactions", json=request_body, headers=auth(token, "late")
+                )
+                assert lock_requested.wait(timeout=5)
+                clock = last_expiry
+            response = request.result(timeout=15)
+    finally:
+        if event.contains(engine, "before_cursor_execute", observe_lock):
+            event.remove(engine, "before_cursor_execute", observe_lock)
+
+    assert response.status_code == 409, response.text
+    assert response.json()["error"]["code"] == "RESERVATION_SET_MISMATCH"
+    assert _counts(engine) == before
 
 
 def test_failed_commit_rolls_back_stock_receipt_and_outbox(postgres_engine):

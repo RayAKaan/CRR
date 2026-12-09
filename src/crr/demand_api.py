@@ -266,9 +266,23 @@ def _patch_values(request: Request, body: DemandPatch, current: DomainDemand, ap
             "Demand quantity units are immutable; create a new quantified demand instead.",
         )
     quantities = [
-        _quantity(body.quantity_min or current.quantity_min.value, unit, registry_version),
-        _quantity(body.quantity_target or current.quantity_target.value, unit, registry_version),
-        _quantity(body.quantity_max or current.quantity_max.value, unit, registry_version),
+        _quantity(
+            body.quantity_min if body.quantity_min is not None else current.quantity_min.value,
+            unit,
+            registry_version,
+        ),
+        _quantity(
+            body.quantity_target
+            if body.quantity_target is not None
+            else current.quantity_target.value,
+            unit,
+            registry_version,
+        ),
+        _quantity(
+            body.quantity_max if body.quantity_max is not None else current.quantity_max.value,
+            unit,
+            registry_version,
+        ),
     ]
     _validate_registry(request, app, quantities)
     if not quantities[0].value <= quantities[1].value <= quantities[2].value:

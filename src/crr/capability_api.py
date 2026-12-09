@@ -416,6 +416,10 @@ def patch_capability(
     if item.version != expected:
         _fail(request, 412, "STALE_VERSION", "CONCURRENCY", "Capability version is stale.")
     current = _domain(item)
+    transformation_ids = (
+        body.transformation_ids if body.transformation_ids is not None else item.transformation_ids
+    )
+    certifications = body.certifications if body.certifications is not None else item.certifications
     unit = body.unit or current.capacity.unit
     registry_version = body.unit_registry_version or current.capacity.unit_registry_version
     if unit != current.capacity.unit or registry_version != current.capacity.unit_registry_version:
@@ -451,14 +455,14 @@ def patch_capability(
             organization_id=current.organization_id,
             accepted_inputs=tuple(body.accepted_inputs or current.accepted_inputs),
             output_specifications=body.output_specifications or current.output_specifications,
-            transformation_ids=tuple(body.transformation_ids or current.transformation_ids),
+            transformation_ids=tuple(transformation_ids),
             capacity=capacity,
             minimum_batch=minimum_batch,
             location_id=location.id,
             operating_window_start=start,
             operating_window_end=end,
             processing_cost=body.processing_cost or current.processing_cost,
-            certifications=tuple(body.certifications or current.certifications),
+            certifications=tuple(certifications),
             regulatory_constraints=body.regulatory_constraints or current.regulatory_constraints,
             status=status,
             version=next_version,
@@ -472,14 +476,14 @@ def patch_capability(
     values: dict[str, Any] = {
         "accepted_inputs": body.accepted_inputs or item.accepted_inputs,
         "output_specifications": body.output_specifications or item.output_specifications,
-        "transformation_ids": body.transformation_ids or item.transformation_ids,
+        "transformation_ids": transformation_ids,
         "capacity_value": capacity.value,
         "minimum_batch_value": minimum_batch.value if minimum_batch is not None else None,
         "location_id": location.id,
         "operating_window_start": start,
         "operating_window_end": end,
         "processing_cost": body.processing_cost or item.processing_cost,
-        "certifications": body.certifications or item.certifications,
+        "certifications": certifications,
         "regulatory_constraints": body.regulatory_constraints or item.regulatory_constraints,
         "status": status.value,
         "version": next_version,

@@ -453,25 +453,6 @@ def create_transaction(
             "Transaction creation requires an active source Opportunity.",
         )
 
-    now = datetime.now(UTC)
-    if now < opportunity.valid_from or now >= opportunity.valid_until:
-        _fail(
-            request,
-            409,
-            "OPPORTUNITY_WINDOW_CLOSED",
-            "DOMAIN_CONFLICT",
-            "Transaction creation requires a currently valid Opportunity.",
-        )
-    agreed_quantity, price, currency, valid_from, valid_until = _agreement_terms(agreement, request)
-    if now < valid_from or now >= valid_until:
-        _fail(
-            request,
-            409,
-            "AGREEMENT_WINDOW_CLOSED",
-            "DOMAIN_CONFLICT",
-            "Agreement terms are outside their Transaction validity window.",
-        )
-
     state = session.scalar(
         select(ResourceState).where(
             ResourceState.id == opportunity.source_resource_state_id,
@@ -506,18 +487,41 @@ def create_transaction(
     if prior:
         return _replay(session, response, request, prior, principal.organization_id)
 
-    reservations = session.scalars(
+    cutoff = datetime.now(UTC)
+    locked_reservations = session.scalars(
         select(ReservationRecord)
         .where(
             ReservationRecord.organization_id == principal.organization_id,
             ReservationRecord.agreement_id == agreement.id,
             ReservationRecord.status == ReservationStatus.ACTIVE.value,
-            ReservationRecord.expires_at > now,
-            ReservationRecord.created_at <= now,
+            ReservationRecord.expires_at > cutoff,
+            ReservationRecord.created_at <= cutoff,
         )
         .order_by(ReservationRecord.id)
         .with_for_update()
     ).all()
+    # A hold or terms window can expire while a concurrent writer holds a row lock.
+    now = datetime.now(UTC)
+    if now < opportunity.valid_from or now >= opportunity.valid_until:
+        _fail(
+            request,
+            409,
+            "OPPORTUNITY_WINDOW_CLOSED",
+            "DOMAIN_CONFLICT",
+            "Transaction creation requires a currently valid Opportunity.",
+        )
+    agreed_quantity, price, currency, valid_from, valid_until = _agreement_terms(agreement, request)
+    if now < valid_from or now >= valid_until:
+        _fail(
+            request,
+            409,
+            "AGREEMENT_WINDOW_CLOSED",
+            "DOMAIN_CONFLICT",
+            "Agreement terms are outside their Transaction validity window.",
+        )
+    reservations = [
+        item for item in locked_reservations if item.created_at <= now < item.expires_at
+    ]
     reservation_ids = tuple(sorted(item.id for item in reservations))
     if set(reservation_ids) != set(body.reservation_ids):
         _fail(

@@ -302,3 +302,24 @@ def test_capability_patch_idempotency() -> None:
     )
     assert replay.status_code == 200
     assert replay.json()["data"]["version"] == 2
+
+
+def test_capability_can_withdraw_declared_transformations_and_certifications():
+    client, token, engine = make_client()
+    prepare_location(engine, "org_a")
+    created = client.post(
+        "/v1/capabilities", headers=headers(token, "create-withdrawal"), json=CAPABILITY
+    )
+    assert created.status_code == 201, created.text
+    path = f"/v1/capabilities/{created.json()['data']['id']}"
+
+    changed = client.patch(
+        path,
+        headers=headers(token, "withdraw-declarations") | {"If-Match": '"version-1"'},
+        json={"transformation_ids": [], "certifications": []},
+    )
+    assert changed.status_code == 200, changed.text
+    stored = client.get(path, headers=headers(token)).json()["data"]
+    assert stored["transformation_ids"] == []
+    assert stored["certifications"] == []
+    assert stored["regulatory_constraints"] == CAPABILITY["regulatory_constraints"]
