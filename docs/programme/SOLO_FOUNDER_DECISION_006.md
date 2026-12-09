@@ -1,6 +1,6 @@
 # Directive 006 solo-founder development decisions
 
-Prepared 2026-12-09 against `999c711a09fc6b1919c5a2412038873c5ca4b52f`. **Proposed. Awaiting explicit founder approval.** The founder states that CRR has one human owner and no separately appointed engineering or review roles. This package makes no claim of founder acceptance or independent validation.
+Prepared 2026-12-09 against `999c711a09fc6b1919c5a2412038873c5ca4b52f`. **Approved for synthetic development within the stated scope.** The founder states that CRR has one human owner and no separately appointed engineering or review roles. The dated adoption and its scope are recorded below.
 
 ## A. Proposed amendment GOV-006-SF-01
 
@@ -39,4 +39,4 @@ This exception permits a founder review to satisfy internal development gates th
 
 ## Approval record
 
-Pending. The founder may approve A, B and C together in one dated response referring to this package. A is a prerequisite to B and C as drafted. Phase 5 and Phase 6 acceptance are later decisions tied to their actual evidence. If approval is partial, record only the approved items and keep dependent work gated.
+On 2026-12-09, the sole founder explicitly approved A (GOV-006-SF-01), B (Phase 4 development acceptance), and C (P3-N02 development adoption), as transcribed in [PR #52](https://github.com/RayAKaan/CRR/pull/52#issuecomment-7560173478) against exact package head `60e1853b0c21c4147d13b256e1def805cb57f9ef` and confirmed in the continuation directive. This is founder acceptance of Phase 4 and adoption of the specified development contracts, with no independent-validation claim. Phase 5 and Phase 6 acceptance, P3-N01 and P3-N03–N05, and external activation remain separate.

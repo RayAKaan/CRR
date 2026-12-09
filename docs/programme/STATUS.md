@@ -1,6 +1,9 @@
 # CRR programme status
 
-Directive 005 integrated the [Phase 4 engineering foundation](../engineering/phase-04/STATUS.md) in [#47](https://github.com/RayAKaan/CRR/pull/47). The [Phase 3 technical disposition](../engineering/phase-04/PHASE_03_RATIFICATION.md) records the contracts held for approval. Formal Phase 4 signoff and the next authorized [Phase 5 entry](../engineering/phase-04/PHASE_05_HANDOFF.md) remain separate decisions.
+[The 2026-12-09 founder decision](SOLO_FOUNDER_DECISION_006.md#approval-record) adopts GOV-006-SF-01 for synthetic development, accepts Phase 4 development, and authorizes P3-N02 direct-chain development. Phase 5 acceptance and Phase 6 entry remain separate; the other P3 decisions remain held.
+
+
+Directive 005 integrated the [Phase 4 engineering foundation](../engineering/phase-04/STATUS.md) in [#47](https://github.com/RayAKaan/CRR/pull/47). The [Phase 3 technical disposition](../engineering/phase-04/PHASE_03_RATIFICATION.md) records the contracts held for approval. See the [Phase 5 entry handoff](../engineering/phase-04/PHASE_05_HANDOFF.md).
 
 
 | Programme phase | Current disposition under Directive 006 |
@@ -9,8 +12,8 @@ Directive 005 integrated the [Phase 4 engineering foundation](../engineering/pha
 | 1 | Product specification closed. |
 | 2 | Technical audit and authorized remediation complete. |
 | 3 | Partially accepted. P3-N01–N05 require the independent decisions in the [review sheet](../engineering/phase-04/005A_DECISION_SHEET.md). |
-| 4 | Foundation engineering complete and verified. Independent phase acceptance remains open. |
-| 5 | Compatible engineering in progress under Directive 006. Exact feasibility, PostgreSQL intake, explicit demand/capability updates, and expiry checks at transaction binding are verified. Resolve P3-N02 before the direct commercial quantity change and obtain approval before new typed bindings. [Checkpoint](DIRECTIVE_006_ENTRY.md). |
+| 4 | Development verified and founder accepted under GOV-006-SF-01. |
+| 5 | Compatible engineering in progress under Directive 006. Exact feasibility, PostgreSQL intake, explicit demand/capability updates, and expiry checks at transaction binding are verified. P3-N02 is adopted for the direct synthetic development chain. New typed bindings require their applicable scope decision. [Checkpoint](DIRECTIVE_006_ENTRY.md). |
 | 6 | Entry gated on accepted Phase 5 scope and the applicable independent verification and privacy approvals. |
 
 Directive 004 published the Phase 3 proposals in [#46](https://github.com/RayAKaan/CRR/pull/46). See the [Phase 3 checkpoint ledger](../engineering/phase-03/PHASE_03_STATUS.md) and [engineering contracts](../engineering/phase-03/README.md).

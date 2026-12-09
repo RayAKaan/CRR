@@ -19,6 +19,10 @@ One proposed change at a time. Reference the scope, applicable requirement and e
 
 For every accepted phase, leave the problem, findings, changed files, commit(s), exact test scope/results, scoped approvals and deferred tasks. Use a worktree or new branch where local work would collide. Report blockers without marking associated requirements met. Developer self-check precedes independent founder/technical-lead acceptance. Field, engineering and commercial signoffs are separate decisions. The [programme gates](COMMERCIAL_GATES.md) define activation.
 
+## Approved synthetic development exception
+
+[GOV-006-SF-01](SOLO_FOUNDER_DECISION_006.md#a-proposed-amendment-gov-006-sf-01) applies within its stated scope and expiry under the [dated founder decision](SOLO_FOUNDER_DECISION_006.md#approval-record). Keep development verification, founder acceptance, independent validation and operational authorization separate. Review each held contract against its own explicit decision.
+
 ## Handoff procedure
 
 1. Record repository path, branch, commit, working-tree status and exact pinned upstream base.
