@@ -25,4 +25,4 @@ Directive 004 started from `154590fa7cce1a2921a959ff1baa978ab4b4117c` on 2026-12
 
 ## Continuation
 
-Directive 004 ended at CP17. The [Phase 3 technical disposition under Directive 005](../phase-04/PHASE_03_RATIFICATION.md) carries the open contract approvals forward. See the [Phase 4 ledger](../phase-04/STATUS.md) for implementation scope and continuation.
+Directive 004 ended at CP17. The [Phase 3 technical disposition under Directive 005](../phase-04/PHASE_03_RATIFICATION.md) carries the open contract approvals forward. Directive 005A adds the [review-ready amendment and decision sheet](../phase-04/005A_DECISION_SHEET.md). See the [Phase 4 ledger](../phase-04/STATUS.md) for implementation scope and continuation.

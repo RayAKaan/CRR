@@ -2,6 +2,16 @@
 
 Directive 005 integrated the [Phase 4 engineering foundation](../engineering/phase-04/STATUS.md) in [#47](https://github.com/RayAKaan/CRR/pull/47). The [Phase 3 technical disposition](../engineering/phase-04/PHASE_03_RATIFICATION.md) records the contracts held for approval. Formal Phase 4 signoff and the next authorized [Phase 5 entry](../engineering/phase-04/PHASE_05_HANDOFF.md) remain separate decisions.
 
+
+| Programme phase | Current disposition under Directive 005A |
+|---|---|
+| 0 | Desktop research complete within the recorded recovery limits. Primary customer validation remains outstanding. |
+| 1 | Product specification closed. |
+| 2 | Technical audit and authorized remediation complete. |
+| 3 | Partially accepted. P3-N01–N05 require the independent decisions in the [review sheet](../engineering/phase-04/005A_DECISION_SHEET.md). |
+| 4 | Foundation engineering complete and verified. Independent phase acceptance remains open. |
+| 5 | Unopened. Resolve P3-N02 before BL-02 and P3-N01 before protected authority changes. A subsequent directive is required. |
+
 Directive 004 published the Phase 3 proposals in [#46](https://github.com/RayAKaan/CRR/pull/46). See the [Phase 3 checkpoint ledger](../engineering/phase-03/PHASE_03_STATUS.md) and [engineering contracts](../engineering/phase-03/README.md).
 
 Directive 003 historical record is the [Phase 2 acceptance](../engineering/phase-02/PHASE_02_ACCEPTANCE.md). See [checkpoint ledger](PHASE_02_STATUS.md) and [Phase 3 handoff](../engineering/phase-02/PHASE_03_HANDOFF.md).

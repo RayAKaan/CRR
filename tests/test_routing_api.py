@@ -1,8 +1,10 @@
 from datetime import UTC, datetime
+from decimal import Decimal
 from hashlib import sha256
 
+import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, select, update
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -149,6 +151,42 @@ def test_routes_compute_direct_candidate_and_is_read_only():
         demand = connection.execute(select(Demand).where(Demand.id == "dem_a")).one()
     assert str(state.quantity_value) == "100.000"
     assert demand.version == 1
+
+
+@pytest.mark.parametrize(
+    ("demand_kg", "expected_status"),
+    [("100000", "FEASIBLE"), ("100000.000001", "INFEASIBLE")],
+)
+def test_direct_discovery_compares_an_exact_mixed_unit_boundary(demand_kg, expected_status):
+    client, token, engine = make_client()
+    seed_direct(engine)
+    with engine.begin() as connection:
+        connection.execute(
+            update(Demand)
+            .where(Demand.id == "dem_a")
+            .values(
+                unit="kg",
+                quantity_min_value=Decimal(demand_kg),
+                quantity_target_value=Decimal(demand_kg),
+                quantity_max_value=Decimal(demand_kg),
+                remaining_quantity_value=Decimal(demand_kg),
+            )
+        )
+
+    response = client.post(
+        "/v1/routes/compute",
+        headers=auth(token),
+        json={"source_resource_state_id": "rst_a", "target_demand_id": "dem_a"},
+    )
+
+    assert response.status_code == 200, response.text
+    (candidate,) = response.json()["data"]["candidates"]
+    assert candidate["status"] == expected_status
+    if expected_status == "INFEASIBLE":
+        assert [finding["code"] for finding in candidate["rejections"]] == ["INSUFFICIENT_QUANTITY"]
+    with engine.connect() as connection:
+        assert connection.scalar(select(ResourceState.quantity_value)) == Decimal("100")
+        assert connection.scalar(select(Demand.remaining_quantity_value)) == Decimal(demand_kg)
 
 
 def test_routes_compute_requires_least_privilege_scope():
