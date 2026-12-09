@@ -52,3 +52,17 @@ The additive `quantity_profile: "p3-n02-direct-v1"` opt-in is accepted on Opport
 The controlled matrix exercises 20,000 kg and 20 t in opposite orders, both stored bases, exact ledger coverage, legacy replay, stale facts, tenant opt-in rejection, invalid bounds, PostgreSQL competition between equivalent holds and absent scheduling. Checks on the implementation PR are authoritative for the integrated SHA and test counts. No transformed writes, broader action authority, applicant collaboration, independent verification contracts or automatic transaction retries were adopted.
 
 Next development scope: complete the reviewed typed material/quality bindings and qualified intake paths under CP08–CP11, run the combined Phase 5 acceptance matrix and record actual founder acceptance. P3-N01, N03, N04 and N05 remain open where applicable. Phase 6 entry requires Phase 5 acceptance and its own verification and privacy scope decisions. Operational gates remain external.
+
+
+## Approved CP08–CP11 catalogue implementation
+
+The [dated founder scope](DECISIONS.md#md006-cp08cp11--synthetic-catalogue-and-typed-bindings) is limited to internal synthetic development. Instantiate the app with `catalogue_development_tenant` for a single controlled organization. The normal app mounts no catalogue routes. The catalogue requires its own read/write scopes plus the resource, demand or capability scope for the affected subject.
+
+- `PUT /v1/catalogue/definitions/{id}/{revision}` records a typed material or quality declaration. The immutable key includes tenant, kind, identity and revision. Explicit retrieval uses `GET /v1/catalogue/definitions/{kind}/{id}/{revision}`.
+- `PUT /v1/catalogue/bindings/{kind}/{id}/{revision}` attaches an explicit material reference and optional quality reference to the current subject revision. The corresponding GET retrieves the historical declaration, including its author and timestamp. Repeated identical writes by the creating actor replay the record; conflicting payloads receive a conflict.
+- `POST /v1/catalogue/compare` compares pinned declaration references. Missing, stale or incomplete declarations return `UNKNOWN` with reasons. A reference match still has `qualification: UNKNOWN`. Neither declared quality nor a match establishes a physical observation, facility eligibility or dispatch permission.
+- `POST /v1/catalogue/transformation-basis` keeps declared inputs and expected outputs separate. It validates positive exact amounts in a pinned registry, records no inventory, and reports actual outputs as unknown.
+
+Migration `06ca7a10a9e1` adds only the catalogue tables. Foreign keys require tenant-owned subjects and definitions, and enforce the declared material and quality kinds. It backfills no legacy records. Downgrade removes only the synthetic tables and does not recover their data. Existing resource, demand, capability, and direct commercial v1 behavior remains compatible.
+
+The combined Phase 5 acceptance evidence is published with the implementation PR, including PostgreSQL contention/replay, foreign-key isolation, both migration paths, stale-revision handling and the multi-industry synthetic and exact-quantity baseline. Formal founder acceptance and the applicable Phase 6 internal scope decision still require actual recorded decisions. No other P3 or operational gate is advanced by this record.

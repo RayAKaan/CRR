@@ -6,6 +6,7 @@ from sqlalchemy import engine_from_config, pool
 
 import crr.agreement_model
 import crr.capability_model
+import crr.catalogue_model
 import crr.demand_model
 import crr.economic_model
 import crr.execution_model

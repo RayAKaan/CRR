@@ -15,7 +15,15 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event, func, select, text, update
 from sqlalchemy.engine import make_url
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from test_catalogue_api import (
+    BASE,
+    BINDING,
+    MATERIAL,
+    QUALITY,
+    catalogue_fixture,
+    exercise_catalogue,
+)
 from test_offer_api import offer_payload
 from test_opportunity_api import opportunity_payload
 from test_reservation_api import (
@@ -27,6 +35,8 @@ from test_reservation_api import (
 )
 
 from crr import transaction_api
+from crr.api import create_app
+from crr.catalogue_model import CatalogueBinding, CatalogueDefinition
 from crr.demand_model import Demand
 from crr.direct_quantity import BASIS_KEY, PROFILE
 from crr.models import APIKey, IdempotencyRecord, OutboxEvent, Resource, ResourceState
@@ -702,3 +712,91 @@ def test_synthetic_transaction_to_plan_preserves_operation_boundary(postgres_eng
     assert operation["mode"] == "PLANNED"
     assert operation["occurred_at"] is None
     assert operation.get("quantity") is None
+
+
+def test_catalogue_acceptance_on_migrated_postgres(postgres_engine):
+    exercise_catalogue(postgres_engine)
+
+
+def test_catalogue_conflicts_and_replay_are_atomic_on_postgres(postgres_engine):
+    client, _, token, engine = catalogue_fixture(postgres_engine)
+    headers = auth(token)
+    alternative = MATERIAL | {"specification": MATERIAL["specification"] | {"form": "pellet"}}
+    definition = f"{BASE}/definitions/hdpe/1"
+    results = _parallel(
+        client.app,
+        ("PUT", definition, MATERIAL, headers),
+        ("PUT", definition, alternative, headers),
+    )
+    assert sorted(r.status_code for r in results) == [201, 409]
+    assert (
+        client.put(f"{BASE}/definitions/grade/1", json=QUALITY, headers=headers).status_code == 201
+    )
+
+    binding = f"{BASE}/bindings/resource-state/rst_a/1"
+    results = _parallel(
+        client.app, ("PUT", binding, BINDING, headers), ("PUT", binding, BINDING, headers)
+    )
+    assert sorted(r.status_code for r in results) == [200, 201]
+    assert results[0].json()["data"] == results[1].json()["data"]
+
+    with engine.connect() as connection:
+        assert connection.scalar(select(func.count()).select_from(CatalogueDefinition)) == 2
+        assert connection.scalar(select(func.count()).select_from(CatalogueBinding)) == 1
+        events = connection.scalars(
+            select(OutboxEvent.event_type).where(OutboxEvent.event_type.like("catalogue.%"))
+        ).all()
+    assert sorted(events) == [
+        "catalogue.binding.recorded",
+        "catalogue.definition.recorded",
+        "catalogue.definition.recorded",
+    ]
+
+
+def test_catalogue_database_rejects_foreign_definition_binding(postgres_engine):
+    client, _, token, engine = catalogue_fixture(postgres_engine)
+    with TestClient(
+        create_app(client.app.state.session_factory, catalogue_development_tenant="foreign")
+    ) as foreign:
+        assert (
+            foreign.put(
+                f"{BASE}/definitions/hdpe/1", json=MATERIAL, headers=auth("foreign-token")
+            ).status_code
+            == 201
+        )
+    binding = f"{BASE}/bindings/resource-state/rst_a/1"
+    assert (
+        client.put(binding, json={"material": BINDING["material"]}, headers=auth(token)).status_code
+        == 404
+    )
+    with pytest.raises(IntegrityError), engine.begin() as connection:
+        connection.execute(
+            CatalogueBinding.__table__.insert().values(
+                id="fixture_cross_tenant",
+                organization_id="org_a",
+                resource_state_id="rst_a",
+                target_revision=1,
+                material_id="hdpe",
+                material_revision=1,
+                created_by="act_buyer",
+                created_at=datetime.now(UTC),
+            )
+        )
+    with engine.connect() as connection:
+        assert connection.scalar(select(func.count()).select_from(CatalogueBinding)) == 0
+
+
+def test_catalogue_migration_preserves_legacy_state_and_leaves_it_unclassified(postgres_engine):
+    _, _, engine = reservation_fixture(engine=postgres_engine)
+    config = Config("alembic.ini")
+    command.downgrade(config, "n5c6d7e8f9a0")
+    with engine.connect() as connection:
+        assert connection.scalar(
+            select(ResourceState.quantity_value).where(ResourceState.id == "rst_a")
+        ) == Decimal("20.000")
+    command.upgrade(config, "head")
+    with engine.connect() as connection:
+        assert connection.scalar(
+            select(ResourceState.quantity_value).where(ResourceState.id == "rst_a")
+        ) == Decimal("20.000")
+        assert connection.scalar(select(func.count()).select_from(CatalogueBinding)) == 0
