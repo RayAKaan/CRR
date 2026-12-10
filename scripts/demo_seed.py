@@ -21,6 +21,7 @@ from alembic.config import Config
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+from crr.knowledge import load_synthetic_fixtures
 from crr.models import Actor, APIKey, Base, Organization
 from crr.workspace_api import PRESET_DATASETS, _seed_preset
 
@@ -77,6 +78,8 @@ def main() -> int:
                 )
             )
     with factory.begin() as session:
+        fixtures = load_synthetic_fixtures(session, args.org_id, f"act_{args.org_id}")
+        print(f"synthetic knowledge fixtures (NOT ADMITTED, demo only): {', '.join(fixtures)}")
         for key in PRESET_DATASETS:
             created = _seed_preset(session, args.org_id, key)
             print(f"dataset {key}: {', '.join(created) or 'already present'}")
