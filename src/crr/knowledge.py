@@ -79,6 +79,23 @@ SYNTHETIC_MATERIAL_FIXTURES: dict[str, dict[str, Any]] = {
             "note": "synthetic demo fixture; not a verified real-world record",
         },
     },
+    "synthetic_occ_bales": {
+        "kind": "material",
+        "definition_id": "synthetic_occ_bales",
+        "family": "Synthetic",
+        "material_class": "OCC",
+        "form": "bales",
+        "state_types": ["OCC_BALE"],
+        "synthetic_properties": {
+            "note": "synthetic placeholder; no grade or moisture content claimed",
+        },
+        "status": SYNTHETIC_FIXTURE,
+        "admission": NOT_ADMITTED,
+        "provenance": {
+            "source_type": "CRR_SYNTHETIC_FIXTURE",
+            "note": "synthetic demo fixture; not a verified real-world record",
+        },
+    },
     "synthetic_quality_grade": {
         "kind": "quality",
         "definition_id": "synthetic_quality_grade",
@@ -92,6 +109,18 @@ SYNTHETIC_MATERIAL_FIXTURES: dict[str, dict[str, Any]] = {
         },
     },
 }
+
+# Versioned knowledge revision for the synthetic fixture layer. Assessment
+# results cite this revision in their provenance. Bumping it requires a code
+# change plus tests; real-world knowledge admission is a separate founder
+# decision (NOT ADMITTED) and is NOT part of this revision.
+KNOWLEDGE_REVISION = "synthetic-fixtures-2026-12-10-r1"
+
+
+def knowledge_revision() -> str:
+    """Current knowledge revision used by synthetic assessment provenance."""
+    return KNOWLEDGE_REVISION
+
 
 # Draft public-source research compilation. NOT APPROVED, NOT ADMITTED, NOT LOADED.
 # Citations are public web sources gathered 2026-12-10; they inform a future

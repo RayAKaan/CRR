@@ -10,6 +10,7 @@ Precedence: this document is an API contract layer under [GOVERNANCE](../program
 |---|---|---|---|
 | POST | `/v1/assessments/resource` | `assessments:compute` | Resource-first: given a ResourceState, discover authorized ACTIVE demands and evaluate direct + bounded single-transformation routes |
 | POST | `/v1/assessments/demand` | `assessments:compute` | Demand-first: given a Demand, scan current resource heads and evaluate the same routes |
+| POST | `/v1/assessments/scenario` | `assessments:compute` | MVP-10 read-only hypothetical (counterfactual) assessment: overrides apply to in-memory copies only; response marked `hypothetical` with `mutates_canonical_state=false`; grants no authorization |
 
 POST is used for a complex read-only computation; it performs no write. Both endpoints return the standard envelope (`data` + `meta`).
 

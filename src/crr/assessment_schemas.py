@@ -114,3 +114,59 @@ class DemandAssessmentInput(BaseModel):
     demand_id: str = Field(min_length=1, max_length=80)
     limits: LimitsInput | None = None
     economics: EconomicsInput | None = None
+
+
+class QuantityInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    value: str = Field(min_length=1, max_length=40)
+    unit: str = Field(min_length=1, max_length=80)
+
+    @field_validator("value")
+    @classmethod
+    def exact_amount(cls, value: str) -> str:
+        return str(_exact_non_negative(value, "value"))  # type: ignore[return-value]
+
+    @field_validator("unit")
+    @classmethod
+    def clean_unit(cls, value: str) -> str:
+        if value.strip() != value:
+            raise ValueError("Unit code must not have surrounding whitespace.")
+        return value
+
+
+class HypotheticalInput(BaseModel):
+    """Explicitly hypothetical overrides for a scenario (counterfactual) assessment.
+
+    Every field is optional, but at least one override must be supplied. Overrides
+    apply to in-memory copies only: no canonical state is mutated, nothing is
+    persisted, and no override authorizes operations or establishes verified
+    knowledge.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    additional_quantity: QuantityInput | None = None
+    established_quality_keys: list[str] = Field(default_factory=list, max_length=20)
+    transport_cost_per_unit: PerUnitCostInput | None = None
+
+    @field_validator("established_quality_keys")
+    @classmethod
+    def clean_keys(cls, value: list[str]) -> list[str]:
+        cleaned = [key.strip() for key in value]
+        if any(not key for key in cleaned):
+            raise ValueError("Quality keys must be non-empty.")
+        if len(set(cleaned)) != len(cleaned):
+            raise ValueError("Quality keys must be unique.")
+        return cleaned
+
+
+class ScenarioAssessmentInput(BaseModel):
+    """Resource-first scenario: what would change under hypothetical overrides?"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    resource_state_id: str = Field(min_length=1, max_length=80)
+    hypothetical: HypotheticalInput
+    limits: LimitsInput | None = None
+    economics: EconomicsInput | None = None

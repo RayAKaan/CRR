@@ -184,6 +184,61 @@ _BLOCKER_CATEGORIES: dict[str, str] = {
     "SAFETY_BLOCK": "SAFETY_BLOCKED",
 }
 
+# Static, category-level hints about what information or change could resolve a
+# blocker. They are advisory only: resolving a blocker never guarantees
+# feasibility, and no hint authorizes any physical or commercial operation.
+_REMEDIATION_HINTS: dict[str, str] = {
+    "QUANTITY_SHORTFALL": (
+        "Additional available quantity of the source state, or a lower demand minimum, "
+        "would be required before this route can be feasible."
+    ),
+    "MATERIAL_OR_STATE_INCOMPATIBLE": (
+        "A supported transformation from the source state to the demanded state, or a "
+        "demand accepting the source state, would be required."
+    ),
+    "UNIT_INCOMPATIBLE": (
+        "A versioned unit-registry conversion between the incompatible units would be "
+        "required; units are never silently equated."
+    ),
+    "EXPIRED_OR_INACTIVE_DEMAND": (
+        "The demand must be reactivated by its owner before it can be assessed."
+    ),
+    "CAPACITY_SHORTFALL": (
+        "Additional declared capacity on the eligible capability, or a smaller demand "
+        "quantity, would be required."
+    ),
+    "CAPABILITY_UNAVAILABLE": (
+        "The processing capability must be active and eligible for the transformation."
+    ),
+    "TRANSFORMATION_UNAVAILABLE": (
+        "A supported transformation definition covering this input state would be required."
+    ),
+    "LOCATION_INFEASIBLE": (
+        "A demand location matching the source location, or an applicable logistics leg "
+        "(not currently represented), would be required."
+    ),
+    "TIME_WINDOW_CONFLICT": (
+        "Overlapping timing windows between source availability and demand timing would "
+        "be required."
+    ),
+    "REGULATORY_BLOCKED": (
+        "Qualified regulatory review of the route is required; CRR never treats a route "
+        "as regulatorily eligible without it."
+    ),
+    "SAFETY_BLOCKED": (
+        "Qualified safety review of the route is required; CRR never treats a route as "
+        "safe without it."
+    ),
+    "AVAILABILITY_UNKNOWN": (
+        "Consistent canonical units for the resource state and its active reservations "
+        "would be required to determine availability reliably."
+    ),
+    "OTHER_CONSTRAINT": (
+        "Review the rejection code and message; the underlying constraint must be "
+        "resolved by its owner."
+    ),
+}
+
 
 @dataclass(frozen=True, slots=True)
 class Blocker:
@@ -194,6 +249,7 @@ class Blocker:
     object_id: str
     message: str
     quantified_requirement: str | None = None
+    remediation: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -367,10 +423,10 @@ def _candidate_economics(
         reasons.append(f"Declared material price currency {price[1]} does not match {currency}.")
 
     components: list[tuple[str, Money]] = []
+    material_money: Money | None = None
     if price is not None and price[1] == currency:
-        components.append(
-            ("material_acquisition", Money(price[0] * demand.quantity_target.value, currency))
-        )
+        material_money = Money(price[0] * demand.quantity_target.value, currency)
+        components.append(("material_acquisition", material_money))
 
     if route_kind == "TRANSFORMATION":
         processing = _capability_processing_per_unit(capability) if capability is not None else None
@@ -445,12 +501,20 @@ def _candidate_economics(
             components=tuple(components),
         )
     if perspective is EconomicPerspectiveChoice.SUPPLIER:
+        # Contract semantics (CRR_ASSESSMENT_CONTRACT.md): supplier net recovery =
+        # material revenue - (processing + transport + fixed costs). The previous
+        # implementation computed total - non_material, which silently dropped the
+        # supplier-borne costs and returned the gross material price as "net".
+        if material_money is None:
+            # Unreachable when status is COMPARABLE (missing price -> UNKNOWN earlier),
+            # but fail closed rather than invent a net.
+            return result(EconomicsStatus.UNKNOWN, components=tuple(components))
         cost_total = Money(Decimal("0"), currency)
         for label, money in components:
             if label != "material_acquisition":
                 cost_total = cost_total.add(money)
         net = Money(
-            _fraction_to_decimal(Fraction(total.amount) - Fraction(cost_total.amount)),
+            _fraction_to_decimal(Fraction(material_money.amount) - Fraction(cost_total.amount)),
             currency,
         )
         return result(
@@ -490,9 +554,33 @@ def _blockers_for(
             except DomainError:
                 quantified = None
         blockers.append(
-            Blocker(category, rejection.code, rejection.object_id, rejection.message, quantified)
+            Blocker(
+                category,
+                rejection.code,
+                rejection.object_id,
+                rejection.message,
+                quantified,
+                _REMEDIATION_HINTS.get(category),
+            )
         )
     return tuple(blockers)
+
+
+def _transformations_by_input_state(
+    transformations: Sequence[Transformation],
+) -> dict[str, list[Transformation]]:
+    """Index transformations once by input state type (identical matching semantics).
+
+    Previously the same ``any(spec state_type == source.state_type)`` scan ran for
+    every evaluated source; indexing it removes the repeated O(T) scan per source
+    without changing which transformations match.
+    """
+    index: dict[str, list[Transformation]] = {}
+    for item in transformations:
+        for spec in item.input_specifications:
+            if isinstance(spec, dict) and isinstance(spec.get("state_type"), str):
+                index.setdefault(spec["state_type"], []).append(item)
+    return index
 
 
 class _Budget:
@@ -563,7 +651,7 @@ def _evaluate_pair(
     demand: Demand,
     available: Quantity,
     capabilities: Sequence[Capability],
-    transformations: Sequence[Transformation],
+    matching_transformations: Sequence[Transformation],
     unit_registry: UnitRegistry,
     budget: _Budget,
     economics: EconomicAssumptions | None,
@@ -611,15 +699,7 @@ def _evaluate_pair(
             )
         )
 
-    matching = [
-        item
-        for item in transformations
-        if any(
-            isinstance(spec, dict) and spec.get("state_type") == source.state_type
-            for spec in item.input_specifications
-        )
-    ]
-    for transformation in sorted(matching, key=lambda item: item.id):
+    for transformation in sorted(matching_transformations, key=lambda item: item.id):
         for capability_id in sorted(transformation.eligible_capability_ids):
             if not budget.spend():
                 break
@@ -788,6 +868,11 @@ def assess_resource_first(
     budget = _Budget(limits)
     assessed: list[AssessedCandidate] = []
     scanned = 0
+    # Index the same truncated list the evaluator used before, so matching
+    # semantics are byte-identical to the pre-index implementation.
+    transformation_index = _transformations_by_input_state(
+        transformations[: limits.max_transformations]
+    )
     try:
         available = available_quantity(state=source, reservations=reservations, now=evaluated_at)
     except DomainError as exc:
@@ -816,10 +901,12 @@ def assess_resource_first(
                     "AVAILABILITY_UNKNOWN",
                     source.id,
                     f"Available quantity could not be determined reliably: {exc}",
+                    _REMEDIATION_HINTS["AVAILABILITY_UNKNOWN"],
                 ),
             )
             + result.blockers,
         )
+    matching_transformations = transformation_index.get(source.state_type, [])
     for demand in sorted(demands, key=lambda item: item.id)[: limits.max_demands]:
         if demand.organization_id != source.organization_id:
             continue
@@ -830,7 +917,7 @@ def assess_resource_first(
                 demand=demand,
                 available=available,
                 capabilities=capabilities[: limits.max_capabilities],
-                transformations=transformations[: limits.max_transformations],
+                matching_transformations=matching_transformations,
                 unit_registry=unit_registry,
                 budget=budget,
                 economics=economics,
@@ -884,6 +971,9 @@ def assess_demand_first(
     assessed: list[AssessedCandidate] = []
     scanned = 0
     subject_availability: list[dict[str, Any]] = []
+    transformation_index = _transformations_by_input_state(
+        transformations[: limits.max_transformations]
+    )
     for source, reservations in sorted(sources, key=lambda pair: pair[0].id)[: limits.max_sources]:
         if source.organization_id != demand.organization_id:
             continue
@@ -919,7 +1009,7 @@ def assess_demand_first(
                 demand=demand,
                 available=available,
                 capabilities=capabilities[: limits.max_capabilities],
-                transformations=transformations[: limits.max_transformations],
+                matching_transformations=transformation_index.get(source.state_type, []),
                 unit_registry=unit_registry,
                 budget=budget,
                 economics=economics,
@@ -943,5 +1033,120 @@ def assess_demand_first(
             "scanned_sources": scanned,
             "subject_versions": {"demand_version": demand.version},
             "source_availability": subject_availability,
+        },
+    )
+
+
+@dataclass(frozen=True, slots=True)
+class HypotheticalOverrides:
+    """Explicitly hypothetical changes applied to in-memory copies only.
+
+    A scenario assessment never mutates canonical state, never persists anything,
+    never authorizes physical or commercial operations, and never converts a
+    hypothetical condition into verified knowledge.
+    """
+
+    additional_quantity: Quantity | None = None
+    established_quality_keys: tuple[str, ...] = ()
+    transport_cost_per_unit: PerUnitCost | None = None
+
+    def is_empty(self) -> bool:
+        return (
+            self.additional_quantity is None
+            and not self.established_quality_keys
+            and self.transport_cost_per_unit is None
+        )
+
+    def describe(self) -> dict[str, Any]:
+        return {
+            "additional_quantity": (
+                None
+                if self.additional_quantity is None
+                else {
+                    "value": str(self.additional_quantity.value),
+                    "unit": self.additional_quantity.unit,
+                }
+            ),
+            "established_quality_keys": list(self.established_quality_keys),
+            "transport_cost_per_unit": (
+                None
+                if self.transport_cost_per_unit is None
+                else {
+                    "amount": str(self.transport_cost_per_unit.amount),
+                    "currency": self.transport_cost_per_unit.currency,
+                    "unit": self.transport_cost_per_unit.unit,
+                }
+            ),
+        }
+
+
+HYPOTHETICAL_QUALITY_MARKER = "HYPOTHETICAL_ESTABLISHED_NOT_VERIFIED"
+
+
+def assess_resource_first_hypothetical(
+    *,
+    source: ResourceState,
+    overrides: HypotheticalOverrides,
+    unit_registry: UnitRegistry,
+    **kwargs: Any,
+) -> AssessmentResult:
+    """Resource-first assessment under explicitly hypothetical overrides.
+
+    The overrides are applied to in-memory copies of the source state and the
+    economic assumptions. Nothing is persisted; the canonical source, its
+    reservations and all stored records are untouched. The result provenance
+    marks the assessment as hypothetical and lists every override applied.
+    """
+    if overrides.is_empty():
+        raise DomainError("A scenario assessment requires at least one hypothetical override.")
+    hypothetical_source = source
+    if overrides.additional_quantity is not None:
+        additional = unit_registry.convert(overrides.additional_quantity, source.quantity.unit)
+        total = _fraction_to_decimal(Fraction(source.quantity.value) + Fraction(additional.value))
+        hypothetical_source = replace(
+            hypothetical_source,
+            quantity=Quantity(total, source.quantity.unit, source.quantity.unit_registry_version),
+            provenance={
+                **dict(source.provenance),
+                "hypothetical_additional_quantity": {
+                    "value": str(additional.value),
+                    "unit": additional.unit,
+                },
+            },
+        )
+    if overrides.established_quality_keys:
+        merged_quality = dict(source.quality)
+        for key in overrides.established_quality_keys:
+            merged_quality[key] = HYPOTHETICAL_QUALITY_MARKER
+        hypothetical_source = replace(hypothetical_source, quality=merged_quality)
+    hypothetical_economics = kwargs.get("economics")
+    if overrides.transport_cost_per_unit is not None:
+        if hypothetical_economics is None:
+            raise DomainError(
+                "A transport-cost override requires economics to be requested in the scenario."
+            )
+        hypothetical_economics = replace(
+            hypothetical_economics, transport_cost_per_unit=overrides.transport_cost_per_unit
+        )
+        kwargs["economics"] = hypothetical_economics
+    result = assess_resource_first(
+        source=hypothetical_source, unit_registry=unit_registry, **kwargs
+    )
+    return replace(
+        result,
+        provenance={
+            **result.provenance,
+            "hypothetical": {
+                "active": True,
+                "overrides": overrides.describe(),
+                "mutates_canonical_state": False,
+                "authorizes_operations": False,
+                "establishes_verified_knowledge": False,
+                "note": (
+                    "Scenario results are computed from explicitly hypothetical inputs. "
+                    "They do not establish feasibility, suitability, safety, regulatory "
+                    "eligibility or any real-world outcome."
+                ),
+            },
         },
     )

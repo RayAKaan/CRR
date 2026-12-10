@@ -22,6 +22,7 @@ from crr.assessment_schemas import (
     EconomicsInput,
     LimitsInput,
     ResourceAssessmentInput,
+    ScenarioAssessmentInput,
 )
 from crr.capability_model import Capability
 from crr.demand_model import Demand
@@ -30,12 +31,15 @@ from crr.domain.assessment import (
     EconomicAssumptions,
     EconomicPerspectiveChoice,
     FixedCost,
+    HypotheticalOverrides,
     PerUnitCost,
     assess_demand_first,
     assess_resource_first,
+    assess_resource_first_hypothetical,
 )
 from crr.domain.economics import Money
-from crr.domain.quantity import _fraction_to_decimal
+from crr.domain.quantity import Quantity, _fraction_to_decimal
+from crr.knowledge import knowledge_revision
 from crr.models import Resource, ResourceState
 from crr.reservation_api import _domain as _domain_reservation
 from crr.reservation_model import Reservation as ReservationRecord
@@ -211,6 +215,7 @@ def _candidate_data(item) -> dict[str, Any]:
                 "object_id": b.object_id,
                 "message": b.message,
                 "quantified_requirement": b.quantified_requirement,
+                "remediation": b.remediation,
             }
             for b in item.blockers
         ],
@@ -239,9 +244,11 @@ def _result_data(
                 "object_id": b.object_id,
                 "message": b.message,
                 "quantified_requirement": b.quantified_requirement,
+                "remediation": b.remediation,
             }
             for b in result.blockers
         ],
+        "hypothetical": result.provenance.get("hypothetical"),
         "ranking": {
             "basis": "delivered_cost_per_output_unit"
             if result.provenance.get("economics_perspective") != "SUPPLIER"
@@ -373,6 +380,7 @@ def assess_resource(
         result,
         provenance={
             **result.provenance,
+            "knowledge_revision": knowledge_revision(),
             "records_available_for_consideration": available_demands,
             "records_scanned": len(demands),
         },
@@ -472,6 +480,7 @@ def assess_demand(
         result,
         provenance={
             **result.provenance,
+            "knowledge_revision": knowledge_revision(),
             "records_available_for_consideration": available_sources,
             "records_scanned": len(sources),
         },
@@ -479,4 +488,126 @@ def assess_demand(
     return _envelope(
         request,
         _result_data(result, records_available=available_sources, records_scanned=len(sources)),
+    )
+
+
+@router.post("/v1/assessments/scenario")
+def assess_scenario(
+    body: ScenarioAssessmentInput,
+    request: Request,
+    session: Annotated[Session, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("assessments:compute"))],
+):
+    """Resource-first scenario (counterfactual) assessment under hypothetical overrides.
+
+    Read-only and non-mutating: overrides apply to in-memory copies only. The
+    response is marked ``hypothetical`` and grants no authorization.
+    """
+    state_row = session.scalar(
+        select(ResourceState).where(
+            ResourceState.id == body.resource_state_id,
+            ResourceState.organization_id == principal.organization_id,
+        )
+    )
+    if state_row is None:
+        _fail(request, 404, "NOT_FOUND", "NOT_FOUND", "ResourceState not found.")
+    source = _domain_state(state_row)
+    registry = request.app.state.unit_registry
+    now = datetime.now(UTC)
+    limits = _limits(body.limits)
+    economics = _economics(body.economics, default_perspective=EconomicPerspectiveChoice.SUPPLIER)
+
+    additional = None
+    if body.hypothetical.additional_quantity is not None:
+        additional = Quantity(
+            value=Decimal(body.hypothetical.additional_quantity.value),
+            unit=body.hypothetical.additional_quantity.unit,
+            unit_registry_version=registry.version,
+        )
+    overrides = HypotheticalOverrides(
+        additional_quantity=additional,
+        established_quality_keys=tuple(body.hypothetical.established_quality_keys),
+        transport_cost_per_unit=(
+            PerUnitCost(
+                amount=Decimal(body.hypothetical.transport_cost_per_unit.value),
+                currency=body.hypothetical.transport_cost_per_unit.currency,
+                unit=body.hypothetical.transport_cost_per_unit.unit,
+            )
+            if body.hypothetical.transport_cost_per_unit is not None
+            else None
+        ),
+    )
+    if overrides.is_empty():
+        _fail(
+            request,
+            422,
+            "EMPTY_HYPOTHETICAL",
+            "VALIDATION",
+            "A scenario assessment requires at least one hypothetical override.",
+        )
+    if overrides.transport_cost_per_unit is not None and economics is None:
+        _fail(
+            request,
+            422,
+            "ECONOMICS_REQUIRED",
+            "VALIDATION",
+            "A transport-cost override requires economics to be requested.",
+        )
+
+    reservation_rows = session.scalars(
+        select(ReservationRecord).where(
+            ReservationRecord.organization_id == principal.organization_id,
+            ReservationRecord.resource_state_id == source.id,
+        )
+    ).all()
+    reservations = [_domain_reservation(item) for item in reservation_rows]
+    capabilities = _load_capabilities(session, principal.organization_id, limits.max_capabilities)
+    transformations = _load_transformations(
+        session, principal.organization_id, limits.max_transformations
+    )
+    available_demands = session.scalar(
+        select(func.count())
+        .select_from(Demand)
+        .where(Demand.organization_id == principal.organization_id, Demand.status == "ACTIVE")
+    )
+    demand_rows = session.scalars(
+        select(Demand)
+        .where(
+            Demand.organization_id == principal.organization_id,
+            Demand.status == "ACTIVE",
+        )
+        .order_by(Demand.id)
+        .limit(limits.max_demands)
+    ).all()
+    demands = [_domain_demand(item) for item in demand_rows]
+
+    result = assess_resource_first_hypothetical(
+        source=source,
+        overrides=overrides,
+        demands=demands,
+        capabilities=capabilities,
+        transformations=transformations,
+        reservations=reservations,
+        unit_registry=registry,
+        limits=limits,
+        economics=economics,
+        now=now,
+    )
+    if economics is not None:
+        result = replace(
+            result,
+            provenance={**result.provenance, "economics_perspective": economics.perspective.value},
+        )
+    result = replace(
+        result,
+        provenance={
+            **result.provenance,
+            "knowledge_revision": knowledge_revision(),
+            "records_available_for_consideration": available_demands,
+            "records_scanned": len(demands),
+        },
+    )
+    return _envelope(
+        request,
+        _result_data(result, records_available=available_demands, records_scanned=len(demands)),
     )
