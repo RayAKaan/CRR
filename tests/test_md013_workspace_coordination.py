@@ -82,7 +82,7 @@ def test_coordination_page_requires_login_and_renders_read_only():
 
 def test_coordination_page_counts_workflow_objects():
     client, token, engine = _login_client()
-    opp_id = _make_opportunity(client, token, engine)
+    _make_opportunity(client, token, engine)
     page = client.get("/workspace/coordination")
     # offers/agreements/reservations/transactions/executions all zero at this point
     assert "0 / 0 / 0 / 0 / 0" in page.text
