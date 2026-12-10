@@ -72,9 +72,9 @@ def test_login_dashboard_dataset_run_and_inspection():
     assert "org_a" in dashboard.text
 
     # Dataset selection: load preset synthetic dataset.
-    loaded = client.post("/workspace/datasets/hdpe_pellet/load")
+    loaded = client.post("/workspace/datasets/A_hdpe_pellet/load")
     assert loaded.status_code == 200
-    assert "hdpe_pellet" in loaded.text
+    assert "A_hdpe_pellet" in loaded.text
 
     # Execution: resource-first run through the shared assessment service.
     run = client.post(
@@ -132,13 +132,13 @@ def test_login_dashboard_dataset_run_and_inspection():
 def test_demand_first_run_and_blockers_are_shown():
     client, token, engine = make_client()
     login(client, token)
-    client.post("/workspace/datasets/aluminum_scrap/load")
+    client.post("/workspace/datasets/B_aluminum_contrast/load")
     run = client.post(
         "/workspace/run",
         data={
             "mode": "demand_first",
             "resource_state_id": "rst_org_a_alu",
-            "demand_id": "dem_org_a_hdpe2",
+            "demand_id": "dem_org_a_hdpeB",
             "currency": "SAR",
             "perspective": "BUYER",
             "transport": "",
@@ -221,7 +221,7 @@ def test_data_entry_creates_synthetic_records_in_own_tenant_only():
 def test_workspace_is_tenant_isolated():
     client_a, token_a, _ = make_client("org_a")
     login(client_a, token_a)
-    client_a.post("/workspace/datasets/hdpe_pellet/load")
+    client_a.post("/workspace/datasets/A_hdpe_pellet/load")
     run = client_a.post(
         "/workspace/run",
         data={
@@ -260,7 +260,7 @@ def test_workspace_is_tenant_isolated():
 def test_workspace_run_is_read_only_for_canonical_state():
     client, token, engine = make_client()
     login(client, token)
-    client.post("/workspace/datasets/hdpe_pellet/load")
+    client.post("/workspace/datasets/A_hdpe_pellet/load")
     client.post(
         "/workspace/run",
         data={
@@ -288,7 +288,7 @@ def test_workspace_run_is_read_only_for_canonical_state():
 def test_workspace_pages_contain_no_forbidden_claims():
     client, token, _ = make_client()
     login(client, token)
-    client.post("/workspace/datasets/hdpe_pellet/load")
+    client.post("/workspace/datasets/A_hdpe_pellet/load")
     run = client.post(
         "/workspace/run",
         data={
@@ -323,3 +323,85 @@ def test_workspace_requires_assessment_scope():
     client, token, _ = make_client(scopes=["resources:read"])
     response = client.post("/workspace/login", data={"api_key": token})
     assert response.status_code == 403
+
+
+# --- MD008-I: datasets A-H --------------------------------------------------------
+
+DATASET_EXPECTATIONS = {
+    "A_hdpe_pellet": ("rst_{org}_hdpe", "dem_{org}_direct", "resource_first", "rank #"),
+    "B_aluminum_contrast": (
+        "rst_{org}_alu",
+        "dem_{org}_hdpeB",
+        "resource_first",
+        "MATERIAL_OR_STATE_INCOMPATIBLE",
+    ),
+    "C_quantity_shortfall": ("rst_{org}_c", "dem_{org}_c", "resource_first", "QUANTITY_SHORTFALL"),
+    "D_fully_reserved": ("rst_{org}_d", "dem_{org}_d", "resource_first", "QUANTITY_SHORTFALL"),
+    "E_mixed_unit_reservation": (
+        "rst_{org}_e",
+        "dem_{org}_e",
+        "resource_first",
+        "AVAILABILITY_UNKNOWN",
+    ),
+    "F_partial_economics": ("rst_{org}_f", "dem_{org}_f", "resource_first", "PARTIAL"),
+    "G_mandatory_unknown": ("rst_{org}_g", "dem_{org}_g", "resource_first", "density_certificate"),
+    "H_multi_demand_ranking": ("rst_{org}_h", "dem_{org}_h1", "resource_first", "rank #"),
+}
+
+
+def _run_workspace(client, state_id, demand_id, mode="resource_first", transport="5"):
+    data = {
+        "mode": mode,
+        "resource_state_id": state_id,
+        "demand_id": demand_id,
+        "currency": "SAR",
+        "perspective": "BUYER",
+        "transport": transport,
+        "transport_unit": "t",
+        "transport_applicable": "on",
+        "fixed_label": "handling",
+        "fixed_value": "100",
+        "fixed_applicable": "on",
+    }
+    run = client.post("/workspace/run", data=data, follow_redirects=False)
+    assert run.status_code == 303, run.text
+    return client.get(run.headers["location"]).text
+
+
+def test_all_datasets_A_to_H_load_and_produce_expected_outcomes():
+    from crr.workspace_api import PRESET_DATASETS
+
+    assert sorted(PRESET_DATASETS) == sorted(DATASET_EXPECTATIONS), "datasets A-H must all exist"
+    for key, (state_tpl, demand_tpl, mode, expected) in DATASET_EXPECTATIONS.items():
+        client, token, _ = make_client(f"org_{key}")
+        login(client, token)
+        loaded = client.post(f"/workspace/datasets/{key}/load")
+        assert loaded.status_code == 200, loaded.text
+        page = _run_workspace(
+            client,
+            state_tpl.replace("{org}", f"org_{key}"),
+            demand_tpl.replace("{org}", f"org_{key}"),
+            mode=mode,
+            transport="" if key == "F_partial_economics" else "5",
+        )
+        assert "SYNTHETIC DEMO" in page
+        assert expected in page, f"{key}: expected {expected!r} in results page"
+
+
+def test_dataset_F_omitted_applicable_economics_is_partial_and_unranked():
+    client, token, _ = make_client("org_F")
+    login(client, token)
+    client.post("/workspace/datasets/F_partial_economics/load")
+    page = _run_workspace(client, "rst_org_F_f", "dem_org_F_f", transport="")
+    assert "PARTIAL" in page
+    assert "no ranked candidates" in page
+    assert "transport (applicable, not supplied)" in page
+
+
+def test_dataset_E_mixed_unit_reservation_fails_closed():
+    client, token, _ = make_client("org_E")
+    login(client, token)
+    client.post("/workspace/datasets/E_mixed_unit_reservation/load")
+    page = _run_workspace(client, "rst_org_E_e", "dem_org_E_e")
+    assert "AVAILABILITY_UNKNOWN" in page
+    assert "unknown" in page  # available_quantity shown as unknown, never guessed

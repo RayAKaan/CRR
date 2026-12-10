@@ -218,18 +218,276 @@ def _demo_location(session: Session, org_id: str, actor_id: str) -> str:
     return location_id
 
 
-# --- Preset synthetic datasets (selection) --------------------------------------
+# --- Preset synthetic datasets A-H (selection) ------------------------------------
+#
+# Eight spec-driven synthetic datasets. Each record is demo-only; every write is
+# provenance-marked CRR_WORKSPACE_SYNTHETIC_DEMO. Expected outcomes are asserted in
+# tests/test_workspace_api.py and documented in docs/programme/MD008_DEMO_ENVIRONMENTS.md.
 
 PRESET_DATASETS: dict[str, dict[str, Any]] = {
-    "hdpe_pellet": {
-        "label": "Dataset A — HDPE offcut to pellet (synthetic)",
-        "description": "One HDPE offcut state, two demands (direct offcut, pellet via "
-        "transformation), one processing capability, one reservation.",
+    "A_hdpe_pellet": {
+        "label": "Dataset A — HDPE offcut: direct + transformation routes (synthetic)",
+        "description": "One HDPE offcut state with a reservation, two demands (direct offcut, "
+        "pellet via transformation), one capability. Expect FEASIBLE direct + transformation "
+        "candidates and a ranked comparison.",
+        "records": [
+            {
+                "type": "state",
+                "state_id": "rst_{org}_hdpe",
+                "resource_id": "res_{org}_hdpe",
+                "state_type": "HDPE_OFFCUT",
+                "quantity": "100.000",
+                "quality": {"melt_flow_index": "0.8"},
+            },
+            {
+                "type": "reservation",
+                "rsv_id": "rsv_{org}_hdpe",
+                "state_id": "rst_{org}_hdpe",
+                "value": "30.000",
+                "unit": "t",
+            },
+            {
+                "type": "demand",
+                "demand_id": "dem_{org}_direct",
+                "required_state": "HDPE_OFFCUT",
+                "min": "10.000",
+                "target": "20.000",
+                "max": "30.000",
+                "price": "100",
+            },
+            {
+                "type": "demand",
+                "demand_id": "dem_{org}_pellet",
+                "required_state": "HDPE_PELLET",
+                "min": "10.000",
+                "target": "20.000",
+                "max": "30.000",
+                "price": "260",
+            },
+            {
+                "type": "processing",
+                "cap_id": "cap_{org}_A",
+                "tr_id": "tr_{org}_A",
+                "input_state": "HDPE_OFFCUT",
+                "output_state": "HDPE_PELLET",
+                "yield_target": "0.80",
+                "cost": "50",
+            },
+        ],
     },
-    "aluminum_scrap": {
-        "label": "Dataset B — Aluminum scrap contrast (synthetic)",
-        "description": "One aluminum scrap state plus a demand it cannot satisfy directly "
-        "(material-incompatible blocker demonstration).",
+    "B_aluminum_contrast": {
+        "label": "Dataset B — aluminum scrap vs incompatible demand (synthetic)",
+        "description": "One aluminum scrap state and one HDPE demand. Expect an INFEASIBLE "
+        "candidate with a MATERIAL_OR_STATE_INCOMPATIBLE blocker (unrealized opportunity).",
+        "records": [
+            {
+                "type": "state",
+                "state_id": "rst_{org}_alu",
+                "resource_id": "res_{org}_alu",
+                "state_type": "ALUMINUM_SCRAP",
+                "quantity": "15.000",
+            },
+            {
+                "type": "demand",
+                "demand_id": "dem_{org}_hdpeB",
+                "required_state": "HDPE_OFFCUT",
+                "min": "5.000",
+                "target": "10.000",
+                "max": "20.000",
+                "price": "100",
+            },
+        ],
+    },
+    "C_quantity_shortfall": {
+        "label": "Dataset C — quantity shortfall blocker (synthetic)",
+        "description": "Available quantity below the demand minimum. Expect INFEASIBLE with a "
+        "quantified QUANTITY_SHORTFALL blocker.",
+        "records": [
+            {
+                "type": "state",
+                "state_id": "rst_{org}_c",
+                "resource_id": "res_{org}_c",
+                "state_type": "HDPE_OFFCUT",
+                "quantity": "25.000",
+            },
+            {
+                "type": "reservation",
+                "rsv_id": "rsv_{org}_c",
+                "state_id": "rst_{org}_c",
+                "value": "10.000",
+                "unit": "t",
+            },
+            {
+                "type": "demand",
+                "demand_id": "dem_{org}_c",
+                "required_state": "HDPE_OFFCUT",
+                "min": "30.000",
+                "target": "30.000",
+                "max": "30.000",
+                "price": "100",
+            },
+        ],
+    },
+    "D_fully_reserved": {
+        "label": "Dataset D — fully reserved state (synthetic)",
+        "description": "Reservation equals the full quantity. Expect available_quantity 0 and "
+        "quantity-shortfall blockers on every candidate.",
+        "records": [
+            {
+                "type": "state",
+                "state_id": "rst_{org}_d",
+                "resource_id": "res_{org}_d",
+                "state_type": "HDPE_OFFCUT",
+                "quantity": "10.000",
+            },
+            {
+                "type": "reservation",
+                "rsv_id": "rsv_{org}_d",
+                "state_id": "rst_{org}_d",
+                "value": "10.000",
+                "unit": "t",
+            },
+            {
+                "type": "demand",
+                "demand_id": "dem_{org}_d",
+                "required_state": "HDPE_OFFCUT",
+                "min": "5.000",
+                "target": "5.000",
+                "max": "8.000",
+                "price": "100",
+            },
+        ],
+    },
+    "E_mixed_unit_reservation": {
+        "label": "Dataset E — mixed-unit reservation fails closed (synthetic)",
+        "description": "An ACTIVE reservation in kg against a tonne state cannot be subtracted "
+        "safely. Expect AVAILABILITY_UNKNOWN (fail-closed), never a guessed number.",
+        "records": [
+            {
+                "type": "state",
+                "state_id": "rst_{org}_e",
+                "resource_id": "res_{org}_e",
+                "state_type": "HDPE_OFFCUT",
+                "quantity": "10.000",
+            },
+            {
+                "type": "reservation",
+                "rsv_id": "rsv_{org}_e",
+                "state_id": "rst_{org}_e",
+                "value": "5000",
+                "unit": "kg",
+            },
+            {
+                "type": "demand",
+                "demand_id": "dem_{org}_e",
+                "required_state": "HDPE_OFFCUT",
+                "min": "5.000",
+                "target": "5.000",
+                "max": "8.000",
+                "price": "100",
+            },
+        ],
+    },
+    "F_partial_economics": {
+        "label": "Dataset F — omitted applicable economics disclosed as PARTIAL (synthetic)",
+        "description": "Feasible route, but the caller omits an applicable cost component. "
+        "Expect economics status PARTIAL with disclosed not_included and NO ranking.",
+        "records": [
+            {
+                "type": "state",
+                "state_id": "rst_{org}_f",
+                "resource_id": "res_{org}_f",
+                "state_type": "HDPE_OFFCUT",
+                "quantity": "50.000",
+            },
+            {
+                "type": "demand",
+                "demand_id": "dem_{org}_f",
+                "required_state": "HDPE_OFFCUT",
+                "min": "10.000",
+                "target": "20.000",
+                "max": "30.000",
+                "price": "100",
+            },
+        ],
+    },
+    "G_mandatory_unknown": {
+        "label": "Dataset G — mandatory quality unknown blocks ranking (synthetic)",
+        "description": "Demand requires a quality key the state does not carry. Expect FEASIBLE "
+        "candidate with mandatory_unknowns, excluded from ranking.",
+        "records": [
+            {
+                "type": "state",
+                "state_id": "rst_{org}_g",
+                "resource_id": "res_{org}_g",
+                "state_type": "HDPE_OFFCUT",
+                "quantity": "50.000",
+                "quality": {"melt_flow_index": "0.8"},
+            },
+            {
+                "type": "demand",
+                "demand_id": "dem_{org}_g",
+                "required_state": "HDPE_OFFCUT",
+                "min": "10.000",
+                "target": "20.000",
+                "max": "30.000",
+                "price": "100",
+                "quality_requirements": {
+                    "required_keys": ["melt_flow_index", "density_certificate"]
+                },
+            },
+        ],
+    },
+    "H_multi_demand_ranking": {
+        "label": "Dataset H — multi-demand ranking with yield economics (synthetic)",
+        "description": "Several priced demands over one state plus a transformation; yield "
+        "changes required input, so ranking must reflect per-output-unit economics.",
+        "records": [
+            {
+                "type": "state",
+                "state_id": "rst_{org}_h",
+                "resource_id": "res_{org}_h",
+                "state_type": "HDPE_OFFCUT",
+                "quantity": "200.000",
+                "quality": {"melt_flow_index": "0.8"},
+            },
+            {
+                "type": "demand",
+                "demand_id": "dem_{org}_h1",
+                "required_state": "HDPE_OFFCUT",
+                "min": "10.000",
+                "target": "20.000",
+                "max": "30.000",
+                "price": "100",
+            },
+            {
+                "type": "demand",
+                "demand_id": "dem_{org}_h2",
+                "required_state": "HDPE_OFFCUT",
+                "min": "40.000",
+                "target": "50.000",
+                "max": "60.000",
+                "price": "115",
+            },
+            {
+                "type": "demand",
+                "demand_id": "dem_{org}_h3",
+                "required_state": "HDPE_PELLET",
+                "min": "10.000",
+                "target": "20.000",
+                "max": "30.000",
+                "price": "260",
+            },
+            {
+                "type": "processing",
+                "cap_id": "cap_{org}_H",
+                "tr_id": "tr_{org}_H",
+                "input_state": "HDPE_OFFCUT",
+                "output_state": "HDPE_PELLET",
+                "yield_target": "0.80",
+                "cost": "50",
+            },
+        ],
     },
 }
 
@@ -246,170 +504,176 @@ def _seed_preset(session: Session, org_id: str, key: str) -> list[str]:
         "note": "synthetic demo fixture; not a verified real-world record",
     }
     created: list[str] = []
+    reg = "CRR-UNITS-0.1"
 
-    def ensure_resource(resource_id: str, resource_type: str, version: int = 1) -> None:
-        if session.get(Resource, resource_id) is None:
-            session.add(
-                Resource(
-                    id=resource_id,
-                    organization_id=org_id,
-                    resource_type=resource_type,
-                    description="synthetic demo resource",
-                    version=version,
-                    created_by=actor_id,
-                    provenance=prov,
-                    created_at=now,
-                )
-            )
-            created.append(resource_id)
+    def fmt(value: str) -> str:
+        return value.replace("{org}", org_id)
 
-    def add_state(state_id, resource_id, state_type, quantity, version=1):
-        if session.get(ResourceState, state_id) is None:
-            ensure_resource(resource_id, state_type, version)
-            session.add(
-                ResourceState(
-                    id=state_id,
-                    organization_id=org_id,
-                    resource_id=resource_id,
-                    resource_version=version,
-                    state_type=state_type,
-                    quantity_value=quantity,
-                    unit="t",
-                    unit_registry_version="CRR-UNITS-0.1",
-                    location_id=location_id,
-                    effective_at=now,
-                    recorded_at=now,
-                    created_by=actor_id,
-                    provenance=prov,
-                    quality={"melt_flow_index": "0.8"} if state_type == "HDPE_OFFCUT" else {},
-                    physical_properties={},
-                    predecessor_state_ids=[],
+    for record in PRESET_DATASETS[key]["records"]:
+        kind = record["type"]
+        if kind == "state":
+            state_id, resource_id = fmt(record["state_id"]), fmt(record["resource_id"])
+            if session.get(ResourceState, state_id) is None:
+                if session.get(Resource, resource_id) is None:
+                    session.add(
+                        Resource(
+                            id=resource_id,
+                            organization_id=org_id,
+                            resource_type=record["state_type"],
+                            description="synthetic demo resource",
+                            version=1,
+                            created_by=actor_id,
+                            provenance=prov,
+                            created_at=now,
+                        )
+                    )
+                    created.append(resource_id)
+                session.add(
+                    ResourceState(
+                        id=state_id,
+                        organization_id=org_id,
+                        resource_id=resource_id,
+                        resource_version=1,
+                        state_type=record["state_type"],
+                        quantity_value=record["quantity"],
+                        unit="t",
+                        unit_registry_version=reg,
+                        location_id=location_id,
+                        effective_at=now,
+                        recorded_at=now,
+                        created_by=actor_id,
+                        provenance=prov,
+                        quality=record.get("quality", {}),
+                        physical_properties={},
+                        predecessor_state_ids=[],
+                    )
                 )
-            )
-            created.append(state_id)
-
-    def add_demand(demand_id, required_state, minimum, target, maximum, price):
-        if session.get(Demand, demand_id) is None:
-            session.add(
-                Demand(
-                    id=demand_id,
-                    organization_id=org_id,
-                    required_state=required_state,
-                    quantity_min_value=Decimal(minimum),
-                    quantity_target_value=Decimal(target),
-                    quantity_max_value=Decimal(maximum),
-                    remaining_quantity_value=Decimal(target),
-                    unit="t",
-                    unit_registry_version="CRR-UNITS-0.1",
-                    status="ACTIVE",
-                    location_constraints={},
-                    timing_start=now - timedelta(hours=1),
-                    timing_end=later,
-                    quality_requirements={},
-                    pricing_constraints=(
-                        {"price_per_unit": {"value": price, "currency": "SAR"}} if price else {}
-                    ),
-                    certifications=[],
-                    regulatory_constraints={},
-                    substitutions=[],
-                    recurrence={},
-                    version=1,
-                    created_by=actor_id,
-                    provenance=prov,
-                    created_at=now,
-                    updated_at=now,
+                created.append(state_id)
+        elif kind == "demand":
+            demand_id = fmt(record["demand_id"])
+            if session.get(Demand, demand_id) is None:
+                session.add(
+                    Demand(
+                        id=demand_id,
+                        organization_id=org_id,
+                        required_state=record["required_state"],
+                        quantity_min_value=Decimal(record["min"]),
+                        quantity_target_value=Decimal(record["target"]),
+                        quantity_max_value=Decimal(record["max"]),
+                        remaining_quantity_value=Decimal(record["target"]),
+                        unit="t",
+                        unit_registry_version=reg,
+                        status="ACTIVE",
+                        location_constraints={},
+                        timing_start=now - timedelta(hours=1),
+                        timing_end=later,
+                        quality_requirements=record.get("quality_requirements", {}),
+                        pricing_constraints=(
+                            {"price_per_unit": {"value": record["price"], "currency": "SAR"}}
+                            if record.get("price")
+                            else {}
+                        ),
+                        certifications=[],
+                        regulatory_constraints={},
+                        substitutions=[],
+                        recurrence={},
+                        version=1,
+                        created_by=actor_id,
+                        provenance=prov,
+                        created_at=now,
+                        updated_at=now,
+                    )
                 )
-            )
-            created.append(demand_id)
-
-    def add_processing():
-        if session.get(Capability, f"cap_{org_id}_{key}") is None:
-            cap_id = f"cap_{org_id}_{key}"
-            tr_id = f"tr_{org_id}_{key}"
-            session.add(
-                Capability(
-                    id=cap_id,
-                    organization_id=org_id,
-                    accepted_inputs=[{"state_type": "HDPE_OFFCUT"}],
-                    output_specifications={"state_type": "HDPE_PELLET"},
-                    transformation_ids=[tr_id],
-                    capacity_value=Decimal("200"),
-                    unit="t",
-                    unit_registry_version="CRR-UNITS-0.1",
-                    minimum_batch_value=None,
-                    location_id=location_id,
-                    operating_window_start=now - timedelta(hours=2),
-                    operating_window_end=later + timedelta(hours=2),
-                    processing_cost={"per_input_unit": {"value": "50", "currency": "SAR"}},
-                    certifications=[],
-                    regulatory_constraints={},
-                    status="ACTIVE",
-                    version=1,
-                    created_by=actor_id,
-                    provenance=prov,
-                    created_at=now,
-                    updated_at=now,
+                created.append(demand_id)
+        elif kind == "reservation":
+            rsv_id = fmt(record["rsv_id"])
+            if session.get(ReservationRecord, rsv_id) is None:
+                state_id = fmt(record["state_id"])
+                session.add(
+                    ReservationRecord(
+                        id=rsv_id,
+                        organization_id=org_id,
+                        agreement_id="agr_synthetic_demo",
+                        resource_id=session.scalar(
+                            select(ResourceState.resource_id).where(
+                                ResourceState.id == state_id,
+                                ResourceState.organization_id == org_id,
+                            )
+                        ),
+                        resource_state_id=state_id,
+                        resource_version=1,
+                        quantity_value=Decimal(record["value"]),
+                        quantity_unit=record.get("unit", "t"),
+                        unit_registry_version=reg,
+                        status=record.get("status", "ACTIVE"),
+                        expires_at=later,
+                        version=1,
+                        created_by=actor_id,
+                        created_at=now - timedelta(hours=1),
+                        updated_at=now - timedelta(hours=1),
+                        provenance=prov,
+                    )
                 )
-            )
-            session.add(
-                Transformation(
-                    id=tr_id,
-                    organization_id=org_id,
-                    input_specifications=[{"state_type": "HDPE_OFFCUT"}],
-                    output_specifications=[{"state_type": "HDPE_PELLET"}],
-                    yield_min_value=Decimal("0.70"),
-                    yield_target_value=Decimal("0.80"),
-                    yield_max_value=Decimal("0.90"),
-                    loss_residuals=[],
-                    duration_seconds=3600,
-                    capacity_value=Decimal("200"),
-                    unit="t",
-                    unit_registry_version="CRR-UNITS-0.1",
-                    cost_metadata={},
-                    quality_effects={},
-                    regulatory_requirements={},
-                    eligible_capability_ids=[cap_id],
-                    eligible_location_ids=[location_id],
-                    status="ACTIVE",
-                    version=1,
-                    created_by=actor_id,
-                    provenance=prov,
-                    created_at=now,
-                    updated_at=now,
+                created.append(rsv_id)
+        elif kind == "processing":
+            cap_id, tr_id = fmt(record["cap_id"]), fmt(record["tr_id"])
+            if session.get(Capability, cap_id) is None:
+                y = Decimal(record["yield_target"])
+                session.add(
+                    Capability(
+                        id=cap_id,
+                        organization_id=org_id,
+                        accepted_inputs=[{"state_type": record["input_state"]}],
+                        output_specifications={"state_type": record["output_state"]},
+                        transformation_ids=[tr_id],
+                        capacity_value=Decimal("200"),
+                        unit="t",
+                        unit_registry_version=reg,
+                        minimum_batch_value=None,
+                        location_id=location_id,
+                        operating_window_start=now - timedelta(hours=2),
+                        operating_window_end=later + timedelta(hours=2),
+                        processing_cost={
+                            "per_input_unit": {"value": record["cost"], "currency": "SAR"}
+                        },
+                        certifications=[],
+                        regulatory_constraints={},
+                        status="ACTIVE",
+                        version=1,
+                        created_by=actor_id,
+                        provenance=prov,
+                        created_at=now,
+                        updated_at=now,
+                    )
                 )
-            )
-            created.extend([cap_id, tr_id])
-
-    if key == "hdpe_pellet":
-        add_state(f"rst_{org_id}_hdpe", f"res_{org_id}_hdpe", "HDPE_OFFCUT", "100.000")
-        add_demand(f"dem_{org_id}_direct", "HDPE_OFFCUT", "10.000", "20.000", "30.000", "100")
-        add_demand(f"dem_{org_id}_pellet", "HDPE_PELLET", "10.000", "20.000", "30.000", "260")
-        add_processing()
-        if session.get(ReservationRecord, f"rsv_{org_id}_hdpe") is None:
-            session.add(
-                ReservationRecord(
-                    id=f"rsv_{org_id}_hdpe",
-                    organization_id=org_id,
-                    agreement_id="agr_synthetic_demo",
-                    resource_id=f"res_{org_id}_hdpe",
-                    resource_state_id=f"rst_{org_id}_hdpe",
-                    resource_version=1,
-                    quantity_value=Decimal("30.000"),
-                    quantity_unit="t",
-                    unit_registry_version="CRR-UNITS-0.1",
-                    status="ACTIVE",
-                    expires_at=later,
-                    version=1,
-                    created_by=actor_id,
-                    created_at=now - timedelta(hours=1),
-                    updated_at=now - timedelta(hours=1),
-                    provenance=prov,
+                session.add(
+                    Transformation(
+                        id=tr_id,
+                        organization_id=org_id,
+                        input_specifications=[{"state_type": record["input_state"]}],
+                        output_specifications=[{"state_type": record["output_state"]}],
+                        yield_min_value=y * Decimal("0.875"),
+                        yield_target_value=y,
+                        yield_max_value=min(y * Decimal("1.125"), Decimal("1")),
+                        loss_residuals=[],
+                        duration_seconds=3600,
+                        capacity_value=Decimal("200"),
+                        unit="t",
+                        unit_registry_version=reg,
+                        cost_metadata={},
+                        quality_effects={},
+                        regulatory_requirements={},
+                        eligible_capability_ids=[cap_id],
+                        eligible_location_ids=[location_id],
+                        status="ACTIVE",
+                        version=1,
+                        created_by=actor_id,
+                        provenance=prov,
+                        created_at=now,
+                        updated_at=now,
+                    )
                 )
-            )
-            created.append(f"rsv_{org_id}_hdpe")
-    elif key == "aluminum_scrap":
-        add_state(f"rst_{org_id}_alu", f"res_{org_id}_alu", "ALUMINUM_SCRAP", "15.000")
-        add_demand(f"dem_{org_id}_hdpe2", "HDPE_OFFCUT", "5.000", "10.000", "20.000", "100")
+                created.extend([cap_id, tr_id])
     return created
 
 
@@ -1179,6 +1443,7 @@ def run_results(
         blockers = "; ".join(
             f"{_esc(b['category'])}: {_esc(b['message'])}" for b in c.get("blockers", [])
         )
+        unknowns = "; ".join(_esc(u) for u in c.get("mandatory_unknowns") or [])
         cand_rows.append(
             "<tr>"
             f"<td>{_esc(c['route_kind'])}</td>"
@@ -1189,6 +1454,7 @@ def run_results(
             f"<td>{_available(c)}</td>"
             f"<td>{'<br>'.join(eco_bits) or '—'}</td>"
             f"<td>{blockers or '—'}</td>"
+            f"<td>{unknowns or '—'}</td>"
             f"<td>{_route_svg(c)}</td>"
             "</tr>"
         )
@@ -1230,7 +1496,8 @@ mode {_esc(run["mode"])}</p>
 <p class="muted">excluded from ranking: {_esc(excluded)}</p></div>
 <div class="card"><h3>Candidates with route visualization</h3>
 <table><tr><th>route</th><th>source</th><th>demand</th><th>status</th><th>rank</th>
-<th>available</th><th>economics (transparent)</th><th>blockers</th><th>route</th></tr>
+<th>available</th><th>economics (transparent)</th><th>blockers</th>
+<th>mandatory unknowns</th><th>route</th></tr>
 {"".join(cand_rows)}</table></div>
 <div class="card"><h3>Blockers and unrealized opportunities</h3>
 <table><tr><th>category</th><th>code</th><th>message</th><th>quantified</th></tr>
