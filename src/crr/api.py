@@ -1149,6 +1149,7 @@ def create_app(
         return _envelope(request, [_state_data(item) for item in states])
 
     from crr.agreement_api import router as agreement_router
+    from crr.assessment_api import router as assessment_router
     from crr.demand_api import router as demand_router
     from crr.execution_api import router as execution_router
     from crr.reservation_api import router as reservation_router
@@ -1159,6 +1160,7 @@ def create_app(
     app.include_router(reservation_router)
     app.include_router(transaction_router)
     app.include_router(execution_router)
+    app.include_router(assessment_router)
     if catalogue_development_tenant is not None:
         from crr.catalogue_api import router as catalogue_router
 

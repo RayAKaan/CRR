@@ -1,0 +1,113 @@
+"""Pydantic contracts for the read-only MVP-7 assessment API (additive, v1)."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from crr.domain.quantity import exact_decimal
+
+
+def _exact_non_negative(value: object, field_name: str) -> object:
+    if not isinstance(value, str):
+        raise ValueError(f"{field_name} must be a decimal string.")
+    parsed = exact_decimal(value)
+    if parsed < 0:
+        raise ValueError(f"{field_name} cannot be negative.")
+    return value
+
+
+class MoneyInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    value: str = Field(min_length=1, max_length=40)
+    currency: str = Field(min_length=3, max_length=3)
+
+    @field_validator("value")
+    @classmethod
+    def exact_amount(cls, value: str) -> str:
+        return str(_exact_non_negative(value, "value"))  # type: ignore[return-value]
+
+    @field_validator("currency")
+    @classmethod
+    def upper_currency(cls, value: str) -> str:
+        if not value.isalpha() or value != value.upper():
+            raise ValueError("Currency must be a three-letter uppercase code.")
+        return value
+
+
+class PerUnitCostInput(MoneyInput):
+    model_config = ConfigDict(extra="forbid")
+
+    unit: str = Field(min_length=1, max_length=80)
+
+    @field_validator("unit")
+    @classmethod
+    def clean_unit(cls, value: str) -> str:
+        if value.strip() != value:
+            raise ValueError("Unit code must not have surrounding whitespace.")
+        return value
+
+
+class FixedCostInput(MoneyInput):
+    model_config = ConfigDict(extra="forbid")
+
+    label: str = Field(min_length=1, max_length=80)
+
+
+class EconomicsInput(BaseModel):
+    """Explicit assessment economics; omitted components are disclosed, never zero."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    currency: str = Field(min_length=3, max_length=3)
+    perspective: Literal["BUYER", "SUPPLIER"] | None = None
+    transport_cost_per_unit: PerUnitCostInput | None = None
+    fixed_costs: list[FixedCostInput] = Field(default_factory=list, max_length=10)
+
+    @field_validator("currency")
+    @classmethod
+    def upper_currency(cls, value: str) -> str:
+        if not value.isalpha() or value != value.upper():
+            raise ValueError("Currency must be a three-letter uppercase code.")
+        return value
+
+    @field_validator("fixed_costs")
+    @classmethod
+    def unique_labels(cls, value: list[FixedCostInput]) -> list[FixedCostInput]:
+        labels = [item.label for item in value]
+        if len(set(labels)) != len(labels):
+            raise ValueError("Fixed cost labels must be unique.")
+        return value
+
+
+class LimitsInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    max_demands: int | None = Field(default=None, ge=1, le=10000)
+    max_sources: int | None = Field(default=None, ge=1, le=10000)
+    max_capabilities: int | None = Field(default=None, ge=1, le=10000)
+    max_transformations: int | None = Field(default=None, ge=1, le=10000)
+    max_evaluated_routes: int | None = Field(default=None, ge=1, le=10000)
+    max_returned: int | None = Field(default=None, ge=1, le=10000)
+
+
+class ResourceAssessmentInput(BaseModel):
+    """Resource-first: given this resource state, what opportunities exist?"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    resource_state_id: str = Field(min_length=1, max_length=80)
+    limits: LimitsInput | None = None
+    economics: EconomicsInput | None = None
+
+
+class DemandAssessmentInput(BaseModel):
+    """Demand-first: given this requirement, what resources and pathways satisfy it?"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    demand_id: str = Field(min_length=1, max_length=80)
+    limits: LimitsInput | None = None
+    economics: EconomicsInput | None = None
