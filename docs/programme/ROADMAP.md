@@ -103,6 +103,18 @@ Numbers identify focus areas. P07 and broad self-service P14 are optional for an
 
 **Tests and security.** Per-task held-out risk/coverage, schema and fallback tests; zero external leakage and no mutation authority. **Complexity and reasoning.** High · high. **Checkpoint, acceptance and exit.** Adopt only validated tasks or explicitly retain manual/deterministic path.
 
+**MD013 note (2026-12-10, no renumbering).** MD013 implements a bounded subset of
+P07 on branch `feat/mvp-13-intelligence-infrastructure`: the provider-independent
+Jev infrastructure (DecisionProvider contract, versioned task/model registries,
+deterministic fallback, advisory-only envelope), the P07 deliverable shape
+(versioned task/provider contract + evaluation harness + decision record), plus
+reusable infrastructure (runtime isolation/limits/cache, eval/calibration,
+training export, tenant-scoped evidence-aware network observations, bounded API
++ interop examples) and the authorized MD012 gap closures. P07's required founder
+decisions (task allowlist for real use, legal data scope, release threshold)
+remain **open** — MD013 is synthetic/dev scope only, grants no authority, and does
+not claim P07 completion. P00–P22 numbering is unchanged.
+
 ### P08 · Material knowledge infrastructure
 
 **Objective and commercial reason.** Reuse approved grade and process definitions across commercial lanes. **Dependencies.** 03–05. **Existing.** Unit registry, resource properties, demand and transformation specifications. **Missing.** Versioned grade/quality/test application and operational knowledge mapping.

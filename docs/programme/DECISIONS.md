@@ -122,3 +122,57 @@ Scope is precisely the bounded synthetic evidence/verification/reconciliation de
 - CP25/CP26/CP32/CP33: transformed reservations, capacity commitment, and
   single/two-transformation execution remain DEFERRED (consequential founder
   decisions required); planning allocations are never reservations.
+
+## MD013 (2026-12-10, branch feat/mvp-13-intelligence-infrastructure, GOV-013-SF-01)
+
+- Intelligence subsystem named **Jev** internally; provider-independent by
+  construction (DecisionProvider contract + versioned task/model registries +
+  adapters). Core never imports Laya/PyTorch/Transformers/Vega/hosted SDKs
+  (test-enforced); the Laya adapter loads its SDK lazily and only under an
+  artifact pin.
+- Models are advisory-only, permanently. Deterministic systems retain authority
+  over canonical state/feasibility/quantities/economics/optimization/
+  commitments/reservations/execution authorization/verification/financial
+  authorization; unknown mandatory info still blocks; no model output overrides
+  a mandatory constraint (authorization-invariant tests).
+- Laya Classic English is the initial **dev candidate only, not irrevocable**;
+  all Laya/Vega IDs are PROPOSED with pins recorded 2026-12-10 (HF revisions,
+  Apache-2.0 as evidence not resolution); no local inference was run this phase;
+  hosted TypeSafe Jev is out of scope (would need a separately qualified
+  adapter); Vega capabilities are never attributed to Classic.
+- Archived benchmark figures verified against the archived evidence (not
+  re-inferred, not overwritten): Classic EN 65.2898%/0.411186; Multilingual
+  55.8360%/0.325176; Vega 0.8B 27.1252%/0.151905; Vega 4B 46.3067%/0.287648; Kev
+  failed/skipped; compatibility 25%.
+- Eight synthetic tasks registered DRAFT (material/origin/condition
+  classification, demand intent, capability intent, evidence triage, exception
+  priority, compatibility advisory) with deterministic authority declared per
+  task; exact quantities/prices deterministic-only; no machinery/permit
+  inference; evidence triage never verifies; exceptions never auto-resolve;
+  compatibility stays high-risk advisory.
+- Qualification targets are proposed engineering targets; insufficient sample ⇒
+  unqualified; qualification failure never blocks deterministic functionality;
+  human review mandatory; synthetic ≠ practitioner-reviewed; synthetic
+  performance ≠ field accuracy.
+- Training export versioned; auto-accepted model outputs can never be labels;
+  champion admission only by a named human; no auto-promotion/continuous
+  learning; no paid GPU.
+- Runtime: app operates fully with the model runtime absent; kill switch never
+  disables the deterministic core; tenant-scoped advisory-only cache; limits,
+  circuit breaker, batching with identity preservation; CRR-measured latency
+  only.
+- API: five bounded read-only `/v1/intelligence/*` endpoints (tasks, models,
+  metrics, advise, kill-switch) with scopes intelligence:read/advise/admin;
+  additive-only contract preserved.
+- CP02 MD012 gaps closed: reusable `compute_freshness`, workspace coordination
+  page (freshness/workflow/planned-vs-reported/verified visibility), role-to-
+  operation matrix, independent API docs + examples, honest demo coverage
+  (MD013 demo 24/24; MD012's 17-step report never claimed the full 24-step
+  journey). Held MD012 decisions preserved unchanged.
+- Network intelligence: tenant-scoped derived observations from actual records
+  only; evidence classes never merged; no cross-tenant aggregation; feedback
+  only via reviewed corrections.
+- No production activation, no unapproved hosted inference, no customer data, no
+  real operations, no auto-learning from live records, no unapproved spend or
+  canonical changes (GOV-013-SF-01). Founder acceptance NOT claimed. MD014 not
+  started.

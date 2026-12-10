@@ -1175,3 +1175,46 @@ Agreement creation requires an accepted Offer and a matching outbox event attrib
   -> reservations / transactions / executions -> operations -> verification
   records, with the computed/proposed/agreed/reserved/planned/reported/verified
   distinction stated explicitly.
+
+## MD013 additions (additive; intelligence subsystem "Jev")
+
+All endpoints are read-only, tenant-scoped, deny-by-default, and advisory-only.
+No endpoint accepts arbitrary prompts, no unapproved model is used, no raw
+confidential prompt is logged or returned, and no intelligence response can
+mutate canonical state or authorize anything.
+
+- `GET /v1/intelligence/tasks` (scope `intelligence:read`): versioned task
+  registry metadata — task_id, version, lifecycle
+  (draft/evaluated/qualified/suspended/retired), risk class, input fields,
+  per-question output kinds, candidate vocabulary, limits, deterministic
+  authority. `QUALIFIED` always means synthetic/dev scope only.
+- `GET /v1/intelligence/models` (scope `intelligence:read`): versioned model
+  registry metadata with artifact pins (source repo, immutable revision,
+  license evidence, weight format, access date), status
+  (proposed/admitted_dev/qualified_synthetic/suspended/rejected), supported
+  tasks and languages, calibration status.
+- `GET /v1/intelligence/metrics` (scope `intelligence:read`): monitoring/audit
+  counters for the advisory path (calls by status, cache hits/misses,
+  truncation-to-review, measured latency, kill-switch state).
+- `POST /v1/intelligence/advise` (scope `intelligence:advise`): body
+  `{task_id, task_version?, payload, source_label?}`. Only registered,
+  EVALUATED/QUALIFIED tasks are accepted (`TASK_UNSUPPORTED` /
+  `TASK_NOT_QUALIFIED` otherwise, HTTP 400). Response: the advisory envelope —
+  status (PROVIDED/ABSTAINED/UNSUPPORTED_TASK/MODEL_UNAVAILABLE/
+  OUTPUT_REJECTED/FALLBACK_DETERMINISTIC/DISABLED), normalized answers with
+  native semantics (noul = P(true), score = ordinal level, choice within the
+  versioned vocabulary), `answer_confidence` distinct from `confidence`,
+  `act_probability` as a routing hint only, `authorization: "NONE"`,
+  `human_review_required: true`, `synthetic_labeled: true`, provenance
+  (provider/model/revision, no verified spans unless the provider verifiably
+  supports them), diagnostics (missing = unavailable, never zero), input
+  digest, measured latency, and an explicit advisory notice. Input limits
+  (bytes/questions/context budget) are enforced before inference; over-budget
+  input routes to human review.
+- `POST /v1/intelligence/control/kill-switch` (scope `intelligence:admin`):
+  body `{enabled}`. Disables/enables model providers only; the deterministic
+  core (routing, assessment, verification, commercial APIs) is unaffected and
+  keeps operating.
+
+Additive-only guarantee: no endpoint or method present at main `2a782b1…` is
+removed or changed (asserted by the base-surface tests).

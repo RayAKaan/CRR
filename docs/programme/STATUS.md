@@ -128,3 +128,86 @@ Branch feat/mvp-10-core-product from 5df3f10. Implemented: POST /v1/assessments/
   schedule -> execution -> planned/reported ops -> workflow graph -> STALE ->
   denial).
 - CP70: `examples/workflow_client.py` (stdlib-only HTTP client, read-only steps).
+
+## MD013 checkpoint log (2026-12-10, branch feat/mvp-13-intelligence-infrastructure)
+
+- CP00: MD012 baseline verified on branch — HEAD `4272c72…` (tree `409d1635…`),
+  `730df15` full SHA `730df15a24beeafa840eb8c385c72ff4b193eb7f`, commits
+  main..HEAD 4272c72/f8fcfdd/730df15/5bd7a0c/3797e13, tree clean, mvp12-recovery
+  24/24 SHA256 OK; bounded acceptance records only, no founder acceptance claimed.
+  Anonymous network reads confirmed 200 (github.com, api.github.com repo
+  endpoints, huggingface.co) — own-auth /user still 401, publication blocked.
+- CP01: branch `feat/mvp-13-intelligence-infrastructure` created; baseline
+  reproduced in a disposable clone — pytest 400/27/0, ruff clean, format 131 OK,
+  alembic clean after fresh `upgrade head`, demos 12/12 + 15/15 + 17/17
+  (mypy gate is anchored to the editable-install path and is re-run in the
+  primary workspace after every commit: clean, 28 files).
+- CP02: MD012 gaps closed — `compute_freshness` refactored reusable; workspace
+  `/workspace/coordination` page (read-only, tenant-scoped, planned/reported/
+  verified distinction); role-to-operation matrix + independent API docs +
+  examples; demo coverage stated honestly (see MD013_MD012_GAPS.md). 3 tests.
+- CP03: normative specs recovered and preserved (amendment §8, routing §§19–23,
+  decision_support.py); deterministic advisory NOT replaced — see
+  MD013_ARCHITECTURE.md §1.
+- CP04: Laya sources studied with revisions + access date 2026-12-10 (GitHub
+  main HEAD a3f64e7…/v0.6.0; docs/structured.md b45be95…; docs/questions-and-
+  answers.md 1478a56…; HF laya ed6524f…, laya-multilingual d271d56…,
+  laya-typed-decisions 4d97aac…) — see MD013_RESEARCH_RECORD.md. Main ≠
+  benchmarked checkpoint assumption avoided via pins.
+- CP05: capability matrix A–F recorded; Vega never attributed to Classic.
+- CP06: artifact/supply-chain pins recorded (revisions above; safetensors only;
+  Apache-2.0 = evidence; executable-code review outstanding → all PROPOSED).
+- CP07: archived benchmark verified against JEV_BENCHMARK_EVIDENCE.md figures
+  (Classic EN 65.2898%/0.411186; ML 55.8360%/0.325176; Vega 0.8B 27.1252%/
+  0.151905; 4B 46.3067%/0.287648; Kev failed/skipped; compatibility 25%);
+  archived verification distinguished from reproduced inference; no evidence
+  overwritten.
+- CP08–CP12: DecisionProvider contract + advisory envelope; task registry
+  (lifecycle) + model registry (pins); deterministic fallback provider + lazy
+  Laya adapter; runtime with limits/cache/circuit breaker/kill switch; core
+  SDK-import test. 39 tests.
+- CP13–CP18: input engineering — sanitization (credentials/tenant/price/PII),
+  minimization (payload = state+questions+language only), versioned vocab,
+  noul/score semantics, budget/truncation-to-review, Unicode/Arabic/malformed.
+- CP19–CP23: output normalization + strict reject list; missing = unavailable;
+  answer_confidence ≠ confidence; act_probability ≠ authorization; no invented
+  spans; envelope status categories; advisory-only invariants.
+- CP24–CP29: eight synthetic tasks registered DRAFT with declared deterministic
+  authority per task.
+- CP30–CP36: frozen fingerprinted synthetic datasets (HDPE/polymers, aluminium,
+  cardboard, ambiguity, OOD, Arabic/mixed, adversarial, long docs), leakage
+  checks, baselines, metrics (acc/per-class/macro F1, Brier, ECE, risk-coverage,
+  critical FP, p50/p95), calibration on held-out split, proposed qualification
+  targets, insufficient-sample ⇒ unqualified.
+- CP37–CP41: versioned training export (no auto-accepted labels, no soft
+  distributions without human labels, seeds), dry-run validation,
+  champion/challenger with human-only admission; no paid GPU, no auto-
+  promotion, no continuous learning.
+- CP42–CP48: runtime isolation (app runs without model runtime), lazy loading,
+  batching with identity preservation, tenant-scoped advisory cache with
+  invalidation, limits + circuit breaker, dedicated benchmark harness
+  (benchmarks/mvp13_intelligence_benchmark.py + results JSON, CRR-measured
+  only: cold start, warm p50/p95, batch throughput, cache, fallback, memory,
+  kill switch).
+- CP49–CP56: five bounded read-only `/v1/intelligence/*` endpoints wired into
+  create_app (scopes intelligence:read/advise/admin), examples
+  (intelligence_client.py, intelligence_workspace.html synthetic-labeled UI).
+- CP57–CP59: network.py — tenant-scoped observations from actual records only,
+  evidence classes separate, cross-tenant refused, reviewed-corrections-only
+  feedback.
+- CP60–CP64: threat model encoded — all model outputs untrusted; injection,
+  supply chain, cache leakage, fabricated labels, overconfidence, truncation,
+  DoS, poisoning, drift, unauthorized mutation all covered by invariant tests;
+  authorization-invariant tests prove malicious outputs cannot mutate canonical
+  resources/knowledge/availability/feasibility/accept offers/reserve/create
+  transactions/schedule/verify/release funds/grant permissions; kill switch
+  never disables the deterministic core; metrics endpoint for monitoring.
+- CP65: scripts/demo_md013_run.py — 24/24 steps PASSED (passed/failed/blocked
+  reported honestly; nothing unimplemented simulated as successful).
+- Gates at delivery: 442 passed / 27 skipped / 0 failed; ruff clean; format
+  153 files OK; mypy 28-file scope clean; alembic clean; demos 12/12, 15/15,
+  17/17, 24/24.
+- CP66–CP70: final report (CRR-MD013-FINAL-REPORT.md), recovery package
+  /home/user/mvp13-recovery/, roadmap note (MD013 = P07 subset + reusable
+  infra + interop foundations + evidence-aware intelligence + MD012 gaps;
+  P00–P22 not renumbered), explicit exclusions; MD014 not started.
