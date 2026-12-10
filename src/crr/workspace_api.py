@@ -167,6 +167,10 @@ def _workspace_principal(request: Request, session: Session):
     )
     if actor is None:
         return None
+    from crr.security import key_is_usable
+
+    if not key_is_usable(key):
+        return None
     principal = _api().Principal(key.organization_id, key.actor_id, key.scopes)
     if "assessments:compute" not in principal.scopes and "admin:*" not in principal.scopes:
         return None
@@ -442,6 +446,10 @@ async def login_post(
     )
     if key is None:
         return _page("Sign in failed", "<p>Invalid or revoked API key.</p>", status_code=401)
+    from crr.security import key_is_usable
+
+    if not key_is_usable(key):
+        return _page("Sign in failed", "<p>API key has expired.</p>", status_code=401)
     actor = session.scalar(
         select(Actor).where(
             Actor.id == key.actor_id,

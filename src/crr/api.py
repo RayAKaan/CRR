@@ -166,6 +166,11 @@ def principal_for(
     )
     if key is None:
         _fail(request, 401, "INVALID_CREDENTIAL", "AUTHENTICATION", "API key is invalid.")
+    # MD008-F credential lifecycle: expired keys fail closed with a distinct code.
+    from crr.security import key_is_usable
+
+    if not key_is_usable(key):
+        _fail(request, 401, "KEY_EXPIRED", "AUTHENTICATION", "API key has expired.")
     actor = session.scalar(
         select(Actor).where(
             Actor.id == key.actor_id,
@@ -1163,6 +1168,11 @@ def create_app(
     app.include_router(execution_router)
     app.include_router(assessment_router)
     app.include_router(workspace_router)
+    from crr.security import configure_security
+    from crr.security import router as security_router
+
+    configure_security(app)
+    app.include_router(security_router)
     if catalogue_development_tenant is not None:
         from crr.catalogue_api import router as catalogue_router
 
