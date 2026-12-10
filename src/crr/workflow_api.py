@@ -58,40 +58,27 @@ def _scope_dependency(scope: str):
     return _api().scope_required(scope)
 
 
-@router.post("/v1/opportunities/{opportunity_id}/revalidate")
-def revalidate_opportunity(
-    opportunity_id: str,
-    request: Request,
-    session: Annotated[Session, Depends(_session_dependency())],
-    principal: Annotated[Any, Depends(_scope_dependency("opportunities:read"))],
-):
-    """CP14-CP16: server-side freshness revalidation of an opportunity's assessment basis.
+def compute_freshness(session, organization_id: str, unit_registry, item) -> dict:
+    """CP14-CP16 + MD013 CP02: reusable read-only freshness recomputation.
 
     Re-runs the deterministic resource-first assessment against current canonical
     state and compares it with the opportunity's stored basis. Advisory and
-    read-only: no mutation, no authorization, no stale-calculation reuse.
+    read-only: no mutation, no authorization, no stale-calculation reuse. Shared by
+    the JSON revalidate endpoint and the workspace coordination page.
     """
-    item = session.scalar(
-        select(Opportunity).where(
-            Opportunity.id == opportunity_id,
-            Opportunity.organization_id == principal.organization_id,
-        )
-    )
-    if item is None:
-        _fail(request, 404, "NOT_FOUND", "NOT_FOUND", "Opportunity not found.")
-    registry = request.app.state.unit_registry
+    registry = unit_registry
     now = datetime.now(UTC)
 
     source_row = session.scalar(
         select(ResourceState).where(
             ResourceState.id == item.source_resource_state_id,
-            ResourceState.organization_id == principal.organization_id,
+            ResourceState.organization_id == organization_id,
         )
     )
     demand_row = session.scalar(
         select(Demand).where(
             Demand.id == item.target_demand_id,
-            Demand.organization_id == principal.organization_id,
+            Demand.organization_id == organization_id,
         )
     )
     reasons: list[str] = []
@@ -114,15 +101,13 @@ def revalidate_opportunity(
     if source_row is not None and demand_row is not None:
         source = _domain_state(source_row)
         limits = AssessmentLimits(max_depth=max_depth)
-        capabilities = _load_capabilities(
-            session, principal.organization_id, limits.max_capabilities
-        )
+        capabilities = _load_capabilities(session, organization_id, limits.max_capabilities)
         transformations = _load_transformations(
-            session, principal.organization_id, limits.max_transformations
+            session, organization_id, limits.max_transformations
         )
         reservation_rows = session.scalars(
             select(ReservationRecord).where(
-                ReservationRecord.organization_id == principal.organization_id,
+                ReservationRecord.organization_id == organization_id,
                 ReservationRecord.resource_state_id == source.id,
             )
         ).all()
@@ -130,7 +115,7 @@ def revalidate_opportunity(
         demand_rows = session.scalars(
             select(Demand)
             .where(
-                Demand.organization_id == principal.organization_id,
+                Demand.organization_id == organization_id,
                 Demand.status == "ACTIVE",
             )
             .order_by(Demand.id)
@@ -198,31 +183,55 @@ def revalidate_opportunity(
         reasons.append("OPPORTUNITY_WINDOW_EXPIRED: validity window has passed.")
 
     verdict = "FRESH" if not reasons else "STALE"
-    return _envelope(
-        request,
-        {
-            "opportunity_id": item.id,
-            "opportunity_status": item.status,
-            "verdict": verdict,
-            "reasons": reasons,
-            "stored_basis": {
-                "route_candidate_id": item.route_candidate_id,
-                "source_resource_state_id": item.source_resource_state_id,
-                "source_resource_state_version": item.source_resource_state_version,
-                "target_demand_id": item.target_demand_id,
-                "target_demand_version": item.target_demand_version,
-                "valid_from": item.valid_from.isoformat(),
-                "valid_until": item.valid_until.isoformat(),
-            },
-            "recomputed": recomputed,
-            "advisory": (
-                "Advisory revalidation only: recomputed from current canonical state; "
-                "mutates nothing, supersedes nothing, authorizes nothing. A FRESH verdict "
-                "is not a current commercial commitment."
-            ),
-            "revalidated_at": now.isoformat(),
+    return {
+        "opportunity_id": item.id,
+        "opportunity_status": item.status,
+        "verdict": verdict,
+        "reasons": reasons,
+        "stored_basis": {
+            "route_candidate_id": item.route_candidate_id,
+            "source_resource_state_id": item.source_resource_state_id,
+            "source_resource_state_version": item.source_resource_state_version,
+            "target_demand_id": item.target_demand_id,
+            "target_demand_version": item.target_demand_version,
+            "valid_from": item.valid_from.isoformat(),
+            "valid_until": item.valid_until.isoformat(),
         },
+        "recomputed": recomputed,
+        "advisory": (
+            "Advisory revalidation only: recomputed from current canonical state; "
+            "mutates nothing, supersedes nothing, authorizes nothing. A FRESH verdict "
+            "is not a current commercial commitment."
+        ),
+        "revalidated_at": now.isoformat(),
+    }
+
+
+@router.post("/v1/opportunities/{opportunity_id}/revalidate")
+def revalidate_opportunity(
+    opportunity_id: str,
+    request: Request,
+    session: Annotated[Session, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("opportunities:read"))],
+):
+    """CP14-CP16: server-side freshness revalidation of an opportunity's assessment basis.
+
+    Re-runs the deterministic resource-first assessment against current canonical
+    state and compares it with the opportunity's stored basis. Advisory and
+    read-only: no mutation, no authorization, no stale-calculation reuse.
+    """
+    item = session.scalar(
+        select(Opportunity).where(
+            Opportunity.id == opportunity_id,
+            Opportunity.organization_id == principal.organization_id,
+        )
     )
+    if item is None:
+        _fail(request, 404, "NOT_FOUND", "NOT_FOUND", "Opportunity not found.")
+    payload = compute_freshness(
+        session, principal.organization_id, request.app.state.unit_registry, item
+    )
+    return _envelope(request, payload)
 
 
 @router.get("/v1/opportunities/{opportunity_id}/workflow")

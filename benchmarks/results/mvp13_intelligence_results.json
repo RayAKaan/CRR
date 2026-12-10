@@ -1,0 +1,39 @@
+{
+  "benchmark": "mvp13-intelligence-runtime",
+  "date": "2026-12-10",
+  "provider": "deterministic-fallback (no model runtime)",
+  "note": "CRR-measured only; upstream latency is not reported here",
+  "cold_start_ms": 2.191,
+  "warm_latency_ms": {
+    "n": 200,
+    "p50": 0.4824,
+    "p95": 0.5508,
+    "mean": 0.4275,
+    "max": 1.0869
+  },
+  "batch_throughput": {
+    "batch_size": 16,
+    "total_seconds": 0.0025,
+    "requests_per_second": 6316.75,
+    "identity_preserved": true
+  },
+  "cache": {
+    "hits": 100,
+    "hit_path_ms_per_100": 14.471,
+    "note": "advisory-only cache, tenant-scoped, keyed on task/model/input digest"
+  },
+  "fallback": {
+    "status": "FALLBACK_DETERMINISTIC",
+    "latency_ms": 0.288,
+    "note": "model unavailable -> deterministic fallback; core unaffected"
+  },
+  "memory": {
+    "peak_mb_during_run": 0.35,
+    "limit_mb": 512,
+    "within_limit": true
+  },
+  "kill_switch": {
+    "status": "DISABLED",
+    "deterministic_core_affected": false
+  }
+}

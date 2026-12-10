@@ -31,6 +31,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from crr.agreement_model import Agreement
 from crr.assessment_api import (
     _load_capabilities,
     _load_transformations,
@@ -49,11 +50,18 @@ from crr.domain.assessment import (
 )
 from crr.domain.economics import Money
 from crr.domain.errors import DomainError
+from crr.execution_model import Execution
+from crr.execution_operation_model import ExecutionOperation
 from crr.models import Actor, APIKey, Location, Resource, ResourceState
+from crr.offer_model import Offer
+from crr.opportunity_model import Opportunity
 from crr.reservation_api import _domain as _domain_reservation
 from crr.reservation_model import Reservation as ReservationRecord
 from crr.routing_api import _domain_demand, _domain_state
+from crr.transaction_model import Transaction
 from crr.transformation_model import Transformation
+from crr.verification_model import VerificationRecord
+from crr.workflow_api import compute_freshness
 
 router = APIRouter()
 
@@ -794,6 +802,118 @@ def dashboard(request: Request, session: Annotated[Session, Depends(_session_dep
 <a href="/workspace/enter">enter synthetic data</a>, or
 <a href="/workspace/run">run an assessment</a>.</p></div>"""
     return _page("Dashboard", body)
+
+
+@router.get("/workspace/coordination", response_class=HTMLResponse)
+def coordination_page(
+    request: Request, session: Annotated[Session, Depends(_session_dependency())]
+):
+    """MD013 CP02: workspace visibility of freshness, workflow and evidence records.
+
+    Read-only, session-authed, tenant-scoped. Shows each opportunity's recomputed
+    freshness verdict, workflow object counts, and the planned/reported/verified
+    distinction across execution operations and verification records. Nothing here
+    mutates canonical state or authorizes anything.
+    """
+    principal, redirect = _require(request, session)
+    if redirect is not None:
+        return redirect
+    org = principal.organization_id
+    opportunities = session.scalars(
+        select(Opportunity).where(Opportunity.organization_id == org).order_by(Opportunity.id)
+    ).all()
+    registry = request.app.state.unit_registry
+    rows = []
+    for opp in opportunities:
+        freshness = compute_freshness(session, org, registry, opp)
+        offers = session.scalars(
+            select(Offer).where(Offer.organization_id == org, Offer.opportunity_id == opp.id)
+        ).all()
+        offer_ids = [o.id for o in offers]
+        agreements = (
+            session.scalars(
+                select(Agreement).where(
+                    Agreement.organization_id == org, Agreement.offer_id.in_(offer_ids)
+                )
+            ).all()
+            if offer_ids
+            else []
+        )
+        agreement_ids = [a.id for a in agreements]
+        reservations = (
+            session.scalars(
+                select(ReservationRecord).where(
+                    ReservationRecord.organization_id == org,
+                    ReservationRecord.agreement_id.in_(agreement_ids),
+                )
+            ).all()
+            if agreement_ids
+            else []
+        )
+        transactions = session.scalars(
+            select(Transaction).where(
+                Transaction.organization_id == org, Transaction.opportunity_id == opp.id
+            )
+        ).all()
+        execution_rows = (
+            session.scalars(
+                select(Execution).where(
+                    Execution.organization_id == org, Execution.agreement_id.in_(agreement_ids)
+                )
+            ).all()
+            if agreement_ids
+            else []
+        )
+        execution_ids = [e.id for e in execution_rows]
+        operations = (
+            session.scalars(
+                select(ExecutionOperation).where(
+                    ExecutionOperation.organization_id == org,
+                    ExecutionOperation.execution_id.in_(execution_ids),
+                )
+            ).all()
+            if execution_ids
+            else []
+        )
+        subjects = set(execution_ids) | {o.id for o in operations} | {t.id for t in transactions}
+        verifications = (
+            session.scalars(
+                select(VerificationRecord).where(
+                    VerificationRecord.organization_id == org,
+                    VerificationRecord.event_subject_id.in_(subjects),
+                )
+            ).all()
+            if subjects
+            else []
+        )
+        planned = sum(1 for o in operations if o.mode == "PLANNED")
+        reported = sum(1 for o in operations if o.mode == "REPORTED")
+        verdict = freshness["verdict"]
+        verdict_color = "#1a7f37" if verdict == "FRESH" else "#b42318"
+        rows.append(
+            "<tr>"
+            f"<td>{_esc(opp.id)}</td>"
+            f"<td>{_esc(opp.status)}</td>"
+            f'<td style="color:{verdict_color};font-weight:600">{verdict}</td>'
+            f"<td>{len(offers)} / {len(agreements)} / {len(reservations)} / "
+            f"{len(transactions)} / {len(execution_rows)}</td>"
+            f"<td>{planned} planned / {reported} reported</td>"
+            f"<td>{len(verifications)} verification record(s)</td>"
+            f"<td>{_esc(opp.valid_until.isoformat())}</td>"
+            "</tr>"
+        )
+    body = f"""
+<div class="card"><h2>Coordination status (read-only, advisory)</h2>
+<p class="muted">Freshness is recomputed deterministically from current canonical state.
+FRESH is not a commercial commitment. Counts: offers / agreements / reservations /
+transactions / executions. Operations are shown as planned vs reported; verification
+records are determinations, distinct from both. Synthetic demo tenant:
+{_esc(org)}</p>
+<table><tr><th>opportunity</th><th>status</th><th>freshness</th><th>offers/agrmts/reserv/tx/exec</th>
+<th>operations</th><th>verification</th><th>valid until</th></tr>
+{"".join(rows) or '<tr><td colspan="7">no opportunities yet</td></tr>'}</table></div>
+<div class="card"><p><a href="/workspace">back to dashboard</a></p></div>"""
+    return _page("Coordination status", body)
 
 
 @router.get("/workspace/datasets", response_class=HTMLResponse)

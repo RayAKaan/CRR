@@ -73,7 +73,9 @@ class RuntimeMetrics:
     total_latency_ms: float = 0.0
 
     def snapshot(self) -> dict[str, Any]:
-        return dict(vars(self))
+        import dataclasses
+
+        return dataclasses.asdict(self)
 
 
 class IntelligenceRuntime:
