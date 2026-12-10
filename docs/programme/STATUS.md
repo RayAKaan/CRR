@@ -79,3 +79,7 @@ demo journey self-verifying; 9 mandatory negative tests. Delivery artifacts (bun
 patches + SHA256SUMS) in the session workspace; remote `main` unchanged — publication and
 GitHub CI verification remain outstanding (no push credentials). Acceptance package prepared for
 the founder; acceptance is NOT declared by the agent.
+
+## MD009 execution record (2026-12-10)
+
+MD009 executed on research/mvp-09-market-validation under GOV-009-SF-01. Checkpoints 00-05 committed (449b967): governance, integration package, PG-blocked assurance, security/compat review, demo-seeder fix. Research docs docs/research/md009/01-05 + final report docs/programme/MD009_FINAL_REPORT.md (25 sections + SS86 decision packages + SS87 recommendation). All external experiments BLOCKED and recorded (publication 401, no outreach approval, no participants, no counsel, no local PG). No commercial validation claimed. Verdict: State B (preparation only); smallest next assignment in SS87. MVP-10 not started.
