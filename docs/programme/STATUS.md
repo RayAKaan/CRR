@@ -63,3 +63,7 @@ Saved [P00–P22 roadmap](ROADMAP.md), milestone crosswalk, dependency map and p
 | F | HEAD of local research/phase-00 at this checkpoint; obtain from git log -1 |
 
 Next: independent founder/technical-lead review of recovery limitations and MD001-D02 to D05. Then approve either the narrow P01 observation work or a fixture-only conformance task. Track fuller Windows documents, remaining source checks, PostgreSQL CI, authority gaps and provider licenses as open. Neither outreach nor physical dispatch is authorized by this file.
+
+## 2026-12-10 — Master Directive 008 (MVP-8) in progress
+
+[MVP-7 is founder-accepted](../DECISIONS.md#md008--master-directive-008--founder-decisions-of-2026-12-10) at `0d32cf2e4622859294d30cbed6698e0c9c664c51` on `feat/mvp-08-product-proof` (development acceptance only; Directive 007 closed, GOV-007-SF-01 expired). MD008-B is approved under **GOV-008-SF-01** with the full bounded MVP-8 scope; see the [MD008 governance record](MD008_MVP8_GOVERNANCE.md). Work proceeds on `feat/mvp-08-product-proof`; remote `main` remains `2a782b1ac4b81b076b277e165e7bbfd5af172ba8` (publication of local commits outstanding — no push credentials in this environment).
