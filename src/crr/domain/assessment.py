@@ -21,6 +21,12 @@ from crr.domain.capability import Capability
 from crr.domain.demand import Demand
 from crr.domain.economics import Money
 from crr.domain.errors import DomainError
+from crr.domain.multi_route import (
+    MAX_ROUTE_DEPTH,
+    evaluate_depth_two_route,
+    intermediate_state_type,
+    required_input_for,
+)
 from crr.domain.quantity import Quantity, UnitRegistry, _fraction_to_decimal
 from crr.domain.regulatory import evaluate_regulatory_eligibility
 from crr.domain.reservation import Reservation, active_reserved_quantity
@@ -45,6 +51,7 @@ class AssessmentDirection(StrEnum):
 class EconomicPerspectiveChoice(StrEnum):
     BUYER = "BUYER"
     SUPPLIER = "SUPPLIER"
+    PROCESSOR = "PROCESSOR"  # MD011-C: bounded processor contribution perspective
 
 
 class EconomicsStatus(StrEnum):
@@ -79,6 +86,7 @@ class AssessmentLimits:
     max_transformations: int = 100
     max_evaluated_routes: int = 500
     max_returned: int = 100
+    max_depth: int = 1  # MD011-B: 1 = accepted baseline, 2 = bounded depth-two routing
 
     def __post_init__(self) -> None:
         for name in (
@@ -91,6 +99,8 @@ class AssessmentLimits:
         ):
             if not 1 <= getattr(self, name) <= 10000:
                 raise DomainError(f"{name} must be between 1 and 10000.")
+        if not 1 <= self.max_depth <= MAX_ROUTE_DEPTH:
+            raise DomainError(f"max_depth must be between 1 and {MAX_ROUTE_DEPTH}.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,11 +141,16 @@ class EconomicAssumptions:
     fixed_costs: tuple[FixedCost, ...] = ()
     transport_applicable: bool = True
     fixed_costs_applicable: bool = True
+    # MD011-C: declared input acquisition cost (PROCESSOR perspective only); never inferred.
+    acquisition_cost_per_unit: PerUnitCost | None = None
 
     def __post_init__(self) -> None:
         _validate_currency(self.currency)
         if self.transport_cost_per_unit is not None and not self.transport_applicable:
             raise DomainError("A supplied transport cost is applicable by definition.")
+        if self.acquisition_cost_per_unit is not None:
+            if self.acquisition_cost_per_unit.currency != self.currency:
+                raise DomainError("Acquisition cost currency must match the assessment currency.")
         if self.transport_cost_per_unit is not None:
             if self.transport_cost_per_unit.currency != self.currency:
                 raise DomainError("Transport cost currency must match the assessment currency.")
@@ -366,7 +381,15 @@ def _candidate_economics(
     capability: Capability | None,
     assumptions: EconomicAssumptions,
     unit_registry: UnitRegistry,
+    second_transformation: Transformation | None = None,
+    second_capability: Capability | None = None,
 ) -> CandidateEconomics:
+    """Exact per-route economics for direct, one-step and bounded two-step routes.
+
+    Depth-2 limitation (disclosed): intermediate states are assumed to carry the
+    source unit through the chain; multi-leg transport is not represented (the
+    declared transport cost applies once, per initial input unit).
+    """
     perspective = assumptions.perspective
     currency = assumptions.currency
     basis = demand.quantity_target
@@ -399,22 +422,43 @@ def _candidate_economics(
         reasons.append(f"Demand target unit cannot be converted to the source unit: {exc}")
         return result(EconomicsStatus.INCOMPARABLE)
 
-    # Required input quantity in the source unit (exact; yield uses target yield).
-    required_input = Fraction(target_in_source.value)
-    if route_kind == "TRANSFORMATION":
-        if transformation is None:
-            raise DomainError("A transformation route requires its transformation definition.")
-        if transformation.yield_target <= 0:
-            reasons.append("Transformation target yield must be positive.")
-            return result(EconomicsStatus.UNKNOWN)
-        required_input = required_input / Fraction(transformation.yield_target)
-        if not _terminates(required_input):
-            missing.append("required_input_quantity")
-            reasons.append(
-                "Required input = target output / target yield is non-terminating; "
-                "an explicit versioned rounding policy is required before comparison."
+    # Required input quantity in the source unit (exact; chained target yields).
+    try:
+        if second_transformation is not None:
+            if transformation is None:
+                raise DomainError("A two-step route requires both transformation definitions.")
+            required_input = required_input_for(
+                Fraction(target_in_source.value), transformation, second_transformation
             )
-            return result(EconomicsStatus.UNKNOWN)
+            required_input_step2 = required_input_for(
+                Fraction(target_in_source.value), second_transformation
+            )
+        elif route_kind == "TRANSFORMATION":
+            if transformation is None:
+                raise DomainError("A transformation route requires its transformation definition.")
+            if transformation.yield_target <= 0:
+                reasons.append("Transformation target yield must be positive.")
+                return result(EconomicsStatus.UNKNOWN)
+            required_input = Fraction(target_in_source.value) / Fraction(
+                transformation.yield_target
+            )
+            required_input_step2 = None
+        else:
+            required_input = Fraction(target_in_source.value)
+            required_input_step2 = None
+    except DomainError as exc:
+        missing.append("required_input_quantity")
+        reasons.append(str(exc))
+        return result(EconomicsStatus.UNKNOWN)
+    if not _terminates(required_input) or (
+        required_input_step2 is not None and not _terminates(required_input_step2)
+    ):
+        missing.append("required_input_quantity")
+        reasons.append(
+            "Required input = target output / chained target yield is non-terminating; "
+            "an explicit versioned rounding policy is required before comparison."
+        )
+        return result(EconomicsStatus.UNKNOWN)
 
     price = _demand_price_per_unit(demand)
     if price is None:
@@ -428,27 +472,31 @@ def _candidate_economics(
         material_money = Money(price[0] * demand.quantity_target.value, currency)
         components.append(("material_acquisition", material_money))
 
-    if route_kind == "TRANSFORMATION":
-        processing = _capability_processing_per_unit(capability) if capability is not None else None
+    def add_processing(cap: Capability | None, step_input: Fraction, label: str) -> None:
+        processing = _capability_processing_per_unit(cap) if cap is not None else None
         if processing is None:
             missing.append(
-                "processing_cost_per_input_unit (capability.processing_cost.per_input_unit)"
+                f"{label} processing_cost_per_input_unit "
+                "(capability.processing_cost.per_input_unit)"
+            )
+            return
+        amount, cost_currency, cost_unit = processing
+        if cost_currency != currency:
+            reasons.append(
+                f"{label} processing cost currency {cost_currency} does not match {currency}."
+            )
+        elif cost_unit != "input" and cost_unit != source.quantity.unit:
+            reasons.append(
+                f"{label} processing cost unit {cost_unit!r} is neither the source unit "
+                f"{source.quantity.unit!r} nor the generic input basis."
             )
         else:
-            amount, cost_currency, cost_unit = processing
-            if cost_currency != currency:
-                reasons.append(
-                    f"Processing cost currency {cost_currency} does not match {currency}."
-                )
-            elif cost_unit != "input" and cost_unit != source.quantity.unit:
-                reasons.append(
-                    f"Processing cost unit {cost_unit!r} is neither the source unit "
-                    f"{source.quantity.unit!r} nor the generic input basis."
-                )
-            else:
-                components.append(
-                    ("processing", Money(amount * _fraction_to_decimal(required_input), currency))
-                )
+            components.append((label, Money(amount * _fraction_to_decimal(step_input), currency)))
+
+    if route_kind == "TRANSFORMATION":
+        add_processing(capability, required_input, "processing_step1")
+        if second_transformation is not None and required_input_step2 is not None:
+            add_processing(second_capability, required_input_step2, "processing_step2")
     else:
         not_included.append("processing (direct route)")
 
@@ -492,7 +540,9 @@ def _candidate_economics(
         return result(EconomicsStatus.UNKNOWN, components=tuple(components))
     if reasons:
         return result(EconomicsStatus.INCOMPARABLE, components=tuple(components))
-    if any("applicable, not supplied" in item for item in not_included):
+    incomplete_applicable = any("applicable, not supplied" in item for item in not_included)
+
+    def partial() -> CandidateEconomics:
         # Never let an incomplete applicable cost set receive a complete ranking.
         return result(
             EconomicsStatus.PARTIAL,
@@ -500,14 +550,10 @@ def _candidate_economics(
             per_unit=Fraction(total.amount) / Fraction(demand.quantity_target.value),
             components=tuple(components),
         )
+
     if perspective is EconomicPerspectiveChoice.SUPPLIER:
-        # Contract semantics (CRR_ASSESSMENT_CONTRACT.md): supplier net recovery =
-        # material revenue - (processing + transport + fixed costs). The previous
-        # implementation computed total - non_material, which silently dropped the
-        # supplier-borne costs and returned the gross material price as "net".
+        # MD010 correction preserved: net recovery = material - supplier-borne costs.
         if material_money is None:
-            # Unreachable when status is COMPARABLE (missing price -> UNKNOWN earlier),
-            # but fail closed rather than invent a net.
             return result(EconomicsStatus.UNKNOWN, components=tuple(components))
         cost_total = Money(Decimal("0"), currency)
         for label, money in components:
@@ -517,18 +563,69 @@ def _candidate_economics(
             _fraction_to_decimal(Fraction(material_money.amount) - Fraction(cost_total.amount)),
             currency,
         )
+        if incomplete_applicable:
+            return partial()
         return result(
             EconomicsStatus.COMPARABLE,
             total=net,
             per_unit=Fraction(net.amount) / Fraction(demand.quantity_target.value),
             components=tuple(components),
         )
+
+    if perspective is EconomicPerspectiveChoice.PROCESSOR:
+        # MD011-C: contribution = output revenue - input acquisition - processing -
+        # transport - fixed. Output revenue is the declared demand price; input
+        # acquisition must be declared (never inferred) -> UNKNOWN when missing.
+        if material_money is None:
+            return result(EconomicsStatus.UNKNOWN, components=tuple(components))
+        if assumptions.acquisition_cost_per_unit is None:
+            missing.append("acquisition_cost_per_unit (declared input acquisition; never inferred)")
+            return result(EconomicsStatus.UNKNOWN, components=tuple(components))
+        if assumptions.acquisition_cost_per_unit.unit not in ("input", source.quantity.unit):
+            reasons.append(
+                f"Acquisition cost unit {assumptions.acquisition_cost_per_unit.unit!r} is neither "
+                f"the source unit {source.quantity.unit!r} nor the generic input basis."
+            )
+            return result(EconomicsStatus.INCOMPARABLE, components=tuple(components))
+        acquisition = Money(
+            assumptions.acquisition_cost_per_unit.amount * _fraction_to_decimal(required_input),
+            currency,
+        )
+        cost_total = acquisition
+        for label, money in components:
+            if label != "material_acquisition":
+                cost_total = cost_total.add(money)
+        contribution = Money(
+            _fraction_to_decimal(Fraction(material_money.amount) - Fraction(cost_total.amount)),
+            currency,
+        )
+        if incomplete_applicable:
+            return partial()
+        return result(
+            EconomicsStatus.COMPARABLE,
+            total=contribution,
+            per_unit=Fraction(contribution.amount) / Fraction(demand.quantity_target.value),
+            components=tuple(components) + (("input_acquisition", acquisition),),
+        )
+
+    if incomplete_applicable:
+        return partial()
     return result(
         EconomicsStatus.COMPARABLE,
         total=total,
         per_unit=Fraction(total.amount) / Fraction(demand.quantity_target.value),
         components=tuple(components),
     )
+
+
+def _output_state_types(transformation: Transformation) -> list[str]:
+    values: list[str] = []
+    for spec in transformation.output_specifications:
+        if isinstance(spec, dict):
+            value = spec.get("state_type")
+            if isinstance(value, str) and value:
+                values.append(value)
+    return values
 
 
 def _blockers_for(
@@ -607,6 +704,8 @@ def _assessed(
     capability: Capability | None,
     economics: EconomicAssumptions | None,
     unit_registry: UnitRegistry,
+    second_transformation: Transformation | None = None,
+    second_capability: Capability | None = None,
 ) -> AssessedCandidate:
     if economics is None:
         candidate_economics = CandidateEconomics(
@@ -630,6 +729,8 @@ def _assessed(
             capability=capability,
             assumptions=economics,
             unit_registry=unit_registry,
+            second_transformation=second_transformation,
+            second_capability=second_capability,
         )
     unknowns = _mandatory_unknowns(source, demand)
     blockers = _blockers_for(
@@ -656,6 +757,7 @@ def _evaluate_pair(
     budget: _Budget,
     economics: EconomicAssumptions | None,
     now: datetime,
+    transformation_index: dict[str, list[Transformation]] | None = None,
 ) -> list[AssessedCandidate]:
     """One shared evaluation path for both query directions."""
     evaluated_source = replace(source, quantity=available)
@@ -737,6 +839,68 @@ def _evaluate_pair(
                     unit_registry,
                 )
             )
+
+    # MD011-B: bounded depth-two routes (derived only; conservative cycle policy).
+    if budget.limits.max_depth >= 2 and transformation_index is not None:
+        for first in sorted(matching_transformations, key=lambda item: item.id):
+            for mid_state in _output_state_types(first):
+                for second in sorted(
+                    transformation_index.get(mid_state, []), key=lambda item: item.id
+                ):
+                    if second.id == first.id:
+                        continue
+                    if mid_state == source.state_type:
+                        continue  # A->B->A excluded by policy
+                    if intermediate_state_type(first, second) != mid_state:
+                        continue
+                    for first_capability_id in sorted(first.eligible_capability_ids):
+                        first_capability = capability_by_id.get(first_capability_id)
+                        if first_capability is None:
+                            continue
+                        if not budget.spend():
+                            break
+                        for second_capability_id in sorted(second.eligible_capability_ids):
+                            second_capability = capability_by_id.get(second_capability_id)
+                            if second_capability is None:
+                                continue
+                            start_at = max(demand.timing_start, source.effective_at).astimezone(UTC)
+                            candidate = evaluate_depth_two_route(
+                                source=source,
+                                demand=demand,
+                                first=first,
+                                first_capability=first_capability,
+                                second=second,
+                                second_capability=second_capability,
+                                available=available,
+                                unit_registry=unit_registry,
+                                start_at=start_at,
+                            )
+                            regulatory = evaluate_regulatory_eligibility(
+                                demand=demand,
+                                capability=second_capability,
+                                transformation=second,
+                            )
+                            if regulatory:
+                                candidate = replace(
+                                    candidate,
+                                    status=RouteStatus.INFEASIBLE,
+                                    rejections=candidate.rejections + regulatory,
+                                )
+                            results.append(
+                                _assessed(
+                                    candidate,
+                                    "TRANSFORMATION",
+                                    source,
+                                    demand,
+                                    available,
+                                    first,
+                                    first_capability,
+                                    economics,
+                                    unit_registry,
+                                    second_transformation=second,
+                                    second_capability=second_capability,
+                                )
+                            )
     return results
 
 
@@ -818,11 +982,14 @@ def _finalize(
             "multi-leg logistics are not represented",
             "ranking covers comparable feasible candidates only; "
             "it is not network-wide optimization",
+            "route depth is bounded by limits.max_depth (1 = accepted baseline, "
+            "2 = bounded two-transformation routes; deeper chains are not evaluated)",
         ],
         "direction": direction.value,
         "evaluated_routes": budget.evaluated,
         "truncated": truncated,
         "limits": {
+            "max_depth": limits.max_depth,
             "max_demands": limits.max_demands,
             "max_sources": limits.max_sources,
             "max_capabilities": limits.max_capabilities,
@@ -922,6 +1089,7 @@ def assess_resource_first(
                 budget=budget,
                 economics=economics,
                 now=evaluated_at,
+                transformation_index=transformation_index,
             )
         )
         if budget.truncated:
@@ -1014,6 +1182,7 @@ def assess_demand_first(
                 budget=budget,
                 economics=economics,
                 now=evaluated_at,
+                transformation_index=transformation_index,
             )
         )
         if budget.truncated:
@@ -1049,12 +1218,24 @@ class HypotheticalOverrides:
     additional_quantity: Quantity | None = None
     established_quality_keys: tuple[str, ...] = ()
     transport_cost_per_unit: PerUnitCost | None = None
+    demand_target_overrides: tuple[tuple[str, Quantity], ...] = ()
+    output_price_per_unit: tuple[Decimal, str] | None = None
+    acquisition_cost_per_unit: PerUnitCost | None = None
+    processing_cost_per_unit: PerUnitCost | None = None
+    additional_capacity: tuple[tuple[str, Quantity], ...] = ()
+    disable_transformation_ids: tuple[str, ...] = ()
 
     def is_empty(self) -> bool:
         return (
             self.additional_quantity is None
             and not self.established_quality_keys
             and self.transport_cost_per_unit is None
+            and not self.demand_target_overrides
+            and self.output_price_per_unit is None
+            and self.acquisition_cost_per_unit is None
+            and self.processing_cost_per_unit is None
+            and not self.additional_capacity
+            and not self.disable_transformation_ids
         )
 
     def describe(self) -> dict[str, Any]:
@@ -1077,6 +1258,41 @@ class HypotheticalOverrides:
                     "unit": self.transport_cost_per_unit.unit,
                 }
             ),
+            "demand_target_overrides": [
+                {"demand_id": d, "value": str(q.value), "unit": q.unit}
+                for d, q in self.demand_target_overrides
+            ],
+            "output_price_per_unit": (
+                None
+                if self.output_price_per_unit is None
+                else {
+                    "value": str(self.output_price_per_unit[0]),
+                    "currency": self.output_price_per_unit[1],
+                }
+            ),
+            "acquisition_cost_per_unit": (
+                None
+                if self.acquisition_cost_per_unit is None
+                else {
+                    "amount": str(self.acquisition_cost_per_unit.amount),
+                    "currency": self.acquisition_cost_per_unit.currency,
+                    "unit": self.acquisition_cost_per_unit.unit,
+                }
+            ),
+            "processing_cost_per_unit": (
+                None
+                if self.processing_cost_per_unit is None
+                else {
+                    "amount": str(self.processing_cost_per_unit.amount),
+                    "currency": self.processing_cost_per_unit.currency,
+                    "unit": self.processing_cost_per_unit.unit,
+                }
+            ),
+            "additional_capacity": [
+                {"capability_id": c, "value": str(q.value), "unit": q.unit}
+                for c, q in self.additional_capacity
+            ],
+            "disable_transformation_ids": list(self.disable_transformation_ids),
         }
 
 
@@ -1120,15 +1336,118 @@ def assess_resource_first_hypothetical(
             merged_quality[key] = HYPOTHETICAL_QUALITY_MARKER
         hypothetical_source = replace(hypothetical_source, quality=merged_quality)
     hypothetical_economics = kwargs.get("economics")
-    if overrides.transport_cost_per_unit is not None:
+    if (
+        overrides.transport_cost_per_unit is not None
+        or overrides.acquisition_cost_per_unit is not None
+    ):
         if hypothetical_economics is None:
             raise DomainError(
-                "A transport-cost override requires economics to be requested in the scenario."
+                "A transport- or acquisition-cost override requires economics to be requested."
             )
         hypothetical_economics = replace(
-            hypothetical_economics, transport_cost_per_unit=overrides.transport_cost_per_unit
+            hypothetical_economics,
+            transport_cost_per_unit=(
+                overrides.transport_cost_per_unit
+                if overrides.transport_cost_per_unit is not None
+                else hypothetical_economics.transport_cost_per_unit
+            ),
+            acquisition_cost_per_unit=overrides.acquisition_cost_per_unit,
         )
         kwargs["economics"] = hypothetical_economics
+
+    # MD011-E: demand-side hypothetical overrides (in-memory demand copies only).
+    demands = kwargs.get("demands")
+    if demands is not None and (
+        overrides.demand_target_overrides or overrides.output_price_per_unit is not None
+    ):
+        target_by_id = dict(overrides.demand_target_overrides)
+        hypothetical_demands = []
+        for demand in demands:
+            new_demand = demand
+            if demand.id in target_by_id:
+                target = unit_registry.convert(target_by_id[demand.id], demand.unit)
+                if not (demand.quantity_min.value <= target.value <= demand.quantity_max.value):
+                    raise DomainError(
+                        f"Hypothetical demand target for {demand.id} must stay within "
+                        "[quantity_min, quantity_max]."
+                    )
+                new_demand = replace(
+                    new_demand,
+                    quantity_target=target,
+                    remaining_quantity_value=target.value,
+                    provenance={
+                        **dict(demand.provenance),
+                        "hypothetical_target": str(target.value),
+                    },
+                )
+            if overrides.output_price_per_unit is not None:
+                amount, currency = overrides.output_price_per_unit
+                new_demand = replace(
+                    new_demand,
+                    pricing_constraints={
+                        "price_per_unit": {"value": str(amount), "currency": currency}
+                    },
+                    provenance={
+                        **dict(new_demand.provenance),
+                        "hypothetical_price": {"value": str(amount), "currency": currency},
+                    },
+                )
+            hypothetical_demands.append(new_demand)
+        kwargs["demands"] = hypothetical_demands
+
+    # MD011-E: capability-side hypothetical overrides (in-memory capability copies).
+    capabilities = kwargs.get("capabilities")
+    if capabilities is not None and (
+        overrides.additional_capacity or overrides.processing_cost_per_unit is not None
+    ):
+        capacity_by_id = dict(overrides.additional_capacity)
+        new_capabilities = []
+        for capability in capabilities:
+            new_capability = capability
+            if capability.id in capacity_by_id:
+                extra = unit_registry.convert(
+                    capacity_by_id[capability.id], capability.capacity.unit
+                )
+                total_cap = _fraction_to_decimal(
+                    Fraction(capability.capacity.value) + Fraction(extra.value)
+                )
+                new_capability = replace(
+                    new_capability,
+                    capacity=Quantity(
+                        total_cap,
+                        capability.capacity.unit,
+                        capability.capacity.unit_registry_version,
+                    ),
+                    provenance={
+                        **dict(capability.provenance),
+                        "hypothetical_additional_capacity": str(extra.value),
+                    },
+                )
+            if overrides.processing_cost_per_unit is not None:
+                pc = overrides.processing_cost_per_unit
+                new_capability = replace(
+                    new_capability,
+                    processing_cost={
+                        "per_input_unit": {
+                            "value": str(pc.amount),
+                            "currency": pc.currency,
+                            "unit": pc.unit,
+                        }
+                    },
+                    provenance={
+                        **dict(new_capability.provenance),
+                        "hypothetical_processing_cost": str(pc.amount),
+                    },
+                )
+            new_capabilities.append(new_capability)
+        kwargs["capabilities"] = new_capabilities
+
+    # MD011-E: transformation availability override (dropped from the in-memory list).
+    transformations = kwargs.get("transformations")
+    if transformations is not None and overrides.disable_transformation_ids:
+        disabled = set(overrides.disable_transformation_ids)
+        kwargs["transformations"] = [item for item in transformations if item.id not in disabled]
+
     result = assess_resource_first(
         source=hypothetical_source, unit_registry=unit_registry, **kwargs
     )

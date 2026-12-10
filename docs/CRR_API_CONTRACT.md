@@ -1128,3 +1128,34 @@ Agreement creation requires an accepted Offer and a matching outbox event attrib
 - Blockers carry `category`, `code`, `object_id`, `message`, `quantified_requirement` (when derivable, in the source unit) and — since MVP-10 — an advisory `remediation` hint. Hints never guarantee feasibility and never authorize operations.
 - `POST /v1/assessments/scenario` (MVP-10) requires `assessments:compute` and is read-only and non-mutating: `hypothetical` overrides (`additional_quantity`, `established_quality_keys`, `transport_cost_per_unit`) apply to in-memory copies only. At least one override is required (else 422); a transport override requires `economics` (else 422). The response data is the standard assessment shape plus `hypothetical: {active: true, overrides, mutates_canonical_state: false, authorizes_operations: false, establishes_verified_knowledge: false, note}`. Scenario results never establish feasibility, suitability, safety, regulatory eligibility or any real-world outcome.
 - Economics semantics: buyer total = material + processing + transport + fixed (delivered cost); supplier total = material − (processing + transport + fixed) (net recovery; corrected in MVP-10). Basis = demand `quantity_target`; transformation required input = target ÷ `yield_target` (exact; non-terminating → UNKNOWN). Omitted applicable components → PARTIAL (disclosed, unranked); omitted + declared not applicable → disclosed, COMPARABLE unaffected; missing mandatory → UNKNOWN; currency/unit conflict → INCOMPARABLE. No FX. Ranking is per-output-unit (buyer ascending, supplier descending), deterministic tie-break by candidate id, never network-wide optimization, never overrides a physical rejection.
+
+## MD011 additions (additive; `assessment-0.1` preserved)
+
+- `POST /v1/assessments/resource` and `/v1/assessments/demand` accept
+  `limits.max_depth` (1 = accepted baseline default, 2 = bounded two-transformation
+  routes; server cap 2, deeper values are 422). Depth-2 candidates carry
+  `provenance.route_depth = 2`, a two-leg `legs` array and a conservative
+  `cycle_policy` disclosure (no repeated transformation id; no return to the
+  source state type). Route ids: `route_{src}_{t1}_{t2}_{demand}`.
+- `economics.perspective` additionally accepts `PROCESSOR` (MD011-C):
+  contribution = declared output price − declared input acquisition − processing
+  − transport − fixed. `economics.acquisition_cost_per_unit` is the only way input
+  acquisition enters; it is never inferred, and without it PROCESSOR economics
+  are `UNKNOWN` (never ranked).
+- `POST /v1/assessments/scenario/compare` (scope `assessments:compute`): baseline
+  vs hypothetical in one call. `hypothetical` additionally accepts
+  `demand_target_overrides`, `output_price_per_unit`, `acquisition_cost_per_unit`,
+  `processing_cost_per_unit`, `additional_capacity`, `disable_transformation_ids`.
+  All overrides apply to in-memory copies only; the response is marked
+  `non_mutating` / `hypothetical_only` and is never verified evidence.
+- `POST /v1/assessments/optimize` (scope `assessments:compute`, MD011-D):
+  bounded read-only planning over assessment candidates. Body requires
+  `economics`; optional `shared_capability_id` + `shared_capacity_override`
+  (must not exceed the capability's declared capacity) declare one shared
+  capacity constraint. Exact Fraction greedy under a single binding constraint;
+  optimality is claimed only as `OPTIMAL_WITHIN_DECLARED_MODEL` and never when
+  the source constraint also binds. Search completeness
+  (`assessment_completeness`) is disclosed separately from optimization candidate
+  truncation (`candidates_truncated`, server bound 24). The endpoint reserves,
+  mutates and authorizes nothing; negative non-mutation tests assert persisted
+  state is unchanged.

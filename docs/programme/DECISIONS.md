@@ -77,3 +77,22 @@ Scope is precisely the bounded synthetic evidence/verification/reconciliation de
 - **MD010-1 (workstream separation):** founder separated product engineering (this agent) from commercial discovery (separate agentic workspace). Engineering is not gated on Gmail/outreach; external validation gates preserved. Handoff: docs/programme/MD010_COMERCIAL_HANDOFF.md.
 - **MD010-2 (baseline):** MD009 accepted as completed preparation; MD009 State B kept as historical status only, not evidence of industrial/infrastructure value. MVP-8 acceptance at 52a95c770c8a2619660bbde14df860b4bdfe1432 preserved (synthetic scope; 27 PG skips outstanding). Commercial verdict remains UNTESTED — INSUFFICIENT PRIMARY EVIDENCE, with separate verdicts per dimension (industrial usefulness / willingness to pay / repeat usage / infrastructure adoption / economic viability / technical assurance / operational readiness).
 - **MD010-3 (bounded engineering scope):** synthetic/disposable-environment engineering only; one confirmed defect corrected (supplier net recovery); additive scenario endpoint; oracle + benchmark evidence. No production deployment, no physical operations, no knowledge admission, no new AI providers.
+
+## MD011 (2026-12-10, branch feat/mvp-11-advanced-computation)
+
+- MD011-B: route depth bounded at 2; conservative cycle policy (no repeated
+  transformation id, no return to source state type) disclosed in provenance as
+  policy exclusions, not physical impossibility. Default max_depth stays 1;
+  `assessment-0.1` response contract preserved (additive fields only).
+- MD011-C: PROCESSOR economic perspective added; input acquisition cost must be
+  declared (`acquisition_cost_per_unit`), never inferred (UNKNOWN otherwise).
+- MD011-D: read-only bounded optimization (exact Fraction greedy under one
+  declared shared-capacity constraint, optional source constraint); derived
+  recommendations only — never reserves, mutates or authorizes; server bounds
+  (depth 2, 24 optimization candidates) disclosed; no solver dependency added.
+- MD011-E: counterfactual overrides extended (demand target, output price,
+  acquisition/processing cost, additional capacity, disabled transformations),
+  all isolated to in-memory copies; `POST /v1/assessments/scenario/compare`
+  returns baseline vs scenario with per-demand top-ranked deltas.
+- MD011-F: publication still requires real auth (GitHub /user remains 401);
+  local commit + verified recovery package remains the disposition.

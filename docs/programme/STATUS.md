@@ -87,3 +87,20 @@ MD009 executed on research/mvp-09-market-validation under GOV-009-SF-01. Checkpo
 ## MD010 execution record (2026-12-10)
 
 Branch feat/mvp-10-core-product from 5df3f10. Implemented: POST /v1/assessments/scenario (read-only hypothetical assessment), blocker remediation hints, knowledge_revision in provenance, transformation input-state index, third synthetic OCC fixture, supplier-net-recovery defect fix (regression test), 17-case reference oracle (tests/test_mvp10_reference_oracle.py), seeded 10–10000 benchmark (benchmarks/results/mvp10_benchmark_20261210T171026Z.json). Results: pytest 364 passed / 27 skipped (PG-gated, preserved blocked), ruff+format clean, mypy 26-file CI scope clean, alembic SQLite clean, demo journey 12/12. PG assurance and GitHub publication remain blocked externally (401; no PG binaries) — recovery package /home/user/mvp10-recovery verified by disposable import. Final report: docs/programme/MD010_FINAL_REPORT.md. MD011 not started.
+
+## MD011 checkpoint log (2026-12-10)
+
+- CP00/01: branch `feat/mvp-11-advanced-computation` created from verified MD010
+  tip `c4313b8dfbe532556dfb629db593bfcbef97b845`.
+- CP02: PostgreSQL server binaries absent locally (client-only install, no
+  docker); PG assurance remains externally blocked, 27 gated skips preserved.
+- CP03-08: baseline gate on the branch — 379 passed / 27 skipped, ruff clean,
+  mypy (CI scope) clean, alembic check clean, demo 12/12.
+- CP09-14: depth-2 routing (`domain/multi_route.py`), input-state indexed search,
+  conservative cycle policy, single-site chaining disclosed as a limitation.
+- CP15-30: PROCESSOR perspective, extended scenario overrides, scenario/compare
+  endpoint, optimize endpoint with separate search vs optimization completeness.
+- CP50-53: reference oracle extended (15 tests) incl. hand-derived CP51
+  (100 t x .8 x .75 -> 80 t mid / 60 t final; 30 t out => 50 t in, 40 t mid),
+  CP52 (78,000 SAR cost / 60 t / 1,300 per t), CP53 (shared 60 t => A 40 + B 20,
+  16,000) plus negative non-mutation tests.
