@@ -165,8 +165,13 @@ reproduced 442/27/0 before the CP18–22 patch) and synced back via `git am`
 
 ## 12. Founder acceptance request (§82)
 
-Requested against exact SHA **`d65b136ec2d429c08a6768eb4c25a0c98228fd77`**
-(tree `c84948d4c2a3e6c6dae51e8eba11b42cc880569c`) on branch
+The acceptance target is the exact final commit on
+`feat/mvp-14-production-engineering`; its SHA and tree are recorded
+post-commit in `/home/user/mvp14-recovery/DELIVERY.txt` (a SHA cannot name the
+commit that contains the text naming it). Content identity is the tree hash
+recorded there and in the bundle's SHA256SUMS.
+
+Requested against the exact final commit on branch
 `feat/mvp-14-production-engineering`. **No founder acceptance is claimed or
 assumed.** Blocked items (CP09, CP10, CP13, CP14, CP16, CP34–36, CP07-partial,
 publication) are stated as blocked, not as complete.
