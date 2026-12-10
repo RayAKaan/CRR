@@ -7,6 +7,7 @@ fallback is always registered so the system operates fully with AI disabled.
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from crr.intelligence.adapters.deterministic import DeterministicFallbackProvider
@@ -35,6 +36,10 @@ class IntelligenceService:
         self.models = models or build_model_registry()
         fallback = DeterministicFallbackProvider(self.tasks)
         self.runtime = runtime or IntelligenceRuntime(fallback_provider=fallback)
+        # CP20: production-like startup fails safe when intelligence is disabled
+        # by configuration; deterministic core is unaffected either way.
+        if os.getenv("CRR_INTELLIGENCE_DISABLED", "").lower() in ("1", "true", "yes"):
+            self.runtime.disable()
         self.runtime.register_provider(DEFAULT_PROVIDER_KEY, fallback)
         self._default_provider_key = default_provider_key
 
@@ -74,10 +79,21 @@ class IntelligenceService:
         return self.runtime.metrics.snapshot()
 
     def kill_switch(self, enabled: bool) -> None:
+        """Process-global switch (ops/startup scope only)."""
         if enabled:
             self.runtime.enable()
         else:
             self.runtime.disable()
+
+    def kill_switch_tenant(self, tenant_id: str, actor: str, enabled: bool) -> None:
+        """Tenant-scoped switch: affects only the named tenant."""
+        if enabled:
+            self.runtime.enable_tenant(tenant_id, actor)
+        else:
+            self.runtime.disable_tenant(tenant_id, actor)
+
+    def audit_tail(self, n: int = 50) -> list[dict[str, Any]]:
+        return self.runtime.audit_tail(n)
 
 
 _default: IntelligenceService | None = None

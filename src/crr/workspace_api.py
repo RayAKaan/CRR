@@ -736,14 +736,25 @@ async def login_post(
             status_code=403,
         )
     response = RedirectResponse("/workspace", status_code=303)
-    response.set_cookie(COOKIE, api_key, httponly=True, samesite="lax", max_age=8 * 3600)
+    # CP41 (MD014): HttpOnly + SameSite=Lax always; Secure when the request is
+    # HTTPS (or explicitly forced via CRR_COOKIE_SECURE=1 behind a TLS proxy).
+    import os as _os
+
+    secure = request.url.scheme == "https" or _os.getenv("CRR_COOKIE_SECURE", "").lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+    response.set_cookie(
+        COOKIE, api_key, httponly=True, samesite="lax", secure=secure, path="/", max_age=8 * 3600
+    )
     return response
 
 
 @router.get("/workspace/logout")
 def logout():
     response = RedirectResponse("/workspace/login", status_code=303)
-    response.delete_cookie(COOKIE)
+    response.delete_cookie(COOKIE, path="/")
     return response
 
 

@@ -87,6 +87,8 @@ def get_metrics(
     service = default_service()
     data = service.metrics()
     data["kill_switch_engaged"] = not service.runtime.enabled
+    data["tenant_disabled"] = service.runtime.is_tenant_disabled(principal.organization_id)
+    data["audit_tail"] = service.audit_tail(20)  # CP55: audit events, no raw prompts
     return _envelope(request, data)
 
 
@@ -128,13 +130,23 @@ def kill_switch(
     body: KillSwitchBody,
     principal: Annotated[Any, Depends(_scope_dependency("intelligence:admin"))],
 ):
-    """Model kill switch. Disabling models never disables the deterministic core."""
+    """CP20: tenant-scoped model kill switch (a MUTATING administrative
+    endpoint — not read-only). It disables intelligence for the CALLER'S TENANT
+    only; a tenant administrator cannot affect unrelated tenants. Disabling
+    models never disables the deterministic core. The switch is in-memory
+    (resets on process restart), single-process, and audited (see
+    /v1/intelligence/metrics audit_tail)."""
     service = default_service()
-    service.kill_switch(body.enabled)
+    service.kill_switch_tenant(principal.organization_id, principal.actor_id, body.enabled)
     return _envelope(
         request,
         {
-            "kill_switch_engaged": not service.runtime.enabled,
+            "tenant_id": principal.organization_id,
+            "tenant_disabled": service.runtime.is_tenant_disabled(principal.organization_id),
+            "kill_switch_engaged": not service.runtime.enabled
+            or service.runtime.is_tenant_disabled(principal.organization_id),
+            "scope": "TENANT_ONLY",
+            "persistence": "in-memory; resets on restart",
             "note": "Deterministic routing/assessment/verification remain fully operational.",
             "actor": principal.actor_id,
         },

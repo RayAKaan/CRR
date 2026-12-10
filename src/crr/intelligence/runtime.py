@@ -18,8 +18,12 @@ Invariants:
 from __future__ import annotations
 
 import hashlib
+import json
 import threading
 import time
+import tracemalloc
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FutureTimeout
 from dataclasses import dataclass
 from typing import Any
 
@@ -38,6 +42,7 @@ from crr.intelligence.provider import (
     DecisionProvider,
 )
 from crr.intelligence.tasks import TaskSpec
+from crr.knowledge import knowledge_revision
 
 
 @dataclass(frozen=True, slots=True)
@@ -71,6 +76,10 @@ class RuntimeMetrics:
     cache_misses: int = 0
     truncated_to_review: int = 0
     total_latency_ms: float = 0.0
+    timeouts: int = 0
+    retries: int = 0
+    memory_peak_bytes: int = 0
+    memory_limit_breaches: int = 0
 
     def snapshot(self) -> dict[str, Any]:
         import dataclasses
@@ -98,18 +107,67 @@ class IntelligenceRuntime:
         self._circuit_open_until = 0.0
         self.metrics = RuntimeMetrics()
         self._queue_depth = 0
+        self._tenant_disabled: set[str] = set()
+        self._audit: list[dict[str, Any]] = []
+        self._executor = ThreadPoolExecutor(
+            max_workers=self.limits.max_concurrency, thread_name_prefix="jev"
+        )
+        self._globally_disabled = False
 
-    # --- kill switch -----------------------------------------------------
+    # --- kill switch (CP20) ----------------------------------------------
     def disable(self) -> None:
-        """Model kill switch: disables providers only; deterministic core unaffected."""
-        self._enabled = False
+        """Process-global model kill switch (startup config / ops only).
+
+        Affects providers only; the deterministic core never calls this
+        runtime and is unaffected.
+        """
+        self._globally_disabled = True
+        self._audit_event("KILL_SWITCH_GLOBAL", {"enabled": False})
 
     def enable(self) -> None:
-        self._enabled = True
+        self._globally_disabled = False
+        self._audit_event("KILL_SWITCH_GLOBAL", {"enabled": True})
+
+    def disable_tenant(self, tenant_id: str, actor: str) -> None:
+        """Tenant-scoped kill switch: disables intelligence for ONE tenant.
+
+        A tenant administrator cannot disable intelligence for unrelated
+        tenants. In-memory (resets on restart), single-process, audited.
+        """
+        self._tenant_disabled.add(tenant_id)
+        self._audit_event(
+            "KILL_SWITCH_TENANT",
+            {"tenant_id": tenant_id, "actor": actor, "enabled": False},
+        )
+
+    def enable_tenant(self, tenant_id: str, actor: str) -> None:
+        self._tenant_disabled.discard(tenant_id)
+        self._audit_event(
+            "KILL_SWITCH_TENANT",
+            {"tenant_id": tenant_id, "actor": actor, "enabled": True},
+        )
+
+    def is_tenant_disabled(self, tenant_id: str) -> bool:
+        return tenant_id in self._tenant_disabled
+
+    def _audit_event(self, action: str, detail: dict[str, Any]) -> None:
+        import datetime as _dt
+
+        entry = {
+            "at": _dt.datetime.now(_dt.UTC).isoformat(),
+            "action": action,
+            "detail": detail,
+        }
+        self._audit.append(entry)
+        if len(self._audit) > 1000:  # bounded
+            self._audit = self._audit[-1000:]
+
+    def audit_tail(self, n: int = 50) -> list[dict[str, Any]]:
+        return list(self._audit[-n:])
 
     @property
     def enabled(self) -> bool:
-        return self._enabled
+        return self._enabled and not self._globally_disabled
 
     # --- provider management (lazy) --------------------------------------
     def register_provider(self, key: str, provider: DecisionProvider) -> None:
@@ -124,11 +182,38 @@ class IntelligenceRuntime:
         return provider
 
     # --- cache ------------------------------------------------------------
-    def _cache_key(self, request: AdvisoryRequest, model_revision: str) -> tuple:
+    def _cache_key(
+        self, request: AdvisoryRequest, model_revision: str, provider_id: str = ""
+    ) -> tuple:
+        """CP18: the digest covers every result-affecting field — exact input
+        (state + questions incl. option ordering/criteria), task identity and
+        version, model revision, provider/adapter identity, knowledge revision,
+        and the inference settings in force. Tenant is a separate key component
+        (authorization context); cross-tenant reuse is impossible."""
         payload = request.model_payload()
-        digest = hashlib.sha256(repr(payload).encode("utf-8")).hexdigest()
+        digest_material = json.dumps(
+            {
+                "payload": payload,  # includes question order + option ordering
+                "task_id": request.task_id,
+                "task_version": request.task_version,
+                "model_revision": model_revision,
+                "provider_id": provider_id,
+                "knowledge_revision": knowledge_revision(),
+                "inference_settings": {
+                    "max_input_bytes": self.limits.max_input_bytes,
+                    "max_questions": self.limits.max_questions,
+                    "timeout_seconds": self.limits.timeout_seconds,
+                },
+                "claims_vs_verified": request.model_input.claims_vs_verified,
+                "source_label": request.model_input.source_label,
+                "language": request.model_input.language,
+            },
+            sort_keys=True,
+            ensure_ascii=False,
+        )
+        digest = hashlib.sha256(digest_material.encode("utf-8")).hexdigest()
         return (
-            request.tenant_id,  # tenant-scoped: never cross-tenant
+            request.tenant_id,  # authorization context: never cross-tenant
             request.task_id,
             request.task_version,
             model_revision,
@@ -185,8 +270,12 @@ class IntelligenceRuntime:
         provider faults fail closed to the deterministic fallback.
         """
         self.metrics.calls += 1
-        if not self._enabled:
+        if not self.enabled or self.is_tenant_disabled(request.tenant_id):
             self.metrics.disabled += 1
+            self._audit_event(
+            "ADVISE_DISABLED",
+            {"tenant_id": request.tenant_id, "task_id": request.task_id},
+        )
             return build_envelope(
                 status=AdvisoryStatus.DISABLED,
                 request=request,
@@ -243,7 +332,7 @@ class IntelligenceRuntime:
                     "reason": "provider explicitly rejects this task (successful safety outcome)"
                 },
             )
-        key = self._cache_key(request, provider.model_revision)
+        key = self._cache_key(request, provider.model_revision, provider.provider_id)
         with self._lock:
             cached = self._cache.get(key)
         if cached is not None:
@@ -257,8 +346,17 @@ class IntelligenceRuntime:
         try:
             with self._semaphore:
                 started = time.perf_counter()
-                raw = provider.advise(request)
+                raw = self._call_with_timeout(provider, request)
                 latency_ms = (time.perf_counter() - started) * 1000.0
+        except FutureTimeout:
+            # CP19: a real per-call timeout. The worker thread may still finish
+            # in the background (cooperative cancellation); the caller is
+            # released and the request fails closed to fallback. Recorded.
+            self.metrics.timeouts += 1
+            self._record_failure()
+            return self._fallback_envelope(
+                request, task, f"inference exceeded the {self.limits.timeout_seconds}s timeout"
+            )
         except TaskUnsupportedError as exc:
             self.metrics.unsupported += 1
             return build_envelope(
@@ -312,6 +410,43 @@ class IntelligenceRuntime:
             self._cache[key] = envelope
         self.metrics.total_latency_ms += latency_ms
         return envelope
+
+    def _call_with_timeout(self, provider: DecisionProvider, request: AdvisoryRequest):
+        """CP19: enforce a real wall-clock timeout and measure memory.
+
+        The semaphore bounds concurrency; this bounds each call's duration so
+        model work cannot starve deterministic route computation. Memory is
+        measured with tracemalloc around the call and a breach fails closed.
+        """
+        attempts = max(1, self.limits.max_retries + 1)
+        last_exc: Exception | None = None
+        for _attempt in range(attempts):
+            tracemalloc.start()
+            try:
+                future = self._executor.submit(provider.advise, request)
+                raw = future.result(timeout=self.limits.timeout_seconds)
+            except FutureTimeout:
+                tracemalloc.stop()
+                raise
+            except (TaskUnsupportedError, ModelUnavailableError, ProviderDisabledError):
+                tracemalloc.stop()
+                raise  # explicit rejections are never retried
+            except Exception as exc:  # transient provider fault: bounded retry
+                tracemalloc.stop()
+                last_exc = exc
+                self.metrics.retries += 1
+                continue
+            _, peak = tracemalloc.get_traced_memory()
+            tracemalloc.stop()
+            self.metrics.memory_peak_bytes = max(self.metrics.memory_peak_bytes, peak)
+            if peak > self.limits.max_memory_mb * 1024 * 1024:
+                self.metrics.memory_limit_breaches += 1
+                raise ModelUnavailableError(
+                    f"inference memory peak {peak} bytes exceeds the "
+                    f"{self.limits.max_memory_mb} MB limit"
+                )
+            return raw
+        raise last_exc if last_exc is not None else ModelUnavailableError("provider failed")
 
     def _fallback_envelope(
         self, request: AdvisoryRequest, task: TaskSpec, reason: str

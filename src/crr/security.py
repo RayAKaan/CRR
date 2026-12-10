@@ -169,6 +169,65 @@ def configure_security(app) -> None:
                 return _error_response(
                     request, 400, "BAD_REQUEST", "REQUEST", "Invalid Content-Length header.", False
                 )
+        # CP42 (MD014): the Content-Length check alone is bypassable with a
+        # chunked request (no Content-Length). Bound ACTUAL body consumption:
+        # for body-bearing methods, read the stream with a hard byte cap and
+        # replay the buffered body downstream. This is a real bound regardless
+        # of framing; oversized or endless streams are rejected with 413.
+        if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+            body = bytearray()
+            more = True
+            receive = request._receive
+            while more:
+                message = await receive()
+                if message["type"] != "http.request":
+                    break
+                chunk = message.get("body", b"")
+                body.extend(chunk)
+                if len(body) > limit:
+                    return _error_response(
+                        request,
+                        413,
+                        "PAYLOAD_TOO_LARGE",
+                        "REQUEST_LIMIT",
+                        f"Request body exceeds the {limit}-byte limit (measured on the stream).",
+                        retryable=False,
+                    )
+                more = message.get("more_body", False)
+            replayed = False
+
+            async def replay_receive():
+                nonlocal replayed
+                if not replayed:
+                    replayed = True
+                    return {
+                        "type": "http.request",
+                        "body": bytes(body),
+                        "more_body": False,
+                    }
+                return {"type": "http.disconnect"}
+
+            request._receive = replay_receive
+        # CP41 (MD014): SameSite=Lax alone is not a universal CSRF solution. For
+        # state-changing browser workflows, reject cross-origin requests when an
+        # Origin header is present and does not match the request host.
+        if request.method in ("POST", "PUT", "PATCH", "DELETE") and request.url.path.startswith(
+            "/workspace/"
+        ):
+            origin = request.headers.get("origin")
+            if origin:
+                from urllib.parse import urlparse
+
+                origin_host = urlparse(origin).netloc
+                if origin_host and origin_host != request.headers.get("host"):
+                    return _error_response(
+                        request,
+                        403,
+                        "CSRF_BLOCKED",
+                        "CSRF",
+                        "Cross-origin state-changing request rejected.",
+                        retryable=False,
+                    )
         path = request.url.path
         if path == "/workspace/login" and request.method == "POST":
             limiter = request.app.state.login_rate_limiter
