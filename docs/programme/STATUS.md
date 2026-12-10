@@ -67,3 +67,15 @@ Next: independent founder/technical-lead review of recovery limitations and MD00
 ## 2026-12-10 — Master Directive 008 (MVP-8) in progress
 
 [MVP-7 is founder-accepted](../DECISIONS.md#md008--master-directive-008--founder-decisions-of-2026-12-10) at `0d32cf2e4622859294d30cbed6698e0c9c664c51` on `feat/mvp-08-product-proof` (development acceptance only; Directive 007 closed, GOV-007-SF-01 expired). MD008-B is approved under **GOV-008-SF-01** with the full bounded MVP-8 scope; see the [MD008 governance record](MD008_MVP8_GOVERNANCE.md). Work proceeds on `feat/mvp-08-product-proof`; remote `main` remains `2a782b1ac4b81b076b277e165e7bbfd5af172ba8` (publication of local commits outstanding — no push credentials in this environment).
+
+## 2026-12-10 — Master Directive 008 (MVP-8) implementation complete; acceptance package prepared
+
+Branch `feat/mvp-08-product-proof` at **7be1466a99739f528ceefb5d3b8081d4b0a3219a** (14 commits over
+`main` 2a782b1). MVP-7 accepted by the founder at `0d32cf2…` (Decision 1); GOV-008-SF-01 in force
+(Decision 2). MD008-E assurance corrections, Workspace (C), developer proof (D), security
+hardening (F), knowledge prep (G, NOT ADMITTED), commercial prep (H, no outreach), demo env +
+datasets A–H (I) all delivered with tests: **346 passed, 27 skipped**; ruff/mypy/alembic clean;
+demo journey self-verifying; 9 mandatory negative tests. Delivery artifacts (bundle + 14
+patches + SHA256SUMS) in the session workspace; remote `main` unchanged — publication and
+GitHub CI verification remain outstanding (no push credentials). Acceptance package prepared for
+the founder; acceptance is NOT declared by the agent.
