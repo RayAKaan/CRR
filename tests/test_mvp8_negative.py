@@ -305,3 +305,33 @@ def test_negative_api_surface_additive_only():
     for path, methods in base_paths.items():
         assert path in current
         assert all(m in current[path] for m in methods)
+
+
+def test_negative_demo_seed_refuses_existing_non_empty_sqlite(tmp_path):
+    """MD009 Checkpoint 03: engine type alone is not proof of disposability."""
+    from sqlalchemy import create_engine, text
+
+    existing = tmp_path / "existing.db"
+    engine = create_engine(f"sqlite:///{existing}")
+    with engine.connect() as connection:
+        connection.execute(text("CREATE TABLE t (x int)"))
+        connection.commit()
+    result = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "demo_seed.py"),
+            "--database-url",
+            f"sqlite:///{existing}",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        cwd=ROOT,
+    )
+    assert result.returncode != 0
+    assert "existing non-empty SQLite database" in (result.stdout + result.stderr)
+    # The pre-existing table is untouched.
+    with engine.connect() as connection:
+        assert connection.execute(
+            text("SELECT name FROM sqlite_master WHERE type='table'")
+        ).scalars().all() == ["t"]

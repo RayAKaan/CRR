@@ -15,10 +15,11 @@ import argparse
 import hashlib
 import os
 from datetime import UTC, datetime
+from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
 from crr.knowledge import load_synthetic_fixtures
@@ -34,10 +35,36 @@ def main() -> int:
         "--database-url", default=os.getenv("CRR_DATABASE_URL", "sqlite:///./crr-demo.db")
     )
     parser.add_argument("--org-id", default="demo_org")
+    # MD009 Checkpoint 03: engine type alone is not proof of disposability. Refuse to
+    # touch an existing non-empty SQLite file (it may be an arbitrary existing database).
+    parser.add_argument(
+        "--allow-existing",
+        action="store_true",
+        help="allow seeding into an existing non-empty SQLite file (NOT recommended)",
+    )
     args = parser.parse_args()
-
     if not args.database_url.startswith("sqlite://"):
         raise SystemExit("Refusing to seed a non-disposable database; use sqlite:/// for demos.")
+    db_file = args.database_url.replace("sqlite:///", "", 1)
+    if (
+        not args.allow_existing
+        and db_file not in (":memory:", "")
+        and Path(db_file).exists()
+        and Path(db_file).stat().st_size > 0
+    ):
+        probe = create_engine(args.database_url, connect_args={"check_same_thread": False})
+        with probe.connect() as connection:
+            tables = (
+                connection.execute(text("SELECT name FROM sqlite_master WHERE type='table'"))
+                .scalars()
+                .all()
+            )
+        if tables:
+            raise SystemExit(
+                f"Refusing to seed into existing non-empty SQLite database {db_file!r} "
+                f"({len(tables)} tables present). Use a fresh file or pass --allow-existing "
+                "only for a database you have verified is disposable."
+            )
 
     command.upgrade(Config("alembic.ini"), "head")
     engine = create_engine(args.database_url, connect_args={"check_same_thread": False})
