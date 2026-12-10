@@ -1,0 +1,126 @@
+{
+  "benchmark": "mvp7-assessment",
+  "commit_sha": "cccd5156eaf7b049d25e8defd051abaf229ea27a",
+  "seed": 7,
+  "python": "3.13.18",
+  "platform": "Linux-6.1.190+-x86_64-with-glibc2.41",
+  "started_at": "2026-12-10T00:52:44.501902+00:00",
+  "scenarios": [
+    {
+      "records": 10,
+      "resource_first": {
+        "latency": {
+          "median_ms": 18.435397999382985,
+          "min_ms": 17.295376999754808,
+          "max_ms": 119.94360099924961
+        },
+        "evaluated_routes": 20,
+        "returned": 20,
+        "truncated": false,
+        "ranked": 5,
+        "blockers": 10,
+        "records_available": 10,
+        "records_scanned": 10
+      },
+      "demand_first": {
+        "latency": {
+          "median_ms": 18.07779600039794,
+          "min_ms": 16.50488899940683,
+          "max_ms": 25.673625999843352
+        },
+        "evaluated_routes": 20,
+        "returned": 20,
+        "truncated": false,
+        "ranked": 4,
+        "records_available": 10,
+        "records_scanned": 10
+      },
+      "pairwise_baseline_25_pairs": {
+        "candidates": 20,
+        "latency": {
+          "median_ms": 88.69802400022309,
+          "min_ms": 88.69802400022309,
+          "max_ms": 88.69802400022309
+        }
+      }
+    },
+    {
+      "records": 100,
+      "resource_first": {
+        "latency": {
+          "median_ms": 39.7279159997197,
+          "min_ms": 39.69421700003295,
+          "max_ms": 108.41457300011825
+        },
+        "evaluated_routes": 100,
+        "returned": 100,
+        "truncated": true,
+        "ranked": 25,
+        "blockers": 50,
+        "records_available": 100,
+        "records_scanned": 50
+      },
+      "demand_first": {
+        "latency": {
+          "median_ms": 39.63338700032182,
+          "min_ms": 38.88925599949289,
+          "max_ms": 44.4639229999666
+        },
+        "evaluated_routes": 100,
+        "returned": 100,
+        "truncated": true,
+        "ranked": 25,
+        "records_available": 100,
+        "records_scanned": 50
+      },
+      "pairwise_baseline_25_pairs": {
+        "candidates": 50,
+        "latency": {
+          "median_ms": 206.1077460002707,
+          "min_ms": 206.1077460002707,
+          "max_ms": 206.1077460002707
+        }
+      }
+    },
+    {
+      "records": 1000,
+      "resource_first": {
+        "latency": {
+          "median_ms": 45.89098299948091,
+          "min_ms": 40.37766700002976,
+          "max_ms": 116.46536999978707
+        },
+        "evaluated_routes": 100,
+        "returned": 100,
+        "truncated": true,
+        "ranked": 25,
+        "blockers": 50,
+        "records_available": 1000,
+        "records_scanned": 50
+      },
+      "demand_first": {
+        "latency": {
+          "median_ms": 41.38031599995884,
+          "min_ms": 39.839686999584956,
+          "max_ms": 42.82281900032103
+        },
+        "evaluated_routes": 100,
+        "returned": 100,
+        "truncated": true,
+        "ranked": 24,
+        "records_available": 1000,
+        "records_scanned": 50
+      },
+      "pairwise_baseline_25_pairs": {
+        "candidates": 50,
+        "latency": {
+          "median_ms": 208.8202690001708,
+          "min_ms": 208.8202690001708,
+          "max_ms": 208.8202690001708
+        }
+      }
+    }
+  ],
+  "baseline_fairness_note": "The pairwise baseline issues up to 25 separate HTTP calls to /v1/routes/compute (per-request auth, scope, session and routing overhead each time), so it measures request overhead, not algorithmic complexity; it is a conservative lower bound, not an equal-workload comparison. Assessment calls are read-only; routes/compute may persist.",
+  "finished_at": "2026-12-10T00:52:46.397247+00:00"
+}

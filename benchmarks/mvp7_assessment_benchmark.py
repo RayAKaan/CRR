@@ -237,10 +237,20 @@ def main() -> int:
         "platform": platform.platform(),
         "started_at": datetime.now(UTC).isoformat(),
         "scenarios": [],
+        "baseline_fairness_note": (
+            "The pairwise baseline issues up to 25 separate HTTP calls to "
+            "/v1/routes/compute (per-request auth, scope, session and routing "
+            "overhead each time), so it measures request overhead, not algorithmic "
+            "complexity; it is a conservative lower bound, not an equal-workload "
+            "comparison. Assessment calls are read-only; routes/compute may persist."
+        ),
     }
+    # fixed_costs included so economics stay COMPARABLE under the MD008-E PARTIAL
+    # rule (an omitted applicable component is now disclosed as PARTIAL, unranked).
     economics = {
         "currency": "SAR",
         "transport_cost_per_unit": {"value": "5", "currency": "SAR", "unit": "t"},
+        "fixed_costs": [{"label": "handling", "value": "100", "currency": "SAR"}],
     }
     for n in (10, 100, 1000):
         engine = create_engine(
@@ -299,6 +309,10 @@ def main() -> int:
                     "truncated": rf_data["completeness"]["truncated"],
                     "ranked": len(rf_data["ranking"]["ordered"]),
                     "blockers": len(rf_data["blockers"]),
+                    "records_available": rf_data["provenance"].get(
+                        "records_available_for_consideration"
+                    ),
+                    "records_scanned": rf_data["provenance"].get("records_scanned"),
                 },
                 "demand_first": {
                     "latency": df_time,
@@ -306,6 +320,10 @@ def main() -> int:
                     "returned": df_data["completeness"]["returned_results"],
                     "truncated": df_data["completeness"]["truncated"],
                     "ranked": len(df_data["ranking"]["ordered"]),
+                    "records_available": df_data["provenance"].get(
+                        "records_available_for_consideration"
+                    ),
+                    "records_scanned": df_data["provenance"].get("records_scanned"),
                 },
                 "pairwise_baseline_25_pairs": {
                     "candidates": pair_count,
