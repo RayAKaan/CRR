@@ -1157,11 +1157,13 @@ def create_app(
     from crr.assessment_api import router as assessment_router
     from crr.demand_api import router as demand_router
     from crr.execution_api import router as execution_router
+    from crr.intelligence.api import router as intelligence_router
     from crr.reservation_api import router as reservation_router
     from crr.transaction_api import router as transaction_router
     from crr.workspace_api import router as workspace_router
 
     app.include_router(demand_router)
+    app.include_router(intelligence_router)
     app.include_router(agreement_router)
     app.include_router(reservation_router)
     app.include_router(transaction_router)
