@@ -137,3 +137,51 @@ Work continued in a verified disposable clone at `/tmp/crr-md13-verify`
 recovered later the same day; all changes were synced back into
 `/home/user/CRR` via `git am` (commit `9d26068`) and the full suite was
 re-run in the real workspace: **454 passed / 27 skipped / 0 failed**.
+
+## CP10–CP17 — Real Laya gate: honest dispositions (2026-12-10)
+
+CP09 (direct upstream smoke) is BLOCKED by RAM (see above), so every gate
+that requires real model inference is reported as **BLOCKED / NOT completed**,
+never as success. What could be verified without loading the 842 MB weights
+was verified for real; mock/deterministic results are never reported as real
+model functionality.
+
+- **CP10 adapter parity (upstream vs CRR adapter): BLOCKED** — requires real
+  inference on both sides; no parity numbers are claimed.
+- **CP11 native input/tokenizer verification: PASS (real tokenizer, no model)** —
+  pinned snapshot `55cf4c4e…` tokenizer loaded with `tokenizers` 0.23.3 in the
+  isolated laya-env: classic `tokenizer.json` 3,583,228 B sha256
+  `6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30`,
+  vocab 50,368; English probes tokenize and round-trip exactly
+  (`roundtrip_ok=True`). Multilingual tokenizer 34,363,188 B sha256
+  `609d8f4c067cd395…`, vocab 256,000; Arabic-script probes tokenize to valid
+  ids (decode differs from input due to tokenizer normalization — expected
+  BPE behavior, recorded honestly; **Arabic/RTL readiness is preserved as
+  "tokenizer handles Arabic script", NOT as completed localization**).
+- **CP12 config-based interchangeability A–F: PASS (mechanism tests only)** —
+  `tests/test_md014_cp12_interchangeability.py` (6 tests, local stub provider;
+  no weights loaded, no inference claimed): A default provider is the
+  deterministic fallback; B `default_provider_key` / per-call `provider_key`
+  selects any registered provider; C unknown key fails closed to fallback
+  (no crash, no fake success); D service startup never imports `laya` and
+  never downloads models (asserted via `sys.modules`); E `LayaAdapter.load()`
+  raises `ModelUnavailableError` when the runtime is absent (fail safe);
+  F the intelligence kill switch never disables the deterministic core and
+  envelopes always carry `authorization="NONE"`.
+- **CP13 frozen-dataset eval with a real model: BLOCKED** — the eval harness
+  exists and runs on synthetic data with the deterministic provider, but no
+  real-model macro-F1 vs `TARGET_MACRO_F1_LOW_RISK=0.80` can be measured here;
+  archived upstream numbers (Classic EN 0.652898/0.411186 etc.) are NOT
+  reported as CRR results.
+- **CP14 calibration/qualification: BLOCKED** — no real inference → no real
+  calibration; `calibration_status` stays `UNCALIBRATED`/`NOT_QUALIFIED`.
+- **CP15 fine-tune export readiness: STRUCTURE ONLY** — the export path exists
+  (`training_export.py`); **no fine-tuned checkpoint exists and none is
+  claimed**; export readiness is not training.
+- **CP16 real inference benchmark: BLOCKED** — no percentiles from tiny n and
+  no benchmark without real inference; none reported.
+- **CP17 gate disposition: NOT QUALIFIED for anything beyond synthetic dev** —
+  the Laya models remain `PROPOSED`/`ADMITTED_DEV` (synthetic scope only);
+  no production or hosted-inference activation (not authorized).
+
+Full suite after CP12 tests: **460 passed / 27 skipped / 0 failed**, ruff clean.
