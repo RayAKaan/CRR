@@ -1,0 +1,153 @@
+{
+ "/health": [
+  "get"
+ ],
+ "/ready": [
+  "get"
+ ],
+ "/v1/actors": [
+  "get",
+  "post"
+ ],
+ "/v1/actors/{actor_id}": [
+  "get"
+ ],
+ "/v1/agreements": [
+  "get",
+  "post"
+ ],
+ "/v1/agreements/{agreement_id}": [
+  "get",
+  "patch"
+ ],
+ "/v1/capabilities": [
+  "get",
+  "post"
+ ],
+ "/v1/capabilities/{capability_id}": [
+  "get",
+  "patch"
+ ],
+ "/v1/demands": [
+  "get",
+  "post"
+ ],
+ "/v1/demands/{demand_id}": [
+  "get",
+  "patch"
+ ],
+ "/v1/economic-models": [
+  "get",
+  "post"
+ ],
+ "/v1/economic-models/{model_id}": [
+  "get"
+ ],
+ "/v1/executions": [
+  "get",
+  "post"
+ ],
+ "/v1/executions/{execution_id}": [
+  "get"
+ ],
+ "/v1/executions/{execution_id}/cancel": [
+  "post"
+ ],
+ "/v1/executions/{execution_id}/close": [
+  "post"
+ ],
+ "/v1/executions/{execution_id}/corrections": [
+  "post"
+ ],
+ "/v1/executions/{execution_id}/exceptions": [
+  "post"
+ ],
+ "/v1/executions/{execution_id}/exceptions/{exception_id}/resolution": [
+  "post"
+ ],
+ "/v1/executions/{execution_id}/lifecycle": [
+  "post"
+ ],
+ "/v1/executions/{execution_id}/operations/planned": [
+  "post"
+ ],
+ "/v1/executions/{execution_id}/operations/reported": [
+  "post"
+ ],
+ "/v1/locations": [
+  "get",
+  "post"
+ ],
+ "/v1/locations/{location_id}": [
+  "get"
+ ],
+ "/v1/offers": [
+  "get",
+  "post"
+ ],
+ "/v1/offers/{offer_id}": [
+  "get",
+  "patch"
+ ],
+ "/v1/opportunities": [
+  "get",
+  "post"
+ ],
+ "/v1/opportunities/{opportunity_id}": [
+  "get",
+  "patch"
+ ],
+ "/v1/organizations": [
+  "get"
+ ],
+ "/v1/organizations/{organization_id}": [
+  "get"
+ ],
+ "/v1/reservations": [
+  "get",
+  "post"
+ ],
+ "/v1/reservations/{reservation_id}": [
+  "get",
+  "patch"
+ ],
+ "/v1/resource-states": [
+  "get",
+  "post"
+ ],
+ "/v1/resource-states/{state_id}": [
+  "get"
+ ],
+ "/v1/resource-states/{state_id}/transitions": [
+  "post"
+ ],
+ "/v1/resources": [
+  "get",
+  "post"
+ ],
+ "/v1/resources/{resource_id}": [
+  "get"
+ ],
+ "/v1/resources/{resource_id}/resource-states": [
+  "get"
+ ],
+ "/v1/routes/compute": [
+  "post"
+ ],
+ "/v1/transactions": [
+  "get",
+  "post"
+ ],
+ "/v1/transactions/{transaction_id}": [
+  "get",
+  "patch"
+ ],
+ "/v1/transformations": [
+  "get",
+  "post"
+ ],
+ "/v1/transformations/{transformation_id}": [
+  "get",
+  "patch"
+ ]
+}

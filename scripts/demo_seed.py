@@ -29,7 +29,9 @@ DEMO_TOKEN = "crr_demo_synthetic_only"
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--database-url", default=os.getenv("CRR_DATABASE_URL", "sqlite:///./crr-demo.db"))
+    parser.add_argument(
+        "--database-url", default=os.getenv("CRR_DATABASE_URL", "sqlite:///./crr-demo.db")
+    )
     parser.add_argument("--org-id", default="demo_org")
     args = parser.parse_args()
 

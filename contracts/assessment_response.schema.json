@@ -1,0 +1,115 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CRR assessment response data (assessment-0.1)",
+  "type": "object",
+  "required": ["direction", "subject_id", "evaluated_at", "candidates", "blockers", "ranking", "completeness", "provenance"],
+  "properties": {
+    "direction": {"enum": ["RESOURCE_FIRST", "DEMAND_FIRST"]},
+    "subject_id": {"type": "string", "minLength": 1},
+    "evaluated_at": {"type": "string", "format": "date-time"},
+    "available_quantity": {
+      "type": ["object", "null"],
+      "required": ["value", "unit", "unit_registry_version"],
+      "properties": {
+        "value": {"type": "string"},
+        "unit": {"type": "string"},
+        "unit_registry_version": {"type": "string"}
+      }
+    },
+    "candidates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "route_kind", "source_resource_state_id", "target_demand_id", "status", "economics", "mandatory_unknowns", "blockers", "rank", "provenance"],
+        "properties": {
+          "id": {"type": "string"},
+          "route_kind": {"enum": ["DIRECT", "TRANSFORMATION"]},
+          "source_resource_state_id": {"type": "string"},
+          "target_demand_id": {"type": "string"},
+          "status": {"enum": ["FEASIBLE", "INFEASIBLE"]},
+          "economics": {
+            "type": ["object", "null"],
+            "required": ["status", "perspective", "currency"],
+            "properties": {
+              "status": {"enum": ["COMPARABLE", "PARTIAL", "UNKNOWN", "INCOMPARABLE", "NOT_APPLICABLE"]},
+              "perspective": {"enum": ["BUYER", "SUPPLIER"]},
+              "currency": {"type": "string", "minLength": 3, "maxLength": 3},
+              "total": {
+                "type": ["object", "null"],
+                "required": ["amount", "currency"],
+                "properties": {"amount": {"type": "string"}, "currency": {"type": "string"}}
+              },
+              "per_output_unit": {"type": ["string", "null"]},
+              "components": {"type": "array"},
+              "missing": {"type": "array", "items": {"type": "string"}},
+              "not_included": {"type": "array", "items": {"type": "string"}},
+              "reasons": {"type": "array", "items": {"type": "string"}}
+            }
+          },
+          "mandatory_unknowns": {"type": "array", "items": {"type": "string"}},
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["category", "code", "object_id", "message", "quantified_requirement"],
+              "properties": {
+                "category": {"type": "string"},
+                "code": {"type": "string"},
+                "object_id": {"type": "string"},
+                "message": {"type": "string"},
+                "quantified_requirement": {"type": ["string", "null"]}
+              }
+            }
+          },
+          "rank": {"type": ["integer", "null"], "minimum": 1},
+          "provenance": {"type": "object"}
+        }
+      }
+    },
+    "blockers": {"type": "array"},
+    "ranking": {
+      "type": "object",
+      "required": ["basis", "ordered", "excluded_candidate_ids", "note"],
+      "properties": {
+        "basis": {"type": "string"},
+        "ordered": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["candidate_id", "rank", "per_output_unit", "total"],
+            "properties": {
+              "candidate_id": {"type": "string"},
+              "rank": {"type": "integer", "minimum": 1},
+              "per_output_unit": {"type": "string"},
+              "total": {"type": "object", "required": ["amount", "currency"]}
+            }
+          }
+        },
+        "excluded_candidate_ids": {"type": "array", "items": {"type": "string"}},
+        "note": {"type": "string"}
+      }
+    },
+    "completeness": {
+      "type": "object",
+      "required": ["truncated", "evaluated_routes", "returned_results", "limits"],
+      "properties": {
+        "truncated": {"type": "boolean"},
+        "evaluated_routes": {"type": "integer", "minimum": 0},
+        "returned_results": {"type": "integer", "minimum": 0},
+        "limits": {"type": "object"}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["source", "assessment_contract_version", "unit_registry_version", "records_available_for_consideration", "records_scanned"],
+      "properties": {
+        "source": {"const": "CRR_ASSESSMENT_ENGINE"},
+        "assessment_contract_version": {"const": "assessment-0.1"},
+        "unit_registry_version": {"type": "string"},
+        "records_available_for_consideration": {"type": "integer", "minimum": 0},
+        "records_scanned": {"type": "integer", "minimum": 0},
+        "economics_limitations": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  }
+}
