@@ -48,6 +48,28 @@ def _spec_state_types(specifications: tuple[dict[str, Any], ...] | dict[str, Any
     return values
 
 
+def _spec_keys(specifications, field: str) -> set[str]:
+    """Optional declared quality keys in spec dicts (fail-closed only when declared)."""
+    keys: set[str] = set()
+    items = specifications.values() if isinstance(specifications, dict) else specifications
+    for spec in items:
+        if isinstance(spec, dict):
+            raw = spec.get(field)
+            if isinstance(raw, list):
+                keys.update(k for k in raw if isinstance(k, str) and k)
+    return keys
+
+
+def _established_keys(transformation: Transformation) -> set[str]:
+    keys = _spec_keys(transformation.output_specifications, "established_quality_keys")
+    effects = transformation.quality_effects
+    if isinstance(effects, dict):
+        raw = effects.get("established_keys")
+        if isinstance(raw, list):
+            keys.update(k for k in raw if isinstance(k, str) and k)
+    return keys
+
+
 def intermediate_state_type(first: Transformation, second: Transformation) -> str | None:
     """The output state of ``first`` that is a valid input state of ``second``."""
     outputs = set(_spec_state_types(first.output_specifications))
@@ -149,6 +171,43 @@ def evaluate_depth_two_route(
                 "STATE_MISMATCH",
                 demand.id,
                 "Demand state does not satisfy second transformation output.",
+            )
+        )
+
+    # CP05 (MD012): a matching state type is NOT sufficient when mandatory quality
+    # keys are declared but unresolved. Fail closed only where contracts declare
+    # keys; undeclared quality makes no claim either way (disclosed limitation).
+    required_mid = _spec_keys(second.input_specifications, "required_quality_keys")
+    established_mid = _spec_keys(
+        first.output_specifications, "established_quality_keys"
+    ) | _established_keys(first)
+    unresolved_mid = sorted(required_mid - established_mid)
+    if unresolved_mid:
+        rejections.append(
+            _reject(
+                "INTERMEDIATE_QUALITY_UNRESOLVED",
+                second.id,
+                "Second transformation requires intermediate quality keys not established "
+                "by the first transformation: " + ", ".join(unresolved_mid),
+            )
+        )
+    demand_requirements = demand.quality_requirements
+    required_final: set[str] = set()
+    if isinstance(demand_requirements, dict):
+        raw = demand_requirements.get("required_keys")
+        if isinstance(raw, list):
+            required_final = {k for k in raw if isinstance(k, str) and k}
+    established_final = _spec_keys(
+        second.output_specifications, "established_quality_keys"
+    ) | _established_keys(second)
+    unresolved_final = sorted(required_final - established_final)
+    if unresolved_final:
+        rejections.append(
+            _reject(
+                "QUALITY_UNRESOLVED",
+                demand.id,
+                "Demand-required quality keys not established by the final transformation "
+                "output: " + ", ".join(unresolved_final),
             )
         )
 
@@ -287,6 +346,17 @@ def evaluate_depth_two_route(
                     "CAPACITY_INSUFFICIENT",
                     second_capability.id,
                     "Intermediate quantity exceeds second-step capability capacity.",
+                )
+            )
+        if (
+            second_capability.minimum_batch is not None
+            and mid_in_second_cap.value < second_capability.minimum_batch.value
+        ):
+            rejections.append(
+                _reject(
+                    "CAPACITY_INSUFFICIENT",
+                    second_capability.id,
+                    "Intermediate quantity is below the second-step minimum batch.",
                 )
             )
         if mid_in_second_cap.value > second.capacity.value:

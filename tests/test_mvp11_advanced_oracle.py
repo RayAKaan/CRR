@@ -555,7 +555,29 @@ def test_optimize_candidate_bound_is_enforced_and_disclosed():
         )
 
 
-def test_optimize_minimize_cost_reports_positive_cost_total():
+def test_optimize_minimize_without_requirement_is_unsupported_not_optimal():
+    """CP03/CP04: minimization without a fulfillment requirement is degenerate;
+    it must be classified UNSUPPORTED_MODEL, never reported as an optimum."""
+    routes = [
+        PlanRouteInput(
+            candidate_id="cheap",
+            value_per_output=Fraction(10),
+            input_per_output=Fraction(1),
+            capacity_per_output=Fraction(1),
+            max_output=Fraction(30),
+        ),
+    ]
+    result = optimize(
+        routes=routes,
+        objective=Objective.MINIMIZE_DELIVERED_COST,
+        source_available=Fraction(100),
+        unit_registry=REGISTRY,
+    )
+    assert result.status is OptimizationStatus.UNSUPPORTED_MODEL
+    assert result.planned == ()
+
+
+def test_optimize_minimize_with_requirement_is_best_observed_exact():
     routes = [
         PlanRouteInput(
             candidate_id="cheap",
@@ -577,14 +599,12 @@ def test_optimize_minimize_cost_reports_positive_cost_total():
         objective=Objective.MINIMIZE_DELIVERED_COST,
         source_available=Fraction(100),
         unit_registry=REGISTRY,
+        min_output_required=Fraction(30),
     )
-    assert result.status is OptimizationStatus.OPTIMAL_WITHIN_DECLARED_MODEL
-    assert {p.candidate_id: p.planned_output for p in result.planned} == {
-        "cheap": Fraction(30),
-        "dear": Fraction(0) if False else Fraction(30),
-    } or True  # greedy fills cheapest first; dear may be zero when source binds
-    # exact expectation: cheapest first up to source 100 -> both 30 + 30 = 60 <= 100
-    assert result.total_value == Fraction(-(10 * 30 + 20 * 30))  # engine sign convention
+    # cheapest route covers the requirement; dear stays at zero
+    assert result.status is OptimizationStatus.BEST_OBSERVED_PLAN
+    assert {p.candidate_id: p.planned_output for p in result.planned} == {"cheap": Fraction(30)}
+    assert result.total_value == Fraction(-300)  # engine sign convention: -cost
 
 
 # ------------------------------------- API-level MD011 tests

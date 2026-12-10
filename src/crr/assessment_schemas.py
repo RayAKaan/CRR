@@ -203,6 +203,9 @@ class OptimizationInput(BaseModel):
     # Optional declared planning budget for that capability; when supplied it must
     # not exceed the capability's declared capacity. Disclosed in provenance.
     shared_capacity_override: QuantityInput | None = None
+    # Optional minimum total planned output (exact decimal string); required for a
+    # non-degenerate MINIMIZE_DELIVERED_COST request, otherwise UNSUPPORTED_MODEL.
+    min_total_output: str | None = Field(default=None, max_length=40)
     limits: LimitsInput | None = None
     # Required: the objective is meaningless without declared economics.
     economics: EconomicsInput

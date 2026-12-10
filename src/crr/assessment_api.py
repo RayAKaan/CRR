@@ -1082,6 +1082,19 @@ def assess_optimize(
                 if body.shared_capability_id in transformation.eligible_capability_ids:
                     capacity_per_output += leg_input_per_output
                 remaining_yield *= y
+        # CP03-H: fixed costs or minimum batches are outside the linear model.
+        unsupported: list[str] = []
+        if economics.fixed_costs:
+            unsupported.append("fixed_costs")
+        for leg in legs:
+            tr = transformation_by_id.get(leg.object_id)
+            if tr is None:
+                continue
+            for cap_id in tr.eligible_capability_ids:
+                cap = capability_by_id.get(cap_id)
+                if cap is not None and cap.minimum_batch is not None:
+                    unsupported.append("minimum_batch")
+                    break
         plan_inputs.append(
             PlanRouteInput(
                 candidate_id=candidate.id,
@@ -1089,6 +1102,8 @@ def assess_optimize(
                 input_per_output=input_per_output,
                 capacity_per_output=capacity_per_output,
                 max_output=max_output,
+                group_id=candidate.target_demand_id,  # CP03-F: per-demand cap
+                unsupported_features=tuple(sorted(set(unsupported))),
             )
         )
 
@@ -1101,6 +1116,20 @@ def assess_optimize(
             key=lambda r: (-(sign * r.value_per_output), r.candidate_id),
         )[:MAX_OPTIMIZATION_CANDIDATES]
 
+    group_bounds = {
+        candidate.target_demand_id: Fraction(
+            registry.convert(
+                demand_by_id[candidate.target_demand_id].quantity_max, source.quantity.unit
+            ).value
+        )
+        for candidate in (
+            a.candidate for a in result.candidates if a.candidate.status.value == "FEASIBLE"
+        )
+        if candidate.target_demand_id in demand_by_id
+    }
+    min_output_required = (
+        Fraction(Decimal(body.min_total_output)) if body.min_total_output is not None else None
+    )
     optimization = optimize(
         routes=plan_inputs,
         objective=objective,
@@ -1108,6 +1137,8 @@ def assess_optimize(
         source_available=source_available,
         unit_registry=registry,
         candidate_truncated=candidate_truncated,
+        group_bounds=group_bounds,
+        min_output_required=min_output_required,
     )
 
     total_value = optimization.total_value
