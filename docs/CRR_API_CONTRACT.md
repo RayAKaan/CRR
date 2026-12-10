@@ -1159,3 +1159,19 @@ Agreement creation requires an accepted Offer and a matching outbox event attrib
   truncation (`candidates_truncated`, server bound 24). The endpoint reserves,
   mutates and authorizes nothing; negative non-mutation tests assert persisted
   state is unchanged.
+
+## MD012 additions (additive)
+
+- `POST /v1/opportunities/{opportunity_id}/revalidate` (scope `opportunities:read`):
+  advisory, read-only freshness revalidation. Re-runs the deterministic
+  resource-first assessment server-side against current canonical state
+  (depth taken from the stored route provenance, capped at 2) and returns
+  `FRESH` / `STALE` with explicit `reasons` (source/demand version change,
+  demand not ACTIVE, route no longer generated or now infeasible, expired
+  validity window) plus the recomputed basis. Never mutates, never trusts
+  client-supplied feasibility, never authorizes.
+- `GET /v1/opportunities/{opportunity_id}/workflow` (scope `opportunities:read`):
+  tenant-scoped read-only reference graph opportunity -> offers -> agreements
+  -> reservations / transactions / executions -> operations -> verification
+  records, with the computed/proposed/agreed/reserved/planned/reported/verified
+  distinction stated explicitly.

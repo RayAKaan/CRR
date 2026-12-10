@@ -96,3 +96,29 @@ Scope is precisely the bounded synthetic evidence/verification/reconciliation de
   returns baseline vs scenario with per-demand top-ranked deltas.
 - MD011-F: publication still requires real auth (GitHub /user remains 401);
   local commit + verified recovery package remains the disposition.
+
+## MD012 (2026-12-10, branch feat/mvp-12-industrial-coordination, GOV-012-SF-01 proposed)
+
+- CP02-CP04 (MD011 math audit): confirmed defect — under MAXIMIZE_CONTRIBUTION the
+  greedy allocated capacity to zero/negative-value routes; corrected (they now
+  receive zero and are disclosed). Added honest classifications:
+  UNSUPPORTED_MODEL for >1 shared constraint, fixed costs, minimum batches, and
+  minimization without a fulfillment requirement; BEST_OBSERVED_PLAN for
+  minimization; FEASIBLE_PLAN_NOT_PROVEN when source or per-demand group bounds
+  bind; EMPTY is never industrial infeasibility. Counterexamples A-H encoded as
+  independently derived tests.
+- CP05: depth-2 routes now fail closed on declared-but-unestablished intermediate
+  and final quality keys (INTERMEDIATE_QUALITY_UNRESOLVED / QUALITY_UNRESOLVED).
+  Undeclared quality makes no claim (documented limitation of existing contracts).
+- CP06: second-step minimum batch enforced; guaranteed output always uses
+  yield_min, never target.
+- CP12: P3-N01, P3-N03, P3-N05 remain HELD (not adopted); P3-N04 remains limited to
+  its approved synthetic scope; P3-N02 requires the outstanding independent
+  Phase 4 sign-off. Transformed commercial allocations, capacity commitment and
+  canonical transformation accounting remain NOT implemented pending founder
+  decision — MD012 keeps them read-only/blocked.
+- CP14-CP17: opportunity revalidation endpoint added (advisory, server-recomputed);
+  no change to opportunity/offer/agreement contracts.
+- CP25/CP26/CP32/CP33: transformed reservations, capacity commitment, and
+  single/two-transformation execution remain DEFERRED (consequential founder
+  decisions required); planning allocations are never reservations.

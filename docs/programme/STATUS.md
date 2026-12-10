@@ -104,3 +104,27 @@ Branch feat/mvp-10-core-product from 5df3f10. Implemented: POST /v1/assessments/
   (100 t x .8 x .75 -> 80 t mid / 60 t final; 30 t out => 50 t in, 40 t mid),
   CP52 (78,000 SAR cost / 60 t / 1,300 per t), CP53 (shared 60 t => A 40 + B 20,
   16,000) plus negative non-mutation tests.
+
+## MD012 checkpoint log (2026-12-10)
+
+- CP00: MD011 baseline verified — bundle reproduces `3797e13…`/tree `0dcd3e6…`;
+  current tip `5bd7a0c…` (docs) on `feat/mvp-11-advanced-computation`; remote main
+  `2a782b1…`; GitHub /user 401; recovery SHA256 21/21 OK.
+- CP01: baseline reproduced — 379/27/0, ruff/mypy/alembic/demo clean.
+- CP02-04: planning.py audited and corrected (see DECISIONS.md); 8 counterexample
+  tests A-H + status honesty tests added.
+- CP05-06: intermediate quality fail-closed checks + second-step minimum batch;
+  6 audit tests added.
+- CP08: dedicated MD011 benchmark `benchmarks/mvp11_benchmark.py` (n=10/n=100,
+  depth-1 vs depth-2, optimize, scenario latency) — results in
+  `benchmarks/results/mvp11_benchmark_*.json`.
+- CP09: `scripts/demo_md011_run.py` — 15/15 steps PASS.
+- CP11-13: existing opportunity/offer/agreement/reservation/transaction/execution/
+  verification architecture surveyed; no duplicate systems built.
+- CP14-17, CP67: new read-only `workflow_api.py` — revalidate + workflow graph;
+  6 tests added (FRESH/STALE/tenant isolation/scope/additive surface).
+- CP80: `scripts/demo_md012_run.py` — 17/17 steps PASS (assessment -> opportunity
+  -> revalidate -> offer -> accept -> agreement -> reservation -> transaction ->
+  schedule -> execution -> planned/reported ops -> workflow graph -> STALE ->
+  denial).
+- CP70: `examples/workflow_client.py` (stdlib-only HTTP client, read-only steps).
