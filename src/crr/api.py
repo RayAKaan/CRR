@@ -1154,6 +1154,7 @@ def create_app(
     from crr.execution_api import router as execution_router
     from crr.reservation_api import router as reservation_router
     from crr.transaction_api import router as transaction_router
+    from crr.workspace_api import router as workspace_router
 
     app.include_router(demand_router)
     app.include_router(agreement_router)
@@ -1161,6 +1162,7 @@ def create_app(
     app.include_router(transaction_router)
     app.include_router(execution_router)
     app.include_router(assessment_router)
+    app.include_router(workspace_router)
     if catalogue_development_tenant is not None:
         from crr.catalogue_api import router as catalogue_router
 
