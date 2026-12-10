@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from fractions import Fraction
 
 import pytest
 
@@ -569,9 +570,14 @@ def test_missing_transport_is_disclosed_not_zero() -> None:
         now=NOW,
     )
     (candidate,) = result.candidates
-    assert candidate.economics.status is EconomicsStatus.COMPARABLE
-    assert "transport" in candidate.economics.not_included
+    # Regression test for confirmed defect (§9.1 MD008-E): an applicable-but-omitted
+    # cost must yield PARTIAL, never COMPARABLE, and the candidate must not be ranked.
+    assert candidate.economics.status is EconomicsStatus.PARTIAL
+    assert "transport (applicable, not supplied)" in candidate.economics.not_included
+    assert "fixed_costs (applicable, not supplied)" in candidate.economics.not_included
     assert candidate.economics.total.amount == Decimal("2000")  # material only
+    assert candidate.rank is None
+    assert result.ranking == ()
 
 
 def test_currency_mismatch_is_incomparable() -> None:
@@ -743,3 +749,112 @@ def test_limits_validation_rejects_out_of_range() -> None:
         AssessmentLimits(max_evaluated_routes=0)
     with pytest.raises(DomainError):
         AssessmentLimits(max_returned=10001)
+
+
+# --- MD008-E regression tests: confirmed defects only ------------------------------
+
+
+def test_declared_not_applicable_omission_stays_comparable_and_ranked() -> None:
+    """§9.1: an explicitly justified omission is disclosed, not penalized as PARTIAL."""
+    source = state()
+    demands = [demand("dem_1", pricing=PRICED)]
+    economics = EconomicAssumptions(
+        currency="SAR",
+        perspective=EconomicPerspectiveChoice.BUYER,
+        transport_applicable=False,  # e.g. same-site pickup agreed out of band
+        fixed_costs_applicable=False,
+    )
+    result = assess_resource_first(
+        source=source,
+        demands=demands,
+        capabilities=[],
+        transformations=[],
+        reservations=[],
+        unit_registry=REGISTRY,
+        limits=AssessmentLimits(),
+        economics=economics,
+        now=NOW,
+    )
+    (candidate,) = result.candidates
+    assert candidate.economics.status is EconomicsStatus.COMPARABLE
+    assert "transport (declared not applicable)" in candidate.economics.not_included
+    assert "fixed_costs (declared not applicable)" in candidate.economics.not_included
+    assert candidate.rank == 1
+    assert len(result.ranking) == 1
+
+
+def test_supplied_transport_with_not_applicable_flag_is_rejected() -> None:
+    """A supplied cost is applicable by definition; contradictory input must fail closed."""
+    with pytest.raises(DomainError):
+        EconomicAssumptions(
+            currency="SAR",
+            perspective=EconomicPerspectiveChoice.BUYER,
+            transport_cost_per_unit=PerUnitCost(Decimal("5"), "SAR", "t"),
+            transport_applicable=False,
+        )
+
+
+def test_partial_economics_discloses_partial_total_and_stays_unranked() -> None:
+    """§9.1: transport supplied but applicable fixed costs omitted -> PARTIAL, unranked."""
+    source = state()
+    demands = [demand("dem_1", pricing=PRICED)]
+    economics = EconomicAssumptions(
+        currency="SAR",
+        perspective=EconomicPerspectiveChoice.BUYER,
+        transport_cost_per_unit=PerUnitCost(Decimal("5"), "SAR", "t"),
+        # fixed_costs applicable (default) but not supplied
+    )
+    result = assess_resource_first(
+        source=source,
+        demands=demands,
+        capabilities=[],
+        transformations=[],
+        reservations=[],
+        unit_registry=REGISTRY,
+        limits=AssessmentLimits(),
+        economics=economics,
+        now=NOW,
+    )
+    (candidate,) = result.candidates
+    eco = candidate.economics
+    assert eco.status is EconomicsStatus.PARTIAL
+    assert eco.total is not None
+    # material 20 t * 100 SAR/t + transport 20 t * 5 SAR/t = 2100 SAR (partial)
+    assert eco.total.amount == Decimal("2100")
+    assert eco.per_output_unit == Fraction(2100, 20)
+    assert candidate.rank is None
+    assert result.ranking == ()
+    assert candidate.candidate.id in result.excluded_candidate_ids
+
+
+def test_transformation_route_mandatory_unknowns_block_ranking() -> None:
+    """§9.4 defect fix: mandatory unknowns previously applied to DIRECT routes only;
+    TRANSFORMATION routes must be held to the same evidence standard."""
+    source = state(quality={"melt_flow_index": "0.8"})
+    demands = [
+        demand(
+            "dem_pellet",
+            required_state="HDPE_PELLET",
+            pricing=PRICED,
+            quality_requirements={"required_keys": ["melt_flow_index", "density_certificate"]},
+        )
+    ]
+    result = assess_resource_first(
+        source=source,
+        demands=demands,
+        capabilities=[capability()],
+        transformations=[transformation()],
+        reservations=[],
+        unit_registry=REGISTRY,
+        limits=AssessmentLimits(),
+        economics=buyer_economics(),
+        now=NOW,
+    )
+    candidates = [c for c in result.candidates if c.route_kind == "TRANSFORMATION"]
+    assert len(candidates) == 1
+    candidate = candidates[0]
+    assert candidate.candidate.status is RouteStatus.FEASIBLE
+    assert candidate.mandatory_unknowns and "density_certificate" in candidate.mandatory_unknowns[0]
+    assert candidate.rank is None
+    assert result.ranking == ()
+    assert candidate.candidate.id in result.excluded_candidate_ids

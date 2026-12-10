@@ -65,6 +65,9 @@ class EconomicsInput(BaseModel):
     perspective: Literal["BUYER", "SUPPLIER"] | None = None
     transport_cost_per_unit: PerUnitCostInput | None = None
     fixed_costs: list[FixedCostInput] = Field(default_factory=list, max_length=10)
+    # Explicitly justify an omission; an omitted applicable cost is PARTIAL, never zero.
+    transport_applicable: bool = True
+    fixed_costs_applicable: bool = True
 
     @field_validator("currency")
     @classmethod

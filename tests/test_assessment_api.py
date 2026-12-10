@@ -461,3 +461,78 @@ def test_two_material_families_through_same_api():
             and c["status"] == "FEASIBLE"
             for c in data["candidates"]
         )
+
+
+def test_assessment_provenance_discloses_available_vs_scanned_records():
+    """§9.6 regression: truncation bias must be visible, not silent."""
+    client, token, engine = make_client()
+    seed_state(engine)
+    for index in range(3):
+        seed_demand(engine, demand_id=f"dem_{index}", required_state="HDPE_OFFCUT", pricing=PRICED)
+    response = client.post(
+        "/v1/assessments/resource",
+        headers=auth(token),
+        json={"resource_state_id": "rst_a", "limits": {"max_demands": 2}},
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["provenance"]["records_available_for_consideration"] == 3
+    assert data["provenance"]["records_scanned"] == 2
+    assert data["completeness"]["truncated"] is True
+    assert len(data["candidates"]) == 2
+
+
+def test_assessment_economics_applicability_flags_are_plumbed_through():
+    """§9.1 regression: declared-not-applicable omissions must not demote to PARTIAL."""
+    client, token, engine = make_client()
+    seed_state(engine)
+    seed_demand(engine, demand_id="dem_a", required_state="HDPE_OFFCUT", pricing=PRICED)
+    economics = {
+        **ECONOMICS,
+        "transport_cost_per_unit": None,
+        "fixed_costs": [],
+        "transport_applicable": False,
+        "fixed_costs_applicable": False,
+    }
+    response = client.post(
+        "/v1/assessments/resource",
+        headers=auth(token),
+        json={"resource_state_id": "rst_a", "economics": economics},
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    (candidate,) = data["candidates"]
+    assert candidate["economics"]["status"] == "COMPARABLE"
+    assert "transport (declared not applicable)" in candidate["economics"]["not_included"]
+    assert data["ranking"]["ordered"][0]["rank"] == 1
+
+    # Default (applicable, omitted) must be PARTIAL and unranked.
+    economics_default = {
+        k: v
+        for k, v in economics.items()
+        if k not in ("transport_applicable", "fixed_costs_applicable")
+    }
+    response2 = client.post(
+        "/v1/assessments/resource",
+        headers=auth(token),
+        json={"resource_state_id": "rst_a", "economics": economics_default},
+    )
+    assert response2.status_code == 200, response2.text
+    candidate2 = response2.json()["data"]["candidates"][0]
+    assert candidate2["economics"]["status"] == "PARTIAL"
+    assert candidate2["rank"] is None
+    assert response2.json()["data"]["ranking"]["ordered"] == []
+
+
+def test_assessment_provenance_discloses_economics_limitations():
+    client, token, engine = make_client()
+    seed_state(engine)
+    seed_demand(engine, demand_id="dem_a", required_state="HDPE_OFFCUT", pricing=PRICED)
+    response = client.post(
+        "/v1/assessments/resource",
+        headers=auth(token),
+        json={"resource_state_id": "rst_a", "economics": ECONOMICS},
+    )
+    assert response.status_code == 200, response.text
+    limitations = response.json()["data"]["provenance"]["economics_limitations"]
+    assert any("single transport leg" in item for item in limitations)

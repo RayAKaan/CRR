@@ -14,7 +14,7 @@ from fractions import Fraction
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from crr.assessment_schemas import (
@@ -125,6 +125,8 @@ def _economics(body: EconomicsInput | None, *, default_perspective: EconomicPers
             FixedCost(label=item.label, amount=Money(Decimal(item.value), item.currency))
             for item in body.fixed_costs
         ),
+        transport_applicable=body.transport_applicable,
+        fixed_costs_applicable=body.fixed_costs_applicable,
     )
 
 
@@ -217,7 +219,9 @@ def _candidate_data(item) -> dict[str, Any]:
     }
 
 
-def _result_data(result) -> dict[str, Any]:
+def _result_data(
+    result, records_available: int | None = None, records_scanned: int | None = None
+) -> dict[str, Any]:
     data: dict[str, Any] = {
         "direction": result.direction.value,
         "subject_id": result.subject_id,
@@ -256,7 +260,10 @@ def _result_data(result) -> dict[str, Any]:
             "it is not network-wide allocation optimization and grants no authorization.",
         },
         "completeness": {
-            "truncated": result.truncated,
+            "truncated": (
+                result.truncated
+                or (records_available is not None and records_available != records_scanned)
+            ),
             "evaluated_routes": result.evaluated_routes,
             "returned_results": len(result.candidates),
             "limits": {
@@ -323,6 +330,18 @@ def assess_resource(
     ).all()
     reservations = [_domain_reservation(item) for item in reservation_rows]
 
+    capabilities = _load_capabilities(session, principal.organization_id, limits.max_capabilities)
+    transformations = _load_transformations(
+        session, principal.organization_id, limits.max_transformations
+    )
+    # Disclosure over micro-optimization (§9.6): no silent prefiltering. Every
+    # ACTIVE demand is a disclosed candidate (FEASIBLE or INFEASIBLE with blockers);
+    # truncation is reported via completeness + records_available_for_consideration.
+    available_demands = session.scalar(
+        select(func.count())
+        .select_from(Demand)
+        .where(Demand.organization_id == principal.organization_id, Demand.status == "ACTIVE")
+    )
     demand_rows = session.scalars(
         select(Demand)
         .where(
@@ -333,10 +352,6 @@ def assess_resource(
         .limit(limits.max_demands)
     ).all()
     demands = [_domain_demand(item) for item in demand_rows]
-    capabilities = _load_capabilities(session, principal.organization_id, limits.max_capabilities)
-    transformations = _load_transformations(
-        session, principal.organization_id, limits.max_transformations
-    )
 
     result = assess_resource_first(
         source=source,
@@ -354,7 +369,18 @@ def assess_resource(
             result,
             provenance={**result.provenance, "economics_perspective": economics.perspective.value},
         )
-    return _envelope(request, _result_data(result))
+    result = replace(
+        result,
+        provenance={
+            **result.provenance,
+            "records_available_for_consideration": available_demands,
+            "records_scanned": len(demands),
+        },
+    )
+    return _envelope(
+        request,
+        _result_data(result, records_available=available_demands, records_scanned=len(demands)),
+    )
 
 
 @router.post("/v1/assessments/demand")
@@ -379,6 +405,19 @@ def assess_demand(
     limits = _limits(body.limits)
     economics = _economics(body.economics, default_perspective=EconomicPerspectiveChoice.BUYER)
 
+    available_sources = session.scalar(
+        select(func.count())
+        .select_from(ResourceState)
+        .join(
+            Resource,
+            (Resource.id == ResourceState.resource_id)
+            & (Resource.organization_id == ResourceState.organization_id),
+        )
+        .where(
+            Resource.organization_id == principal.organization_id,
+            Resource.version == ResourceState.resource_version,
+        )
+    )
     state_rows = session.scalars(
         select(ResourceState)
         .join(
@@ -429,4 +468,15 @@ def assess_demand(
             result,
             provenance={**result.provenance, "economics_perspective": economics.perspective.value},
         )
-    return _envelope(request, _result_data(result))
+    result = replace(
+        result,
+        provenance={
+            **result.provenance,
+            "records_available_for_consideration": available_sources,
+            "records_scanned": len(sources),
+        },
+    )
+    return _envelope(
+        request,
+        _result_data(result, records_available=available_sources, records_scanned=len(sources)),
+    )

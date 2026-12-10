@@ -48,10 +48,11 @@ class EconomicPerspectiveChoice(StrEnum):
 
 
 class EconomicsStatus(StrEnum):
-    COMPARABLE = "COMPARABLE"
-    UNKNOWN = "UNKNOWN"
-    INCOMPARABLE = "INCOMPARABLE"
-    NOT_APPLICABLE = "NOT_APPLICABLE"
+    COMPARABLE = "COMPARABLE"  # all applicable cost components supplied
+    PARTIAL = "PARTIAL"  # mandatory supplied, applicable component omitted
+    UNKNOWN = "UNKNOWN"  # mandatory component missing
+    INCOMPARABLE = "INCOMPARABLE"  # currency/unit conflict
+    NOT_APPLICABLE = "NOT_APPLICABLE"  # economics not requested
 
 
 def _validate_currency(currency: str) -> None:
@@ -128,9 +129,13 @@ class EconomicAssumptions:
     perspective: EconomicPerspectiveChoice
     transport_cost_per_unit: PerUnitCost | None = None
     fixed_costs: tuple[FixedCost, ...] = ()
+    transport_applicable: bool = True
+    fixed_costs_applicable: bool = True
 
     def __post_init__(self) -> None:
         _validate_currency(self.currency)
+        if self.transport_cost_per_unit is not None and not self.transport_applicable:
+            raise DomainError("A supplied transport cost is applicable by definition.")
         if self.transport_cost_per_unit is not None:
             if self.transport_cost_per_unit.currency != self.currency:
                 raise DomainError("Transport cost currency must match the assessment currency.")
@@ -392,7 +397,10 @@ def _candidate_economics(
         not_included.append("processing (direct route)")
 
     if assumptions.transport_cost_per_unit is None:
-        not_included.append("transport")
+        if assumptions.transport_applicable:
+            not_included.append("transport (applicable, not supplied)")
+        else:
+            not_included.append("transport (declared not applicable)")
     elif assumptions.transport_cost_per_unit.unit != source.quantity.unit:
         reasons.append(
             f"Transport cost unit {assumptions.transport_cost_per_unit.unit!r} "
@@ -413,16 +421,29 @@ def _candidate_economics(
     for fixed in assumptions.fixed_costs:
         components.append((f"fixed:{fixed.label}", fixed.amount))
     if not assumptions.fixed_costs:
-        not_included.append("fixed_costs")
+        if assumptions.fixed_costs_applicable:
+            not_included.append("fixed_costs (applicable, not supplied)")
+        else:
+            not_included.append("fixed_costs (declared not applicable)")
+
+    # Partial totals are disclosed over the supplied components only; the PARTIAL
+    # status + not_included list make clear the total is incomplete, never zero-filled.
+    total = Money(Decimal("0"), currency)
+    for _label, money in components:
+        total = total.add(money)
 
     if missing:
         return result(EconomicsStatus.UNKNOWN, components=tuple(components))
     if reasons:
         return result(EconomicsStatus.INCOMPARABLE, components=tuple(components))
-
-    total = Money(Decimal("0"), currency)
-    for _label, money in components:
-        total = total.add(money)
+    if any("applicable, not supplied" in item for item in not_included):
+        # Never let an incomplete applicable cost set receive a complete ranking.
+        return result(
+            EconomicsStatus.PARTIAL,
+            total=total,
+            per_unit=Fraction(total.amount) / Fraction(demand.quantity_target.value),
+            components=tuple(components),
+        )
     if perspective is EconomicPerspectiveChoice.SUPPLIER:
         cost_total = Money(Decimal("0"), currency)
         for label, money in components:
@@ -522,7 +543,7 @@ def _assessed(
             assumptions=economics,
             unit_registry=unit_registry,
         )
-    unknowns = _mandatory_unknowns(source, demand) if route_kind == "DIRECT" else ()
+    unknowns = _mandatory_unknowns(source, demand)
     blockers = _blockers_for(
         candidate, available=available, demand=demand, source=source, unit_registry=unit_registry
     )
@@ -712,6 +733,12 @@ def _finalize(
     provenance = {
         "source": "CRR_ASSESSMENT_ENGINE",
         "assessment_contract_version": ASSESSMENT_CONTRACT_VERSION,
+        "economics_limitations": [
+            "single transport leg assumed between source and capability location; "
+            "multi-leg logistics are not represented",
+            "ranking covers comparable feasible candidates only; "
+            "it is not network-wide optimization",
+        ],
         "direction": direction.value,
         "evaluated_routes": budget.evaluated,
         "truncated": truncated,
