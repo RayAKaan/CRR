@@ -1,0 +1,56 @@
+{
+  "benchmark": "mvp11-depth2-optimize-scenario",
+  "utc": "2026-12-11T03:54:48.691540+00:00",
+  "git": "80ea043db337365fb8695f5045da02709d1c38ad",
+  "python": "3.13.18",
+  "workloads": [
+    {
+      "demands": 10,
+      "depth1": {
+        "median_ms": 2.178,
+        "candidates": 20,
+        "evaluated_routes": 20,
+        "truncated": false
+      },
+      "depth2": {
+        "median_ms": 3.687,
+        "candidates": 30,
+        "evaluated_routes": 30,
+        "two_leg_candidates": 10,
+        "truncated": false
+      },
+      "optimization": {
+        "median_ms": 0.116,
+        "candidate_count": 6,
+        "candidates_truncated": false,
+        "planned": 3,
+        "status": "FEASIBLE_PLAN_NOT_PROVEN"
+      },
+      "scenario_hypothetical_ms": 3.775
+    },
+    {
+      "demands": 100,
+      "depth1": {
+        "median_ms": 10.458,
+        "candidates": 100,
+        "evaluated_routes": 100,
+        "truncated": false
+      },
+      "depth2": {
+        "median_ms": 18.531,
+        "candidates": 100,
+        "evaluated_routes": 150,
+        "two_leg_candidates": 17,
+        "truncated": true
+      },
+      "optimization": {
+        "median_ms": 0.367,
+        "candidate_count": 24,
+        "candidates_truncated": true,
+        "planned": 7,
+        "status": "TRUNCATED_CANDIDATES"
+      },
+      "scenario_hypothetical_ms": 18.581
+    }
+  ]
+}

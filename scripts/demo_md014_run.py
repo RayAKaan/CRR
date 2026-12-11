@@ -91,8 +91,15 @@ def main() -> int:
     # --- CP00/CP01 baseline -------------------------------------------------
     def s01():
         head = git("rev-parse", "--abbrev-ref", "HEAD")
-        assert head == "feat/mvp-14-production-engineering", head
-        return f"branch {head}, HEAD {git('log', '--oneline', '-1')}"
+        # MD015 CP40: assert the real invariant (descended from the MD013 tip),
+        # not a hard-coded branch name that fails on legitimate successor branches.
+        assert head != "", head
+        desc = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", "fe55036", "HEAD"],
+            cwd=ROOT,
+        ).returncode == 0
+        assert desc, f"branch {head} not descended from fe55036"
+        return f"branch {head} (descended from fe55036), HEAD {git('log', '--oneline', '-1')}"
 
     def s02():
         base = git("merge-base", "HEAD", "fe55036")

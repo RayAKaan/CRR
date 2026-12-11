@@ -53,8 +53,16 @@ def main() -> int:
         head = subprocess.run(
             ["git", "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1]
         ).stdout.strip()
-        assert head == "feat/mvp-13-intelligence-infrastructure", head
-        return f"branch {head}"
+        # MD015 CP40: the original assertion hard-coded the MD013 branch name and
+        # failed on any legitimate successor branch. Assert the real invariant
+        # instead: the demo runs on a branch descended from the MD013 tip.
+        assert head != "", head
+        desc = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", "fe55036", "HEAD"],
+            cwd=Path(__file__).resolve().parents[1],
+        ).returncode == 0
+        assert desc, f"branch {head} is not descended from MD013 tip fe55036"
+        return f"branch {head} (descended from MD013 tip fe55036)"
 
     def s02():
         import subprocess
