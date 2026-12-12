@@ -155,3 +155,25 @@ bounded founder acceptance of the exact candidate above. Configuration B (intell
 remains **PENDING** on hardware. Source-code delivery remains **BLOCKED** pending a founder
 channel. Stop condition honored: no MD018; future work only via confirmed defects, security,
 approved contracts, or customer evidence.
+
+## Addendum — CP63/CP78 increment (post-b613a08, commit bcb9c09)
+
+- **CP63 (Workspace gap inventory, partial):** audited the integrated Workspace pages against
+  committed source (`src/crr/workspace_api.py`): dashboard lists tenant-scoped resource states,
+  ACTIVE demands, ACTIVE capabilities; `/workspace/enter` creates synthetic states/demands/
+  capabilities with `CRR_WORKSPACE_SYNTHETIC_DEMO` provenance; `/workspace/run` executes a
+  read-only assessment with disclosed economics; `/workspace/coordination` shows recomputed
+  freshness verdicts + workflow object counts. Gaps closed this increment: the assessment API now
+  returns the documented 64-hex `candidate_set_fingerprint`
+  (`src/crr/assessment_api.py`), and the independent client no longer recomputes placeholders.
+- **CP78 (client audit, partial):** `examples/computational_client.py` hardened — asserts the
+  server-computed whole-set fingerprint; refuses to create an opportunity from an
+  infeasible/rejected candidate (explicit FAIL, not skip); required steps fail loudly instead of
+  skipping on auth errors; added demand-first (inverse) assessment and synthetic-verification
+  ledger retrieval (well-formed 404 NOT_FOUND = empty ledger, not a failure). Run evidence:
+  13/13 required steps pass, opportunity revalidate verdict FRESH, advise deterministic
+  TASK_NOT_QUALIFIED fallback. PG regression after the change: **487 passed, 0 failed, 0 skipped**
+  (92.29s). 38-stage demo unchanged: **36/38 PASS, 2 BLOCKED (stages 8, 33)**.
+- New HEAD: `bcb9c09da802e8c54cc45e7465e2564f7a3060d2`, tree
+  `b8f574d1d44f1885787512b6961dc6122512531f`, **44 unpublished commits** over origin/main.
+  Recovery package refreshed and restore-verified at this HEAD.
