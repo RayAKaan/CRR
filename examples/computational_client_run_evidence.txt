@@ -1,0 +1,91 @@
+1. auth OK — organizations visible: ['demo_org']
+2-3. intake OK — resource state rst_example_a4df4beb + demand dem_example_a4df4beb persisted
+4-6. assessment OK — candidates: 75 route kinds: ['DIRECT', 'TRANSFORMATION']
+   ranking basis: net_recovery_per_output_unit ordered: 40
+    route_rst_example_a4df4beb_dem_demo_org_c DIRECT FEASIBLE economics= COMPARABLE rank= 6
+    route_rst_example_a4df4beb_dem_demo_org_d DIRECT FEASIBLE economics= COMPARABLE rank= 11
+    route_rst_example_a4df4beb_dem_demo_org_direct DIRECT FEASIBLE economics= COMPARABLE rank= 7
+    route_rst_example_a4df4beb_dem_demo_org_e DIRECT FEASIBLE economics= COMPARABLE rank= 12
+    route_rst_example_a4df4beb_dem_demo_org_f DIRECT FEASIBLE economics= COMPARABLE rank= 8
+    route_rst_example_a4df4beb_dem_demo_org_g DIRECT FEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_demo_org_h1 DIRECT FEASIBLE economics= COMPARABLE rank= 9
+    route_rst_example_a4df4beb_dem_demo_org_h2 DIRECT FEASIBLE economics= COMPARABLE rank= 5
+    route_rst_example_a4df4beb_dem_demo_org_hdpeB DIRECT FEASIBLE economics= COMPARABLE rank= 10
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_demo_org_h3 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 1
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_demo_org_pellet TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 2
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_example TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 13
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_example_1b77ac84 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 14
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_example_2afc65b5 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 15
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_example_2e8c039a TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 16
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_example_328b6c53 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 17
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_example_72916e91 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 18
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_example_93975f02 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 19
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_example_997410ed TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 20
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_example_a43a13e0 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 21
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_example_a4df4beb TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 22
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_example_b66c8773 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 23
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_example_c0723055 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 24
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_example_d1fa7155 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 25
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_example_ece02381 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 26
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_demo_org_h3 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 3
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_demo_org_pellet TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 4
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_example TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 27
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_example_1b77ac84 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 28
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_example_2afc65b5 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 29
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_example_2e8c039a TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 30
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_example_328b6c53 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 31
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_example_72916e91 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 32
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_example_93975f02 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 33
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_example_997410ed TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 34
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_example_a43a13e0 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 35
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_example_a4df4beb TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 36
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_example_b66c8773 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 37
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_example_c0723055 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 38
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_example_d1fa7155 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 39
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_example_ece02381 TRANSFORMATION FEASIBLE economics= COMPARABLE rank= 40
+    route_rst_example_a4df4beb_dem_demo_org_h3 DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_demo_org_pellet DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_example DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_example_1b77ac84 DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_example_2afc65b5 DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_example_2e8c039a DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_example_328b6c53 DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_example_72916e91 DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_example_93975f02 DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_example_997410ed DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_example_a43a13e0 DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_example_a4df4beb DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_example_b66c8773 DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_example_c0723055 DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_example_d1fa7155 DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_dem_example_ece02381 DIRECT INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_demo_org_c TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_demo_org_d TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_demo_org_direct TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_demo_org_e TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_demo_org_f TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_demo_org_g TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_demo_org_h1 TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_demo_org_h2 TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_A_dem_demo_org_hdpeB TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_demo_org_c TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_demo_org_d TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_demo_org_direct TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_demo_org_e TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_demo_org_f TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_demo_org_g TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_demo_org_h1 TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_demo_org_h2 TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+    route_rst_example_a4df4beb_tr_demo_org_H_dem_demo_org_hdpeB TRANSFORMATION INFEASIBLE economics= COMPARABLE rank= None
+   completeness: False evaluated: 75
+7. optimize OK — status: UNSUPPORTED_MODEL planned: 0
+8. scenario OK — active: True mutates_canonical_state: False
+9. opportunity OK — revalidate verdict: FRESH
+10. workflow OK — graph keys: ['agreements', 'executions', 'offers', 'operations', 'reservations', 'transactions', 'verification_records']
+11. intelligence tasks: ['capability-intent', 'compatibility-advisory', 'condition-classification', 'demand-intent', 'evidence-triage', 'exception-priority']
+12. advise -> 400 PARSED (deterministic fallback path exercised; no model claim)
+12. advise OK — response keys: ['error']
+    raw: {"error": {"http": 400, "body": "{\"error\": {\"code\": \"TASK_NOT_QUALIFIED\", \"category\": \"INTELLIGENCE\", \"severity\": \"BLOCKING\", \"message\": \"Task 'material-classification' v1 is DRAFT; only EVALUATED/QUALIFIED tasks may be requested (and QUALIFIED here means synthetic/dev scope only, never production).\", \"details\": [], \"retryable\": fa"}}
+    advise error: {'http': 400, 'body': '{"error": {"code": "TASK_NOT_QUALIFIED", "category": "INTELLIGENCE", "severity": "BLOCKING", "message": "Task \'material-classification\' v1 is DRAFT; only EVALUATED/QUALIFIED tasks may be requested (and QUALIFIED here means synthetic/dev scope only, never production).", "details": [], "retryable": fa'}
+
+All 12 computational-service steps executed via independent stdlib HTTP client.
