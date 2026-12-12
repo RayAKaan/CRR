@@ -176,8 +176,9 @@ flag, HttpOnly/SameSite, logout/revocation covered by workspace+security tests.
 CP27: process-local items documented honestly (kill switch, rate limit, caches,
 audit log are single-process in-memory — enforced by design for the supported
 single-process deployment; no distributed consistency claimed). CP28:
-no lockfile exists (dev deps via pyproject ranges) — recorded as an open
-release-blocking item for production; secrets never in repo; recovery bundle
+`uv.lock` IS present and consistent (`uv lock --check` exit 0; see
+`docs/programme/MD015_CLOSURE.md` Task 3 — corrects this line); separate model-runtime
+lock `requirements-model.txt`; production hardening review still outstanding; secrets never in repo; recovery bundle
 contains no credentials. CP29: authority tests pass (tenant isolation,
 cross-tenant kill-switch denial, deny-by-default, envelope `authorization=NONE`
 invariant).
