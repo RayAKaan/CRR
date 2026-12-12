@@ -17,6 +17,7 @@ import crr.opportunity_model
 import crr.transformation_model
 import crr.transaction_model
 import crr.verification_model
+import crr.genesis_model
 from crr.models import Base
 
 config = context.config

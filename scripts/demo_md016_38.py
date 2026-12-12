@@ -499,7 +499,7 @@ def main() -> int:
         step(
             2,
             "database migration (fresh PG 18.6 db + alembic upgrade head)",
-            mig.returncode == 0 and "h1a2b3c4d5e6" in cur.stdout,
+            mig.returncode == 0 and "o6d7e8f9a0b1" in cur.stdout,  # MD018 genesis head
             f"alembic exit={mig.returncode}; alembic_version={cur.stdout.strip()!r}; "
             f"stderr={mig.stderr.strip()[-120:] if mig.returncode else ''}",
         )
@@ -1412,7 +1412,7 @@ def main() -> int:
             37,
             "backup restoration (real pg_dump -> pg_restore; identities/quantities verified)",
             r1.returncode == 0 and r2.returncode == 0
-            and chk["alembic_version"] == "h1a2b3c4d5e6"
+            and chk["alembic_version"] == "o6d7e8f9a0b1"
             and int(chk["resources"]) >= 1 and int(chk["reservations"]) >= 1
             and int(chk["executions"]) >= 1 and int(chk["verification_records"]) >= 1
             and chk["res_qty"] == "20.000" and chk["rst_qty"] == "100.000",

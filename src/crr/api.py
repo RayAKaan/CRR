@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session, sessionmaker
 import crr.catalogue_model  # noqa: F401
 import crr.execution_model  # noqa: F401
 import crr.execution_operation_model  # noqa: F401
+import crr.genesis_model  # noqa: F401
 import crr.transaction_model  # noqa: F401
 import crr.verification_model  # noqa: F401
 from crr.database import SessionLocal
@@ -1170,6 +1171,9 @@ def create_app(
     app.include_router(execution_router)
     app.include_router(assessment_router)
     app.include_router(workspace_router)
+    from crr.genesis_api import router as genesis_router
+
+    app.include_router(genesis_router)
     from crr.security import configure_security
     from crr.security import router as security_router
 

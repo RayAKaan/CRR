@@ -1,0 +1,15 @@
+MD018 Genesis Journey C demo — base=http://127.0.0.1:8390 tag=4295feef
+  step  1 [PASS] create industrial intent — intent int_4295feef
+  step  2 [PASS] open resumable discovery session — session ses_4295feef
+  step  3 [PASS] run discovery loop (Core evaluation + classification) — supported=48 rejected=49 unresolved=3
+  step  4 [PASS] hypotheses persisted with SUPPORTED/REJECTED classes — 100 hypotheses kinds=['DIRECT', 'TRANSFORMATION']
+  step  5 [PASS] open investigation budget — remaining=500
+  step  6 [PASS] rank actions by declared net-value lower bound — top=RETRIEVAL net_lb=5
+  step  7 [PASS] policy abstains (STOP) without declared bounds — No declared scenario bounds: value of information cannot be supported; policy ab
+  step  8 [PASS] reserve budget atomically; duplicate key replays — reservation res_res-4295feef
+  step  9 [PASS] over-budget reservation rejected (fail-closed) — http=409 code=BUDGET_EXCEEDED
+  step 10 [PASS] settle reservation as consumed; budget ledger exact — consumed=5 remaining=495
+  step 11 [PASS] human decision receipt (Genesis never self-approves) — decision=APPROVED by act_demo_org
+  step 12 [PASS] programme DECIDED; episode + value ledger persisted — programme=DECIDED episode.supported=48 value_records=1
+
+=== MD018 GENESIS JOURNEY C: 12/12 PASS, 0 FAIL ===
