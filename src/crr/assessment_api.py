@@ -40,6 +40,7 @@ from crr.domain.assessment import (
     assess_resource_first_hypothetical,
 )
 from crr.domain.economics import Money
+from crr.domain.optimization import fingerprint_candidates
 from crr.domain.planning import (
     MAX_OPTIMIZATION_CANDIDATES,
     Objective,
@@ -304,6 +305,11 @@ def _result_data(
             },
         },
         "provenance": result.provenance,
+        "candidate_set_fingerprint": fingerprint_candidates(
+            tuple(item.candidate for item in result.candidates)
+        )
+        if result.candidates
+        else None,
     }
     return data
 

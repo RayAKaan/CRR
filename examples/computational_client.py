@@ -31,6 +31,7 @@ grant no authorization. This example does not establish external adoption.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -207,7 +208,6 @@ def main() -> int:
     )
 
     # 9. opportunity + revalidation (write path; requires opportunities scopes on the key)
-    import hashlib
 
     mine = [
         c
@@ -216,12 +216,29 @@ def main() -> int:
         and c.get("target_demand_id") == f"dem_example_{tag}"
     ]
     feasible = [c for c in mine if c["status"] == "FEASIBLE" and not c.get("rejections")]
-    assert feasible, (
-        f"no clean FEASIBLE candidate: "
-        f"{[(c['id'], c['status'], c.get('rejections')) for c in mine][:4]}"
-    )
+    if not feasible:
+        # explicit failure, not a skip: an opportunity must never be created from an
+        # infeasible/rejected candidate
+        print(
+            "9. FAIL: no clean FEASIBLE candidate for our pair; refusing:",
+            [(c["id"], c["status"], c.get("rejections")) for c in mine][:4],
+        )
+        return 1
     cand = feasible[0]
-    # fingerprint over the exact canonical shape the server recomputes
+    # CP78: assert the documented server-computed whole-set fingerprint is present
+    # (64-hex), then compute the single-candidate fingerprint locally over the exact
+    # canonical shape the server recomputes in fingerprint_candidates
+    # (src/crr/domain/optimization.py:91-122) — never a placeholder.
+    set_fp = data.get("candidate_set_fingerprint")
+    if not (
+        isinstance(set_fp, str) and len(set_fp) == 64 and set(set_fp) <= set("0123456789abcdef")
+    ):
+        print(
+            "9. FAIL: assessment response must carry 64-hex candidate_set_fingerprint, got",
+            repr(set_fp),
+        )
+        return 1
+    print("   assessment candidate_set_fingerprint (whole set):", set_fp[:16], "...")
     canon = {
         "id": cand["id"],
         "organization_id": cand.get("organization_id", orgs["data"][0]["id"]),
@@ -282,15 +299,32 @@ def main() -> int:
         },
         key="ex-opp",
     )
-    if opp.get("data", {}).get("id") == f"opp_example_{tag}":
-        rv = call("POST", f"/v1/opportunities/opp_example_{tag}/revalidate")
-        print("9. opportunity OK — revalidate verdict:", (rv.get("data") or {}).get("verdict"))
-        # 10. workflow retrieval
-        wf = call("GET", f"/v1/opportunities/opp_example_{tag}/workflow")
-        wd = wf.get("data") or {}
-        print("10. workflow OK — graph keys:", sorted(k for k in wd if isinstance(wd[k], list)))
-    else:
-        print("9-10. opportunity skipped (key lacks opportunities:write):", opp.get("error"))
+    if "error" in opp or opp.get("data", {}).get("id") != f"opp_example_{tag}":
+        print("9. FAIL: opportunity creation required but failed:", opp.get("error"))
+        return 1
+    rv = call("POST", f"/v1/opportunities/opp_example_{tag}/revalidate")
+    verdict = (rv.get("data") or {}).get("verdict")
+    if verdict != "FRESH":
+        print("9. FAIL: revalidate verdict:", verdict, rv.get("error"))
+        return 1
+    print("9. opportunity OK — revalidate verdict:", verdict)
+    wf = call("GET", f"/v1/opportunities/opp_example_{tag}/workflow")
+    wd = wf.get("data") or {}
+    if "error" in wf or not wd:
+        print("10. FAIL: workflow retrieval:", wf.get("error"))
+        return 1
+    print("10. workflow OK — graph keys:", sorted(k for k in wd if isinstance(wd[k], list)))
+
+    # 6b. inverse (demand-first) assessment on our demand
+    inv = call(
+        "POST",
+        "/v1/assessments/demand",
+        {"demand_id": f"dem_example_{tag}", "limits": {"max_depth": 2}, "economics": eco},
+    )
+    if "error" in inv or not inv.get("data", {}).get("candidates"):
+        print("6b. FAIL: inverse assessment:", inv.get("error"))
+        return 1
+    print("6b. inverse assessment OK — candidates:", len(inv["data"]["candidates"]))
 
     # 11-12. intelligence task discovery + advisory request / fallback
     tasks = call("GET", "/v1/intelligence/tasks")
@@ -322,7 +356,31 @@ def main() -> int:
     print("    raw:", json.dumps(ad, default=str)[:400])
     if "error" in adv:
         print("    advise error:", adv["error"])
-    print("\nAll 12 computational-service steps executed via independent stdlib HTTP client.")
+    # 13. synthetic verification record retrieval (tenant-scoped, read-only). The
+    # verification router is dev-tenant gated; if it is mounted, a well-formed ledger
+    # 404 NOT_FOUND is the expected state when no record exists yet — not a failure.
+    vpath = "/v1/synthetic-verification/records/claim/opp_example_/1"
+    vlist = call("GET", vpath)
+    vdata, verr = vlist.get("data"), vlist.get("error")
+    if vdata is not None:
+        vnote = "records present"
+    elif verr and verr.get("http") == 404:
+        body = verr.get("body") or ""
+        if "NOT_FOUND" in body or "Not Found" in body:
+            vnote = "endpoint OK — ledger empty (well-formed 404 NOT_FOUND)"
+        elif "verification" in (vlist.get("raw") or ""):
+            vnote = "endpoint OK — ledger empty"
+        else:
+            vnote = (
+                "verification router not mounted on this dev server (dev-tenant gated); acceptable"
+            )
+    else:
+        vnote = f"FAIL: {verr}"
+    print("13. verification records:", vnote)
+    if vnote.startswith("FAIL"):
+        return 1
+
+    print("\nAll required computational-service steps executed via independent stdlib HTTP client.")
     return 0
 
 
