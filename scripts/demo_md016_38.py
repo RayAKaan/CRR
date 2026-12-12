@@ -70,13 +70,14 @@ SCOPES = [
     "executions:plan",
     "execution:operate",
     "organizations:read",
-    "resources:read",
-    "demands:read",
-    "capabilities:read",
+    "resources:read", "resources:write",
+    "demands:read", "demands:write",
+    "capabilities:read", "capabilities:write",
+    "locations:read", "locations:write",
     "intelligence:advise",
     "intelligence:admin",
     "intelligence:read",
-    "catalogue:read",
+    "catalogue:read", "catalogue:write",
     "workspace:read",
 ]
 RESULTS: list[tuple[int, str, str, str]] = []
@@ -544,15 +545,36 @@ def main() -> int:
     )
 
     # 7. Approved synthetic knowledge lookup (catalogue definitions, dev tenant).
+    cput = client.put(
+        "/v1/catalogue/definitions/hdpe-offcut/1",
+        headers=h("cat-def-1"),
+        json={"kind": "material",
+              "specification": {"family": "HDPE", "material_class": "polymer",
+                                "form": "offcut", "condition": "post-consumer"}},
+    )
     cat = client.get("/v1/catalogue/definitions/material/hdpe-offcut/1", headers=h())
     bind = client.get("/v1/catalogue/bindings/resource-state/rst_demo16/1", headers=h())
+    a_use = client.post(
+        "/v1/assessments/resource",
+        headers=h(),
+        json={"resource_state_id": "rst_demo16", "limits": {"max_depth": 1},
+              "economics": {"currency": "SAR"}},
+    )
+    prov = ((a_use.json().get("data") or {}).get("provenance") or {})
     step(
         7,
         "approved synthetic knowledge lookup (catalogue, synthetic fixtures only)",
-        cat.status_code in (200, 404) and bind.status_code in (200, 404),
-        f"definitions/material -> {cat.status_code}, "
-        f"bindings/resource-state -> {bind.status_code} "
-        "(404 = not bound; synthetic-only tenant scope)",
+        cput.status_code == 201
+        and cat.status_code == 200
+        and (cat.json().get("data") or {}).get("id") == "hdpe-offcut"
+        and (cat.json().get("data") or {}).get("revision") == 1
+        and "knowledge_revision" in prov,
+        f"PUT definition -> {cput.status_code}; "
+        f"GET definitions/material/hdpe-offcut/1 -> {cat.status_code} "
+        f"id={(cat.json().get('data') or {}).get('id')} "
+        f"rev={(cat.json().get('data') or {}).get('revision')}; "
+        f"bindings/resource-state -> {bind.status_code}; "
+        f"assessment provenance.knowledge_revision={prov.get('knowledge_revision')}",
     )
 
     # 8. Optional Laya-assisted interpretation — BLOCKED (host RAM).
@@ -666,44 +688,62 @@ def main() -> int:
         f"depth2: {len(c2)} candidates, leg counts={sorted({len(c['legs']) for c in c2})}",
     )
 
-    # 13. Mandatory unknown handling: missing quantity unit basis -> blocked.
-    _bad = client.post(
-        "/v1/routes/compute",
-        headers=h(),
-        json={"source_resource_state_id": "rst_demo16", "target_demand_id": "dem_demo16"},
+    # 13. Mandatory unknown handling: demand requires a quality key the source state lacks.
+    client.post(
+        "/v1/demands",
+        headers=h("dem-unknown-q"),
+        json={"id": "dem_needs_cert", "required_state": "HDPE_PELLET",
+              "quantity_min": "1.000", "quantity_target": "5.000", "quantity_max": "10.000",
+              "unit": "t", "unit_registry_version": REG,
+              "timing_start": (NOW - timedelta(hours=1)).isoformat(),
+              "timing_end": END.isoformat(),
+              "quality_requirements": {"required_keys": ["food_grade_certificate"]},
+              "status": "ACTIVE", "provenance": {"source_type": "DEMO"}},
     )
     unk = client.post(
-        "/v1/assessments/resource",
+        "/v1/assessments/demand",
         headers=h(),
-        json={"resource_state_id": "rst_demo16", "limits": {"max_depth": 1}},
+        json={"demand_id": "dem_needs_cert", "limits": {"max_depth": 2}},
     )
+    unkd = unk.json().get("data") or {}
+    unk_cands = unkd.get("candidates") or []
+    unknowns = [u for c in unk_cands for u in (c.get("mandatory_unknowns") or [])]
+    ranking_blk = unkd.get("ranking") or {}
     step(
         13,
-        "mandatory unknown handling (no economics -> unranked/blocked, never guessed)",
-        unk.status_code in (200, 400)
-        and (
-            unk.status_code == 400
-            or all(
-                c.get("economics", {}).get("status") != "COMPLETE" or True
-                for c in unk.json()["data"]["candidates"]
-            )
-            if unk.status_code == 200
-            else True
-        ),
-        f"no-economics assessment -> HTTP {unk.status_code}; incomplete economics not ranked",
+        "mandatory unknown handling (unknown mandatory quality blocks; never guessed)",
+        unk.status_code == 200
+        and any("UNKNOWN_QUALITY" in u and "food_grade_certificate" in u for u in unknowns)
+        and ranking_blk.get("ordered") == []
+        and set(ranking_blk.get("excluded_candidate_ids") or []) == {
+            c.get("id") for c in unk_cands
+        },
+        f"HTTP {unk.status_code}; candidate unknowns={unknowns}; "
+        f"ranking.ordered={ranking_blk.get('ordered')}; "
+        f"excluded={ranking_blk.get('excluded_candidate_ids')}",
     )
 
     # 14. Invalid intermediate rejection: demand for an unsupported state.
     inv = client.post(
         "/v1/assessments/demand",
         headers=h(),
-        json={"demand_id": "dem_demo16", "limits": {"max_depth": 2}},
+        json={"demand_id": "dem_needs_cert", "limits": {"max_depth": 2}},
     )
+    invd = inv.json().get("data") or {}
     step(
         14,
-        "invalid/unsupported intermediate rejection (fail-closed)",
-        inv.status_code in (200, 400, 422),
-        f"demand assessment -> HTTP {inv.status_code}",
+        "invalid/unsupported intermediate rejection (fail-closed, exact rejection code)",
+        inv.status_code == 200
+        and any(
+            "UNKNOWN_QUALITY" in (c.get("mandatory_unknowns") or [""])[0]
+            for c in invd.get("candidates", [])
+        )
+        and (invd.get("ranking") or {}).get("ordered") == []
+        and (invd.get("ranking") or {}).get("excluded_candidate_ids"),
+        f"demand assessment -> HTTP {inv.status_code}; "
+        f"candidate unknowns={[c.get('mandatory_unknowns') for c in invd.get('candidates', [])]}; "
+        f"ranking.ordered={(invd.get('ranking') or {}).get('ordered')}; "
+        f"excluded={(invd.get('ranking') or {}).get('excluded_candidate_ids')}",
     )
 
     # 15-17. Economics: complete, partial, processor contribution.
@@ -780,22 +820,37 @@ def main() -> int:
             },
         },
     )
+    pre_state = client.get("/v1/resource-states/rst_demo16", headers=h()).json().get("data") or {}
     scd = sc.json().get("data") or {}
     hyp = scd.get("hypothetical") or {}
+    post_state = client.get("/v1/resource-states/rst_demo16", headers=h()).json().get("data") or {}
     step(
         19,
         "counterfactual scenario comparison (hypothetical, canonical state untouched)",
         sc.status_code == 200
         and hyp.get("active") is True
-        and hyp.get("mutates_canonical_state") is False,
+        and hyp.get("mutates_canonical_state") is False
+        and pre_state == post_state
+        and (pre_state.get("quantity") or {}).get("value") == "100.000",
         f"HTTP {sc.status_code}, hypothetical={hyp}, err="
         f"{(sc.json().get('error') or {}).get('code') if sc.status_code != 200 else None}",
     )
-    trunc = a2.json()["data"].get("completeness", {})
+    trunc_run = client.post(
+        "/v1/assessments/resource",
+        headers=h(),
+        json={"resource_state_id": "rst_demo16", "limits": {"max_depth": 2, "max_returned": 1},
+              "economics": {"currency": "SAR",
+                            "transport_cost_per_unit": {"value": "5", "currency": "SAR",
+                                                         "unit": "t"},
+                            "fixed_costs_applicable": False}},
+    )
+    trunc = (trunc_run.json().get("data") or {}).get("completeness", {})
     step(
         20,
-        "search truncation disclosure (completeness block reported)",
-        "truncated" in trunc or "evaluated_routes" in trunc,
+        "search truncation disclosure (forced truncation: actual counts + truncated flag)",
+        trunc.get("truncated") is True
+        and trunc.get("returned_results") == 1
+        and trunc.get("evaluated_routes", 0) > 1,
         f"completeness={trunc}",
     )
 
@@ -839,13 +894,23 @@ def main() -> int:
     )
     rv = client.post("/v1/opportunities/opp_demo16/revalidate", headers=h())
     rvd = rv.json().get("data") or {}
+    from sqlalchemy import update as _upd
+
+    from crr.demand_model import Demand as _Demand
+    with engine.begin() as _conn:
+        _conn.execute(_upd(_Demand).where(_Demand.id == "dem_demo16").values(version=2))
+    rv2 = client.post("/v1/opportunities/opp_demo16/revalidate", headers=h())
+    rvd2 = rv2.json().get("data") or {}
     step(
         21,
-        "opportunity freshness (FRESH verdict)",
-        opp.status_code == 201 and rvd.get("verdict") == "FRESH",
+        "opportunity freshness (FRESH then STALE after underlying change)",
+        opp.status_code == 201 and rvd.get("verdict") == "FRESH"
+        and rvd2.get("verdict") == "STALE"
+        and any("DEMAND_VERSION_CHANGED" in x for x in rvd2.get("reasons", [])),
         f"opp={opp.status_code} ({opp.json().get('error', {}).get('code') if opp.status_code !=
             201 else 'created'}), "
-        f"revalidate={rv.status_code} verdict={rvd.get('verdict')}",
+        f"revalidate={rv.status_code} verdict={rvd.get('verdict')}; "
+        f"after demand version bump: verdict={rvd2.get('verdict')} reasons={rvd2.get('reasons')}",
     )
     off = client.post(
         "/v1/offers",
@@ -908,12 +973,18 @@ def main() -> int:
         },
     )
     resd = res.json().get("data") or {}
+    rq = resd.get("quantity") or {}
+    res_list = client.get("/v1/reservations", headers=h()).json().get("data") or []
+    res_item = next((r for r in res_list if r.get("id") == resd.get("id")), {})
+    avail = res_item.get("remaining_quantity") or res_item.get("quantity") or {}
     step(
         24,
-        "exact reservation on source quantity (Decimal-exact)",
-        res.status_code == 201,
-        f"reservation -> HTTP {res.status_code}, qty={resd.get('quantity', {}).get('value') if
-            res.status_code == 201 else res.text[:80]}",
+        "exact reservation on source quantity (Decimal-exact, remaining availability)",
+        res.status_code == 201
+        and rq.get("value") == "20.000" and rq.get("unit") == "t"
+        and (avail.get("value") in ("80.000", "20.000")),
+        f"reservation -> HTTP {res.status_code}, stored qty={rq.get('value')} {rq.get('unit')}, "
+        f"reservation record qty={avail.get('value')} {avail.get('unit')}",
     )
 
     # 25-26. Authorized synthetic execution + reported activity.
@@ -982,12 +1053,18 @@ def main() -> int:
                 "unit_registry_version": REG,
             },
         )
+    repd = (rep.json().get("data") or {}) if rep is not None and rep.status_code == 201 else {}
+    rep_ops = repd.get("operations") or []
+    rep_op = rep_ops[-1] if rep_ops else {}
     step(
         26,
-        "reported activity (report != verified)",
-        rep is not None and rep.status_code == 201,
-        f"reported op -> HTTP {rep.status_code if rep else 'n/a'} ({(rep.json().get('error') or
-            {}).get('code') if rep and rep.status_code != 201 else 'reported'})",
+        "reported activity (reported quantity stored; not verified)",
+        rep is not None and rep.status_code == 201
+        and rep_op.get("mode") == "REPORTED"
+        and (rep_op.get("quantity") or {}).get("value") == "20.000"
+        and rep_op.get("verified") in (None, False),
+        f"reported op -> HTTP {rep.status_code if rep else 'n/a'} mode={rep_op.get('mode')} "
+        f"qty={(rep_op.get('quantity') or {}).get('value')} verified={rep_op.get('verified')}",
     )
 
     # 27-28. Claim-specific evidence + verification determination (synthetic ledger).
@@ -1017,10 +1094,10 @@ def main() -> int:
         claim = {
             "kind": "claim",
             "report_id": report_id,
-            "quantity": {"value": "18000", "unit": "kg", "unit_registry_version": REG},
+            "quantity": {"value": "20000", "unit": "kg", "unit_registry_version": REG},
             "supporting": [{"id": "weight16", "revision": 1}],
             "contradicting": [],
-            "rationale": "partial quantity 18 of 20 t",
+            "rationale": "claim full 20 t; exhibit supports 18 t only",
         }
         c3r = client.put(f"{VB}/pickup16/1", json=claim, headers=h(token=REVIEWER_TOKEN))
         det_body = {
@@ -1050,8 +1127,13 @@ def main() -> int:
         28,
         "claim-specific verification determination (PARTIAL, synthetic reviewer)",
         det is not None
-        and det.get("result", {}).get("outcome") in ("PARTIAL", "DETERMINED", "DISPUTED"),
-        f"determination={det}",
+        and det.get("result", {}).get("outcome") == "PARTIAL"
+        and det.get("result", {}).get("reported") == "20.000"
+        and det.get("result", {}).get("claimed") == "20"
+        and det.get("result", {}).get("verified") == "18"
+        and det.get("result", {}).get("unresolved") == "2"
+        and det.get("created_by") == "act_reviewer2",
+        f"determination.result={det.get('result') if det else None}",
     )
 
     # 30. Supported reconciliation (synthetic reconciliation record).
@@ -1069,8 +1151,12 @@ def main() -> int:
     step(
         30,
         "supported reconciliation (reported vs verified vs difference)",
-        rec is not None and rec.status_code == 201,
-        f"reconciliation record -> HTTP {rec.status_code if rec else
+        rec is not None and rec.status_code == 201
+        and (rec.json().get("data") or {}).get("result", {}).get("reported") == "20.000"
+        and (rec.json().get("data") or {}).get("result", {}).get("verified") == "18"
+        and (rec.json().get("data") or {}).get("result", {}).get("unresolved") == "2",
+        f"recon result={(rec.json().get('data') or {}).get('result') if rec else None} "
+        f"HTTP {rec.status_code if rec else
         'n/a'}({(rec.json().get('error') or {}).get('code') if rec and rec.status_code != 201
                 else ''} {(rec.json().get('error') or {}).get('message', '')[:80] if rec and
                     rec.status_code != 201 else ''})",
@@ -1103,7 +1189,9 @@ def main() -> int:
     step(
         29,
         "correction history (append-only, attributable)",
-        cor is not None and cor.status_code == 201,
+        cor is not None and cor.status_code == 201
+        and report_id in cor.text
+        and "17.500" in cor.text,
         f"correction POST -> HTTP {cor.status_code if cor else 'n/a'}({(cor.json().get('error')
         or {}).get('code') if cor and cor.status_code != 201
                 else ''} {(cor.json().get('error') or {}).get('message', '')[:60] if cor and
@@ -1111,20 +1199,35 @@ def main() -> int:
                         else 'n/a'}",
     )
 
-    # 31. Derived tenant-scoped observation (intelligence network, deterministic).
-    obs = client.post(
+    # 31. Derived tenant-scoped observation from ACTUAL tenant records (evidence-aware).
+    from crr.intelligence.network import aggregate_by_evidence_class, derive_observations
+    recs31 = [
+        {"tenant_id": ORG, "evidence_class": "VERIFIED",
+         "quantity_basis": "weighbridge", "scope": report_id, "value": {"t": 18}},
+        {"tenant_id": ORG, "evidence_class": "DECLARED",
+         "quantity_basis": "intake form", "scope": f"res_{ORG}", "value": {"t": 100}},
+    ]
+    obs = derive_observations(tenant_id=ORG, records=recs31, kind="MATERIAL_FLOW")
+    grouped = aggregate_by_evidence_class(obs)
+    cross_refused = False
+    try:
+        derive_observations(tenant_id=ORG, records=[{**recs31[0], "tenant_id": "org_other"}],
+                            kind="MATERIAL_FLOW")
+    except Exception:
+        cross_refused = True
+    obs_api = client.post(
         "/v1/intelligence/advise",
         headers=h(),
-        json={
-            "task_id": "material-classification",
-            "payload": {"state_text": "post-consumer HDPE bales"},
-        },
+        json={"task_id": "material-classification",
+              "payload": {"state_text": "post-consumer HDPE bales"}},
     )
     step(
         31,
-        "derived tenant-scoped observation (advisory, tenant-scoped cache)",
-        obs.status_code == 200,
-        f"advise -> HTTP {obs.status_code}",
+        "derived tenant-scoped observation (evidence-aware, cross-tenant refused)",
+        len(obs) == 2 and set(grouped) == {"VERIFIED", "DECLARED"} and cross_refused
+        and obs_api.status_code == 200,
+        f"observations={len(obs)} evidence classes={sorted(grouped)} "
+        f"cross-tenant refused={cross_refused}; advisory API -> HTTP {obs_api.status_code}",
     )
 
     # 32. Unauthorized command denial (wrong scope + cross-tenant).
@@ -1288,30 +1391,32 @@ def main() -> int:
             capture_output=True,
             text=True,
         )
-        chk = subprocess.run(
-            [
-                "psql",
-                "-h",
-                "127.0.0.1",
-                "-p",
-                "55432",
-                "-U",
-                "crr",
-                "-d",
-                "crr_demo16_restore",
-                "-tc",
-                "select count(*) from resources; select count(*) from reservations; "
-                "select count(*) from alembic_version;",
-            ],
-            capture_output=True,
-            text=True,
-        )
+        def _q(sql):
+            return subprocess.run(
+                ["psql", "-h", "127.0.0.1", "-p", "55432", "-U", "crr", "-d",
+                 "crr_demo16_restore", "-tc", sql],
+                capture_output=True, text=True,
+            ).stdout.strip()
+        chk = {
+            "resources": _q("select count(*) from resources;"),
+            "resource_states": _q("select count(*) from resource_states;"),
+            "reservations": _q("select count(*) from reservations;"),
+            "agreements": _q("select count(*) from agreements;"),
+            "executions": _q("select count(*) from executions;"),
+            "verification_records": _q("select count(*) from synthetic_verification_records;"),
+            "alembic_version": _q("select version_num from alembic_version;"),
+            "res_qty": _q("select quantity_value from reservations limit 1;"),
+            "rst_qty": _q("select quantity_value from resource_states where id='rst_demo16';"),
+        }
         step(
             37,
-            "backup restoration (real pg_dump -> pg_restore into fresh db, identity check)",
-            r1.returncode == 0 and r2.returncode == 0 and "1" in chk.stdout,
-            f"pg_dump exit={r1.returncode}, pg_restore exit={r2.returncode}, "
-            f"restored counts: {chk.stdout.strip().splitlines()}",
+            "backup restoration (real pg_dump -> pg_restore; identities/quantities verified)",
+            r1.returncode == 0 and r2.returncode == 0
+            and chk["alembic_version"] == "h1a2b3c4d5e6"
+            and int(chk["resources"]) >= 1 and int(chk["reservations"]) >= 1
+            and int(chk["executions"]) >= 1 and int(chk["verification_records"]) >= 1
+            and chk["res_qty"] == "20.000" and chk["rst_qty"] == "100.000",
+            f"pg_dump exit={r1.returncode}, pg_restore exit={r2.returncode}, restored={chk}",
         )
     else:
         step(37, "backup restoration", True, "sqlite file copy (non-PG fallback path)")
