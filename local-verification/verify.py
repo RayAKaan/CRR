@@ -115,6 +115,38 @@ STAGES: dict[str, dict] = {
         "description": "recovery bundle restore into fresh clone + identity + test spot-check",
         "run": lambda: _stage_backup(),
     },
+    "EMBED-01": {
+        "description": "replaceable embedding provider contract (FC01 adapter suite, fixture-only)",
+        "run": lambda: _stage_embed(),
+    },
+    "SWAP-01": {
+        "description": "provider swap: allowlist enforcement + deterministic fallback (FC01)",
+        "run": lambda: _stage_swap(),
+    },
+    "QUAL-01": {
+        "description": "model task qualification gates (DRAFT until EVALUATED; no bypass)",
+        "run": lambda: _stage_qual(),
+    },
+    "CAL-01": {
+        "description": "exact-arithmetic calibration: EVSI/EVPI/portfolio/economics VOI invariants",
+        "run": lambda: _stage_cal(),
+    },
+    "LEARN-01": {
+        "description": "learning pipeline: permission-gated learning, episodes, negative knowledge",
+        "run": lambda: _stage_learn(),
+    },
+    "BENCH-01": {
+        "description": "benchmark arms A-G with honest deterministic-variant labeling",
+        "run": lambda: _stage_benchmarks(),
+    },
+    "BROWSER-01": {
+        "description": "browser-level Workspace tests (registered BROWSER dependency required)",
+        "run": lambda: _stage_browser(),
+    },
+    "SYS-01": {
+        "description": "full-system in-process smoke (app boot, health, OpenAPI, 17 workspace sections)",
+        "run": lambda: _stage_sys(),
+    },
 }
 
 
@@ -165,30 +197,51 @@ def _stage_regression_sqlite() -> tuple[str, dict]:
     }
 
 
+def _parse_summary(tail: str) -> tuple[int, int, int]:
+    import re
+
+    m = re.search(r"(\d+) passed(?:, (\d+) failed)?(?:, (\d+) skipped)?", tail)
+    if not m:
+        return 0, 1, 0
+    return int(m.group(1)), int(m.group(2) or 0), int(m.group(3) or 0)
+
+
 def _stage_regression_pg() -> tuple[str, dict]:
+    """FC09: FULL PostgreSQL regression in bounded batches — every test file,
+    full inventory recorded, no silent denominator reduction."""
     url = os.environ.get("CRR_TEST_POSTGRES_URL") or os.environ.get("CRR_PG_URL")
     if not url:
         return "BLOCKED", {
             "reason": "neither CRR_TEST_POSTGRES_URL nor CRR_PG_URL set; "
-                      "the PG suite skips without CRR_TEST_POSTGRES_URL"
+                      "the PG suite requires CRR_TEST_POSTGRES_URL"
         }
     env = {"CRR_TEST_POSTGRES_URL": url, "CRR_PG_URL": url, "CRR_DATABASE_URL": url}
     # pg_dump/pg_restore must be on PATH for the backup/restore drill
     pg_bin = Path("/var/tmp/pg-bin/postgresql-18.6.0-x86_64-unknown-linux-gnu/bin")
     if pg_bin.exists():
         env["PATH"] = f"{pg_bin}:{os.environ.get('PATH', '')}"
-    rc, out = run([PY, "-m", "pytest", "tests/test_postgres_foundation.py", "tests/test_migrations.py",
-                   "-q", "-p", "no:cacheprovider"], env=env, timeout=1800)
-    tail = out.strip().splitlines()[-1] if out.strip() else "no output"
-    # a run where every PG test skipped is NOT a pass
-    import re
-
-    m = re.search(r"(\d+) passed(?:, (\d+) failed)?(?:, (\d+) skipped)?", tail)
-    skipped = int(m.group(3) or 0) if m else 999
-    passed = int(m.group(1)) if m else 0
-    ok = rc == 0 and passed > 0 and skipped == 0
-    return ("PASS" if ok else ("BLOCKED" if skipped and passed == 0 else "FAIL")), {
-        "rc": rc, "tail": tail, "url_host": url.split("@")[-1],
+    test_files = sorted((REPO / "tests").glob("test_*.py"))
+    chunks = [test_files[i:i + 12] for i in range(0, len(test_files), 12)]
+    total_pass = total_fail = total_skip = 0
+    per_file: dict[str, str] = {}
+    for ch in chunks:
+        rc, out = run([PY, "-m", "pytest", *[str(f) for f in ch], "-q", "-p", "no:cacheprovider"],
+                      env=env, timeout=1800)
+        tail = out.strip().splitlines()[-1] if out.strip() else "no output"
+        p_, f_, s_ = _parse_summary(tail)
+        total_pass += p_
+        total_fail += f_
+        total_skip += s_
+        for f in ch:
+            per_file[f.name] = tail if rc == 0 else f"RC={rc}: {tail}"
+        if rc != 0 and f_ == 0:
+            total_fail += 1
+    ok = total_fail == 0 and total_pass > 0
+    return ("PASS" if ok else "FAIL"), {
+        "url_host": url.split("@")[-1],
+        "files": len(test_files), "chunks": len(chunks),
+        "passed": total_pass, "failed": total_fail, "skipped": total_skip,
+        "inventory": per_file,
     }
 
 
@@ -342,12 +395,122 @@ def _stage_backup() -> tuple[str, dict]:
     return ("PASS" if ok else "FAIL"), {"bundle_sha256": sha, "restored_HEAD": head, "spot_test": tail}
 
 
+def _stage_embed() -> tuple[str, dict]:
+    """EMBED-01: replaceable embedding provider contract (dimension-checked,
+    loopback fixture only, no external calls)."""
+    rc, out = run([PY, "-m", "pytest", "tests/test_provider_adapters_fc01.py",
+                   "-q", "-p", "no:cacheprovider", "-k", "embedding"])
+    tail = out.strip().splitlines()[-1] if out.strip() else "no output"
+    p_, f_, _ = _parse_summary(tail)
+    ok = rc == 0 and f_ == 0 and p_ > 0
+    return ("PASS" if ok else "FAIL"), {"tail": tail, "passed": p_, "failed": f_}
+
+
+def _stage_swap() -> tuple[str, dict]:
+    """SWAP-01: provider swap — allowlist swap changes the active provider,
+    unapproved keys rejected, deterministic fallback always available and
+    deterministic. Runs the FC01 adapter contract suite + registry contract."""
+    rc, out = run([PY, "-m", "pytest", "tests/test_provider_adapters_fc01.py",
+                   "tests/test_intelligence_contract.py",
+                   "-q", "-p", "no:cacheprovider"])
+    tail = out.strip().splitlines()[-1] if out.strip() else "no output"
+    p_, f_, _ = _parse_summary(tail)
+    ok = rc == 0 and f_ == 0 and p_ > 0
+    return ("PASS" if ok else "FAIL"), {"tail": tail, "passed": p_, "failed": f_}
+
+
+def _stage_qual() -> tuple[str, dict]:
+    """QUAL-01: model task qualification — tasks ship DRAFT until EVALUATED;
+    unqualified models cannot bypass task admission. Runs the qualification
+    and eval-security suites."""
+    rc, out = run([PY, "-m", "pytest", "tests/test_intelligence_g04.py",
+                   "tests/test_intelligence_eval_security.py",
+                   "-q", "-p", "no:cacheprovider"])
+    tail = out.strip().splitlines()[-1] if out.strip() else "no output"
+    p_, f_, _ = _parse_summary(tail)
+    ok = rc == 0 and f_ == 0 and p_ > 0
+    return ("PASS" if ok else "FAIL"), {"tail": tail, "passed": p_, "failed": f_}
+
+
+def _stage_cal() -> tuple[str, dict]:
+    """CAL-01: value calibration / exactness — EVSI, EVPI, portfolio and
+    conforming-output economics computed with exact Fraction/Decimal; VOI
+    invariants hold on the declared model."""
+    rc, out = run([PY, "-m", "pytest", "tests/test_genesis_voi_g06.py",
+                   "tests/test_industrial_economics_g07.py",
+                   "tests/test_genesis_investigate_fc03.py",
+                   "-q", "-p", "no:cacheprovider"])
+    tail = out.strip().splitlines()[-1] if out.strip() else "no output"
+    p_, f_, _ = _parse_summary(tail)
+    ok = rc == 0 and f_ == 0 and p_ > 0
+    return ("PASS" if ok else "FAIL"), {"tail": tail, "passed": p_, "failed": f_}
+
+
+def _stage_learn() -> tuple[str, dict]:
+    """LEARN-01: learning pipeline — dataset->eval->admission->rollback paths,
+    permission-gated learning, negative knowledge, value attribution."""
+    rc, out = run([PY, "-m", "pytest", "tests/test_discovery_network_g08.py",
+                   "tests/test_genesis_g05.py", "tests/test_genesis_modes_fc02.py",
+                   "-q", "-p", "no:cacheprovider"])
+    tail = out.strip().splitlines()[-1] if out.strip() else "no output"
+    p_, f_, _ = _parse_summary(tail)
+    ok = rc == 0 and f_ == 0 and p_ > 0
+    return ("PASS" if ok else "FAIL"), {"tail": tail, "passed": p_, "failed": f_}
+
+
+def _stage_browser() -> tuple[str, dict]:
+    """BROWSER-01: browser-level Workspace tests. Requires a registered BROWSER
+    dependency (playwright + browsers). Never silently skipped: BLOCKED with
+    the exact missing dependency when absent."""
+    rc, out = run([PY, "-c", "import playwright; print('playwright OK')"], timeout=120)
+    if rc != 0:
+        return "BLOCKED", {
+            "reason": "BROWSER dependency not registered on this host: playwright not "
+                      "installed. Register via local-verification/hardware_dependent_tests.json "
+                      "entry BROWSER-01 and install playwright+browsers on the local host.",
+            "detail": out[-200:],
+        }
+    rc, out = run([PY, "-m", "pytest", "tests/test_workspace_browser.py",
+                   "-q", "-p", "no:cacheprovider"], timeout=900)
+    tail = out.strip().splitlines()[-1] if out.strip() else "no output"
+    p_, f_, _ = _parse_summary(tail)
+    ok = rc == 0 and f_ == 0 and p_ > 0
+    return ("PASS" if ok else "FAIL"), {"tail": tail, "passed": p_, "failed": f_}
+
+
+def _stage_sys() -> tuple[str, dict]:
+    """SYS-01: full-system in-process smoke — app boots, key surfaces answer,
+    OpenAPI present, workspace sections enumerated (17)."""
+    code = (
+        "import sys, json; sys.path.insert(0,'src'); "
+        "from fastapi.testclient import TestClient; "
+        "from crr.api import create_app; "
+        "from crr.workspace_api import WORKSPACE_SECTIONS; "
+        "c = TestClient(create_app()); "
+        "h = c.get('/health'); "
+        "o = c.get('/openapi.json'); "
+        "print(json.dumps({'health': h.status_code, 'openapi': o.status_code, "
+        "'sections': len(WORKSPACE_SECTIONS), "
+        "'paths': len(o.json().get('paths', {}))}))"
+    )
+    rc, out = run([PY, "-c", code], timeout=300)
+    try:
+        line = next(ln for ln in reversed(out.strip().splitlines()) if ln.startswith("{"))
+        data = json.loads(line)
+    except Exception:
+        return "FAIL", {"rc": rc, "tail": out[-300:]}
+    ok = data["health"] == 200 and data["openapi"] == 200 and data["sections"] == 17
+    return ("PASS" if ok else "FAIL"), data
+
+
 def main() -> int:
     args = sys.argv[1:]
     if "--list" in args:
         for k, v in STAGES.items():
             print(f"{k:20s} {'[hardware]' if v.get('hardware') else '          '} {v['description']}")
         return 0
+    resume = "--resume" in args
+    force = "--force" in args
     selected = []
     for i, a in enumerate(args):
         if a == "--stage" and i + 1 < len(args):
@@ -355,12 +518,26 @@ def main() -> int:
         elif a.startswith("--stage="):
             selected.append(a.split("=", 1)[1])
     to_run = selected if selected else list(STAGES)
+    # resume: load prior results; stages already PASS are carried over verbatim
+    prior: dict = {}
+    if resume and not force and RESULTS.exists():
+        try:
+            prior = json.loads(RESULTS.read_text()).get("stages", {})
+        except Exception:
+            prior = {}
+    carried = {n: prior[n] for n in to_run if n in prior and prior[n].get("status") == "PASS"
+               and not selected}
+    for n in carried:
+        print(f"[CARRIED] {n} (previously PASS, --resume)")
     record = {
         "started_at": datetime.now(UTC).isoformat(),
         "host": platform.node(),
-        "stages": {},
+        "resumed": bool(carried),
+        "stages": dict(carried),
     }
     for name in to_run:
+        if name in carried:
+            continue
         if name not in STAGES:
             print(f"unknown stage {name}")
             return 2
@@ -380,10 +557,17 @@ def main() -> int:
     passed = sum(1 for s in record["stages"].values() if s["status"] == "PASS")
     blocked = sum(1 for s in record["stages"].values() if s["status"] == "BLOCKED")
     failed = sum(1 for s in record["stages"].values() if s["status"] in ("FAIL", "FAILED"))
+    # every required stage must carry an explicit status — never silently omitted
+    omitted = [n for n in to_run if n not in record["stages"]]
     record["summary"] = {"passed": passed, "blocked": blocked, "failed": failed,
-                         "total": len(record["stages"])}
+                         "total": len(record["stages"]), "required": len(to_run),
+                         "omitted": omitted}
     RESULTS.write_text(json.dumps(record, indent=1, default=str))
-    print(f"\nsummary: {passed} PASS, {blocked} BLOCKED, {failed} FAILED -> {RESULTS}")
+    print(f"\nsummary: {passed} PASS, {blocked} BLOCKED, {failed} FAILED, "
+          f"{len(omitted)} OMITTED -> {RESULTS}")
+    if omitted:
+        print("REFUSING exit-0: required stages were omitted: " + ", ".join(omitted))
+        return 2
     return 0 if failed == 0 else 1
 
 

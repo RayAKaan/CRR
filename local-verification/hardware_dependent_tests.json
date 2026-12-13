@@ -1,69 +1,94 @@
 {
-  "schema_version": "1.0",
-  "generated": "2026-12-13",
-  "description": "Machine-readable registry of every hardware-dependent or otherwise blocked test/stage. The local agent executes these on suitable hardware with authorized model access. The VPS cannot run them; none are mocked as passing.",
-  "blocked_categories": {
-    "LAYA_NATIVE_INFERENCE": "Requires >= 8 GB RAM host with the Laya runtime and authorized model weights. VPS host has 2,030,376 kB MemTotal (< 8 GB) -> ProviderDisabledError preserved; NEVER retry on the VPS.",
-    "GENERATIVE_PROVIDER_INFERENCE": "Requires authorized access to an approved external generative provider (paid/unapproved providers must never be silently activated).",
-    "MODEL_QUALIFICATION": "Requires actual inference to qualify/replace/pin model revisions and calibration.",
-    "FULL_SYSTEM_INDEPENDENT_VALIDATION": "Requires the local agent to run the complete verification entry point end-to-end on the target machine."
+ "schema_version": "1.0",
+ "generated": "2026-12-13",
+ "description": "Machine-readable registry of every hardware-dependent or otherwise blocked test/stage. The local agent executes these on suitable hardware with authorized model access. The VPS cannot run them; none are mocked as passing.",
+ "blocked_categories": {
+  "LAYA_NATIVE_INFERENCE": "Requires >= 8 GB RAM host with the Laya runtime and authorized model weights. VPS host has 2,030,376 kB MemTotal (< 8 GB) -> ProviderDisabledError preserved; NEVER retry on the VPS.",
+  "GENERATIVE_PROVIDER_INFERENCE": "Requires authorized access to an approved external generative provider (paid/unapproved providers must never be silently activated).",
+  "MODEL_QUALIFICATION": "Requires actual inference to qualify/replace/pin model revisions and calibration.",
+  "FULL_SYSTEM_INDEPENDENT_VALIDATION": "Requires the local agent to run the complete verification entry point end-to-end on the target machine.",
+  "BROWSER_DEPENDENCY": "Browser-level Workspace tests require a registered BROWSER dependency (playwright + browsers) on the verification host. Not installed on the VPS; stage BROWSER-01 reports BLOCKED explicitly and is never silently omitted.",
+  "REGRESSION_PG": "Full PostgreSQL regression requires CRR_TEST_POSTGRES_URL and pg client binaries on PATH. Runs in bounded batches with the full file inventory recorded."
+ },
+ "stages": [
+  {
+   "id": "LAYA-01",
+   "category": "LAYA_NATIVE_INFERENCE",
+   "description": "Load Laya runtime and run actual native inference on an authorized model; verify hardware gate (>= 8 GB) passes on the target host.",
+   "command": "python local-verification/verify.py --stage LAYA-01",
+   "acceptance": "Provider loads without ProviderDisabledError; one inference completes; output logged with model revision pinned.",
+   "vps_status": "BLOCKED (MemTotal 2,030,376 kB < 8 GB; policy: never retry on VPS)"
   },
-  "stages": [
-    {
-      "id": "LAYA-01",
-      "category": "LAYA_NATIVE_INFERENCE",
-      "description": "Load Laya runtime and run actual native inference on an authorized model; verify hardware gate (>= 8 GB) passes on the target host.",
-      "command": "python local-verification/verify.py --stage LAYA-01",
-      "acceptance": "Provider loads without ProviderDisabledError; one inference completes; output logged with model revision pinned.",
-      "vps_status": "BLOCKED (MemTotal 2,030,376 kB < 8 GB; policy: never retry on VPS)"
-    },
-    {
-      "id": "LAYA-02",
-      "category": "LAYA_NATIVE_INFERENCE",
-      "description": "Model replacement test: swap model revision via config, verify revision pinning and fallback to deterministic path on failure.",
-      "command": "python local-verification/verify.py --stage LAYA-02",
-      "acceptance": "New revision pinned in outputs; forced failure falls back deterministically without silent success.",
-      "vps_status": "BLOCKED (needs Laya host)"
-    },
-    {
-      "id": "GEN-01",
-      "category": "GENERATIVE_PROVIDER_INFERENCE",
-      "description": "Actual generative-provider inference through the G04 adapters with an approved provider allowlist (CRR_INTELLIGENCE_PROVIDERS).",
-      "command": "CRR_INTELLIGENCE_PROVIDERS=<approved> CRR_INTELLIGENCE_TASKS_EVALUATED=1 python local-verification/verify.py --stage GEN-01",
-      "acceptance": "Real inference run recorded with cost accounting, structured output validated, provenance attached; advisory-only semantics hold.",
-      "vps_status": "BLOCKED (no authorized paid provider on VPS; synthetic-reasoning adapter used for contract tests only, never represented as real inference)"
-    },
-    {
-      "id": "GEN-02",
-      "category": "GENERATIVE_PROVIDER_INFERENCE",
-      "description": "Journey B with actual generative inference (currently demonstrated with synthetic adapter).",
-      "command": "python scripts/demo_md018_journey_b.py (with GEN-01 provider active)",
-      "acceptance": "11/11 steps pass with real inference; advisory labeling and run-id pinning intact.",
-      "vps_status": "PARTIAL (11/11 with synthetic adapter; real-inference run pending)"
-    },
-    {
-      "id": "QUAL-01",
-      "category": "MODEL_QUALIFICATION",
-      "description": "Model qualification + calibration: run the frozen evaluation set through the model, compute calibration metrics, qualify or reject the revision.",
-      "command": "python local-verification/verify.py --stage QUAL-01",
-      "acceptance": "Qualification record produced from real outputs; abstention behavior verified on out-of-distribution inputs.",
-      "vps_status": "BLOCKED (needs inference)"
-    },
-    {
-      "id": "BENCH-C",
-      "category": "GENERATIVE_PROVIDER_INFERENCE",
-      "description": "Benchmark arm C (general-purpose AI) and the generative part of arm D.",
-      "command": "python -c \"from crr.benchmarks import run_benchmark_suite; import json; print(json.dumps(run_benchmark_suite()))\" with approved provider active, then merge into benchmarks/ record",
-      "acceptance": "Arm C EXECUTED (not BLOCKED); arm D fully EXECUTED; digests recorded.",
-      "vps_status": "BLOCKED (arm C BLOCKED_HARDWARE; arm D PARTIAL — recorded honestly in benchmarks/arms_A_G_frozen_record_v1.json)"
-    },
-    {
-      "id": "SYS-01",
-      "category": "FULL_SYSTEM_INDEPENDENT_VALIDATION",
-      "description": "Full independent verification run by the local agent on the target machine: install from lockfiles, migrate PostgreSQL, run full regression, journeys A-L, benchmarks, performance/concurrency, backup/restore.",
-      "command": "python local-verification/verify.py --all",
-      "acceptance": "All non-hardware stages PASS; hardware stages either PASS (if host qualifies) or remain honestly BLOCKED; results written to local-verification/results.json.",
-      "vps_status": "PENDING local agent"
-    }
-  ]
+  {
+   "id": "LAYA-02",
+   "category": "LAYA_NATIVE_INFERENCE",
+   "description": "Model replacement test: swap model revision via config, verify revision pinning and fallback to deterministic path on failure.",
+   "command": "python local-verification/verify.py --stage LAYA-02",
+   "acceptance": "New revision pinned in outputs; forced failure falls back deterministically without silent success.",
+   "vps_status": "BLOCKED (needs Laya host)"
+  },
+  {
+   "id": "GEN-01",
+   "category": "GENERATIVE_PROVIDER_INFERENCE",
+   "description": "Actual generative-provider inference through the G04 adapters with an approved provider allowlist (CRR_INTELLIGENCE_PROVIDERS).",
+   "command": "CRR_INTELLIGENCE_PROVIDERS=<approved> CRR_INTELLIGENCE_TASKS_EVALUATED=1 python local-verification/verify.py --stage GEN-01",
+   "acceptance": "Real inference run recorded with cost accounting, structured output validated, provenance attached; advisory-only semantics hold.",
+   "vps_status": "BLOCKED (no authorized paid provider on VPS; synthetic-reasoning adapter used for contract tests only, never represented as real inference)"
+  },
+  {
+   "id": "GEN-02",
+   "category": "GENERATIVE_PROVIDER_INFERENCE",
+   "description": "Journey B with actual generative inference (currently demonstrated with synthetic adapter).",
+   "command": "python scripts/demo_md018_journey_b.py (with GEN-01 provider active)",
+   "acceptance": "11/11 steps pass with real inference; advisory labeling and run-id pinning intact.",
+   "vps_status": "PARTIAL (11/11 with synthetic adapter; real-inference run pending)"
+  },
+  {
+   "id": "QUAL-01",
+   "category": "MODEL_QUALIFICATION",
+   "description": "Model qualification + calibration: run the frozen evaluation set through the model, compute calibration metrics, qualify or reject the revision.",
+   "command": "python local-verification/verify.py --stage QUAL-01",
+   "acceptance": "Qualification record produced from real outputs; abstention behavior verified on out-of-distribution inputs.",
+   "vps_status": "BLOCKED (needs inference)"
+  },
+  {
+   "id": "BENCH-C",
+   "category": "GENERATIVE_PROVIDER_INFERENCE",
+   "description": "Benchmark arm C (general-purpose AI) and the generative part of arm D.",
+   "command": "python -c \"from crr.benchmarks import run_benchmark_suite; import json; print(json.dumps(run_benchmark_suite()))\" with approved provider active, then merge into benchmarks/ record",
+   "acceptance": "Arm C EXECUTED (not BLOCKED); arm D fully EXECUTED; digests recorded.",
+   "vps_status": "BLOCKED (arm C BLOCKED_HARDWARE; arm D PARTIAL \u2014 recorded honestly in benchmarks/arms_A_G_frozen_record_v1.json)"
+  },
+  {
+   "id": "SYS-01",
+   "category": "FULL_SYSTEM_INDEPENDENT_VALIDATION",
+   "description": "Full independent verification run by the local agent on the target machine: install from lockfiles, migrate PostgreSQL, run full regression, journeys A-L, benchmarks, performance/concurrency, backup/restore.",
+   "command": "python local-verification/verify.py --all",
+   "acceptance": "All non-hardware stages PASS; hardware stages either PASS (if host qualifies) or remain honestly BLOCKED; results written to local-verification/results.json.",
+   "vps_status": "PENDING local agent"
+  }
+ ],
+ "stages_required": [
+  "PREREQ",
+  "INSTALL",
+  "MIGRATE-SQLITE",
+  "REGRESSION-SQLITE",
+  "REGRESSION-PG",
+  "FROZEN-CASES",
+  "BENCHMARKS",
+  "BENCH-01",
+  "ASSURANCE",
+  "JOURNEYS",
+  "PERF",
+  "BACKUP-RESTORE",
+  "LAYA-01",
+  "GEN-01",
+  "EMBED-01",
+  "SWAP-01",
+  "QUAL-01",
+  "CAL-01",
+  "LEARN-01",
+  "BROWSER-01",
+  "SYS-01"
+ ]
 }
