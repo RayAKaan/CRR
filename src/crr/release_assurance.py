@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import importlib
 from collections.abc import Callable, Sequence
+from pathlib import Path
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -81,7 +82,7 @@ def check_module_imports(module_names: Sequence[str]) -> AssuranceCheck:
         imported = []
         for name in module_names:
             mod = importlib.import_module(name)
-            src = open(mod.__file__).read()
+            src = Path(mod.__file__).read_text(encoding="utf-8")
             for banned in ("import laya", "import torch", "import transformers",
                            "from laya", "from torch", "from transformers"):
                 if banned in src:

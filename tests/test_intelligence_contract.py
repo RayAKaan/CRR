@@ -33,7 +33,7 @@ FORBIDDEN = ("laya", "torch", "transformers", "vegaml", "vega")
 
 
 def _imports_of(path: Path) -> set[str]:
-    tree = ast.parse(path.read_text())
+    tree = ast.parse(path.read_text(encoding="utf-8"))
     found: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -47,7 +47,7 @@ def test_core_never_imports_model_sdks():
     """Only the laya adapter (lazily, inside a function) may reference laya."""
     offenders = []
     for path in sorted(SRC.rglob("*.py")):
-        rel = path.relative_to(SRC)
+        rel = path.relative_to(SRC).as_posix()
         if str(rel).startswith("intelligence/adapters/laya.py"):
             continue
         for module in _imports_of(path):
@@ -61,7 +61,7 @@ def test_laya_adapter_imports_sdk_lazily_only():
     import importlib
 
     module = importlib.import_module("crr.intelligence.adapters.laya")
-    tree = ast.parse(Path(module.__file__).read_text())
+    tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
     top_level = {
         (node.module or "").split(".")[0]
         for node in tree.body
