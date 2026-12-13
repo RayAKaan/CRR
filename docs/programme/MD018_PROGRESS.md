@@ -326,3 +326,26 @@ integrated into the G01 deterministic loop as a PROPOSE-only layer:
   B1–B6 transformed contracts BLOCKED_DECISION (not reopened); Laya hardware blocker
   preserved (host < 8 GB, never retried); synthetic labeling, fail-closed, UNKNOWN-blocks-
   authorization, exact arithmetic, distinct gates, AI never self-authorizes — all preserved.
+
+## MD018-FINAL checkpoint (452dd44) — complete software implementation assignment
+
+- **Committed:** `452dd44` on `release/crr-v1-candidate`.
+- **Baseline verified:** full SQLite regression 595 passed / 0 failed / 1 skip (PG-gated
+  test; passes 9/9 under PostgreSQL); PG regression 27 passed (PG 18.6, incl. backup/restore
+  drill with pg_dump on PATH).
+- **New this assignment:** scaled simulation lab (100 orgs, 10 material families, 1,102
+  records, 100 capabilities, 152 opportunities, 200 frozen scale cases, leak scan,
+  scaling workload; dataset `datasets/simulation_population_v1.json`);
+  benchmark arms A–G (`benchmarks.py` + frozen record; A/B/E/F/G EXECUTED, C BLOCKED_HARDWARE,
+  D PARTIAL — nothing fabricated); journeys A,F,G,H,I,J,K,L 16/16 (E preserved BLOCKED_DECISION);
+  Workspace 17-area section surface with role-scoped fail-closed navigation and ar/en+a11y;
+  webhook HMAC-SHA256 signatures with replay protection; local verification package
+  (`local-verification/`, entry point `verify.py`, latest run 12 PASS / 1 BLOCKED / 0 FAILED,
+  results in `results.json`); reconciliation + final verdicts in
+  `docs/programme/MD018_FINAL_RECONCILIATION.md`.
+- **Final delivery package** in `/home/user/mvp17-recovery/`: `crr-md018-final-delivery.bundle`
+  (full history), `md018-final-delivery-patches.patch`, `SHA256SUMS-md018-final-delivery`,
+  `REFS-md018-final-delivery.txt` (HEAD 452dd44), `DELIVERY-md018-final-delivery.txt`, and
+  portable tarball `crr-md018-final-delivery.tar.gz` (3.7 MB, no secrets). Restore-verified
+  into a fresh clone: HEAD/TREE identity match, 37 spot tests pass. GitHub remains
+  BLOCKED_EXTERNAL; the workspace delivery package is the authorized export mechanism.
