@@ -1868,3 +1868,82 @@ def qualifications_page(
 <table><tr><th>id</th><th>session</th><th>outcomes</th><th>actions</th><th>suppressed</th><th>rev</th></tr>
 {gap_rows or '<tr><td colspan="6">none yet</td></tr>'}</table></div>"""
     return _page("Qualification capital", body)
+
+
+# ---------------------------------------------------------------------------
+# MD018 G09: localized, accessible, role-specific workspace pages
+# ---------------------------------------------------------------------------
+
+
+def _locale_of(request: Request, principal) -> str:
+    """Locale from ?lang= / Accept-Language, normalized; default en. The
+    principal's stored preference wins when present."""
+    from crr.workspace_i18n import normalize_locale
+
+    q = request.query_params.get("lang")
+    if q:
+        return normalize_locale(q)
+    accept = request.headers.get("accept-language", "")
+    for part in accept.split(","):
+        tag = part.split(";")[0].strip()
+        if normalize_locale(tag) == "ar":
+            return "ar"
+        if tag:
+            return normalize_locale(tag)
+    return "en"
+
+
+@router.get("/workspace/i18n/{locale}", response_class=HTMLResponse)
+def localized_dashboard(
+    request: Request,
+    locale: str,
+    session: Annotated[Session, Depends(_session_dependency())],
+):
+    """G09: role-specific navigation + Arabic/English localization + a11y shell.
+
+    The rendered nav contains ONLY links the principal's role may use;
+    unauthorized links are never rendered. The page carries lang/dir, a skip
+    link, landmarks and aria labels. Unknown locale falls back to English.
+    """
+    from crr.workspace_i18n import (
+        normalize_locale,
+        page_shell,
+        role_for_scopes,
+        translate,
+    )
+
+    principal, redirect = _require(request, session)
+    if redirect is not None:
+        return redirect
+    # explicit path locale wins; otherwise ?lang= / Accept-Language
+    loc = normalize_locale(locale)
+    if loc == "en" and request.query_params.get("lang"):
+        loc = normalize_locale(request.query_params["lang"])
+    role = role_for_scopes(principal.scopes)
+    role_label = translate(
+        {"VIEWER": "role.viewer", "ANALYST": "role.analyst", "ORG_ADMIN": "role.admin"}[role], loc
+    )
+    body = f"""
+<div class="card"><h2>{_esc(translate('app.name', loc))} — {_esc(principal.organization_id)}</h2>
+<p class="muted">{_esc(role_label)} · lang={loc} · dir={'rtl' if loc == 'ar' else 'ltr'}</p>
+<p class="muted">{_esc(translate('app.banner', loc))}</p></div>
+<div class="card"><h2>{_esc(translate('nav.dashboard', loc))}</h2>
+<table><caption>{_esc(translate('nav.dashboard', loc))}</caption>
+<tr><th scope="col">tenant</th><th scope="col">role</th><th scope="col">locale</th></tr>
+<tr><td>{_esc(principal.organization_id)}</td><td>{_esc(role_label)}</td><td>{loc}</td></tr></table></div>
+<p><a href="/workspace/i18n/{'ar' if loc == 'en' else 'en'}">
+{'English' if loc == 'ar' else 'العربية'}</a></p>"""
+    return HTMLResponse(
+        page_shell(
+            title_key="workspace.dashboard.title", body=body, locale=loc, role=role
+        ),
+        status_code=200,
+    )
+
+
+@router.get("/v1/i18n/catalogue")
+def i18n_catalogue(request: Request):
+    """G09: expose the translation catalogue (read-only, both locales)."""
+    from crr.workspace_i18n import CATALOGUE, LOCALES
+
+    return {"locales": list(LOCALES), "catalogue": CATALOGUE}
