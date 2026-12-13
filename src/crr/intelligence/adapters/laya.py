@@ -10,6 +10,10 @@ inference, customer data, and real operations.
 
 from __future__ import annotations
 
+import ctypes
+import ctypes.wintypes as wintypes
+import os
+import platform
 import time
 from typing import Any
 
@@ -69,13 +73,66 @@ class LayaAdapter:
 
     @staticmethod
     def host_mem_total_kb() -> int | None:
+        """Cross-platform total physical memory in KiB.
+
+        Windows: GlobalMemoryStatusEx (kernel32).
+        Linux: /proc/meminfo MemTotal.
+        macOS: sysctl hw.memsize via os.sysconf fallback.
+        Returns None only when memory cannot be determined at all.
+        """
+        system = platform.system()
+        if system == "Windows":
+            try:
+                class _MEMORYSTATUSEX(ctypes.Structure):
+                    _fields_ = [
+                        ("dwLength", wintypes.DWORD),
+                        ("dwMemoryLoad", wintypes.DWORD),
+                        ("ullTotalPhys", ctypes.c_ulonglong),
+                        ("ullAvailPhys", ctypes.c_ulonglong),
+                        ("ullTotalPageFile", ctypes.c_ulonglong),
+                        ("ullAvailPageFile", ctypes.c_ulonglong),
+                        ("ullTotalVirtual", ctypes.c_ulonglong),
+                        ("ullAvailVirtual", ctypes.c_ulonglong),
+                        ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+                    ]
+
+                mem = _MEMORYSTATUSEX()
+                mem.dwLength = ctypes.sizeof(_MEMORYSTATUSEX)
+                if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(mem)):
+                    # bytes -> KiB
+                    return int(mem.ullTotalPhys // 1024)
+            except Exception:
+                pass
+        elif system == "Linux":
+            try:
+                with open("/proc/meminfo", encoding="ascii") as fh:
+                    for line in fh:
+                        if line.startswith("MemTotal:"):
+                            return int(line.split()[1])
+            except OSError:
+                pass
+        elif system == "Darwin":
+            try:
+                mib = [ctypes.c_int(1), ctypes.c_int(2)]  # CTL_HW, HW_MEMSIZE
+                length = ctypes.c_size_t(8)
+                value = ctypes.c_ulonglong(0)
+                if (
+                    ctypes.CDLL(None).sysctl(
+                        mib, 2, ctypes.byref(value), ctypes.byref(length), None, 0
+                    )
+                    == 0
+                ):
+                    return int(value.value // 1024)
+            except Exception:
+                pass
+        # Last resort: os.sysconf on POSIX
         try:
-            with open("/proc/meminfo", encoding="ascii") as fh:
-                for line in fh:
-                    if line.startswith("MemTotal:"):
-                        return int(line.split()[1])
-        except OSError:
-            return None
+            pages = os.sysconf("SC_PHYS_PAGES")
+            bsize = os.sysconf("SC_PAGE_SIZE")
+            if pages and bsize:
+                return int(pages * bsize // 1024)
+        except (OSError, ValueError, AttributeError):
+            pass
         return None
 
     def load(self) -> None:
