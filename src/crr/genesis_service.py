@@ -458,7 +458,7 @@ def run_discovery(
     from crr.genesis_generative import attach_generative_intelligence, generative_enabled
 
     if generative_enabled(session_row):
-        from crr.genesis_generative import attach_generative_intelligence, generative_enabled
+        from crr.intelligence.service import default_service
 
         generative = attach_generative_intelligence(
             db,
