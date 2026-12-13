@@ -301,3 +301,28 @@ integrated into the G01 deterministic loop as a PROPOSE-only layer:
 - **Tests:** `tests/test_scientific_validation_g12.py` = 6 passed — hand-computed EVSI/EVPI
   oracle, frozen-suite drift detection, journey evidence integrity, cross-process
   reproducibility. Combined suites: 99 passed, 1 skipped.
+
+## G13 checkpoint (95fe99e) — Final System Integration and Release Assurance — G04–G13 COMPLETE
+
+- **Committed:** `95fe99e` on `release/crr-v1-candidate`. **All of G04–G13 is now
+  implemented, tested, journeyed, and committed.**
+- **Module:** `src/crr/release_assurance.py` — declarative fail-closed assurance checks
+  (any exception = NOT PASSED, never assumed): module-import scan with banned-import
+  detection (core never imports laya/torch/transformers), frozen evaluation cases,
+  VOI invariants (exact EVPI, sum==1 enforcement), economics conservation, job
+  retry termination + usage-cap fail-closed + HUMAN_REQUIRED never auto-run,
+  i18n catalogue completeness + role fail-closed, discovery-network permission gating.
+  `run_default_assurance()` = 7/7 PASS.
+- **Release journey:** `scripts/demo_md018_release_assurance_g13.py` — **8/8 PASS**
+  (`scripts/demo_md018_release_assurance_g13_evidence.txt`): in-process checks 7/7;
+  401 unauth; 404 cross-tenant/unknown (no existence leak); read endpoints 200 within
+  the declared 1500 ms budget (worst 5 ms); atomic reserve idempotent replay + settle
+  (remaining=45); restore-verified recovery bundle present at HEAD; evidence journeys
+  B (11/11), C2 (14/14), G07 (7/7), G12 (9/9) all replay green.
+- **Tests:** `tests/test_release_assurance_g13.py` = 5 passed (incl. fail-closed check
+  semantics). **Combined G04–G13 suites: 143 passed, 1 skipped.**
+- **Standing blockers unchanged:** GitHub publication BLOCKED_EXTERNAL (recovery bundles
+  maintained in /home/user/mvp17-recovery, latest restore-verified per checkpoint);
+  B1–B6 transformed contracts BLOCKED_DECISION (not reopened); Laya hardware blocker
+  preserved (host < 8 GB, never retried); synthetic labeling, fail-closed, UNKNOWN-blocks-
+  authorization, exact arithmetic, distinct gates, AI never self-authorizes — all preserved.
