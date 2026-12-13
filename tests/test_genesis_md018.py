@@ -501,7 +501,7 @@ def postgres_factory(monkeypatch):
     with admin.begin() as connection:
         connection.exec_driver_sql(f"CREATE SCHEMA {schema}")
     scoped = url.update_query_dict({"options": f"-c search_path={schema},public"})
-    engine = make_engine(str(scoped))
+    engine = make_engine(scoped.render_as_string(hide_password=False))
     Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     monkeypatch.setattr("crr.database.SessionLocal", factory)
