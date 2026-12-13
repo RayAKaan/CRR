@@ -1,0 +1,83 @@
+{
+  "model_id": "laya-classic-english",
+  "model_revision": "ed6524f5ce8961e6b8dbd25004fa9b8ac8e80ec5",
+  "evaluation_date": "2026-12-13T19:00:25.374464+00:00",
+  "hardware": "Ryzen 3 3100, 16 GB RAM, GTX 1650 4GB VRAM",
+  "results": {
+    "material-classification": {
+      "cases": 8,
+      "evaluated": 8,
+      "abstained": 0,
+      "errors": 0,
+      "accuracy": 0.5,
+      "macro_f1": 0.4524,
+      "per_class": {
+        "metal": {
+          "accuracy": 1.0,
+          "support": 3
+        },
+        "paper-cardboard": {
+          "accuracy": 0.0,
+          "support": 2
+        },
+        "polymer": {
+          "accuracy": 0.3333,
+          "support": 3
+        }
+      },
+      "brier_score": 0.1906,
+      "ece": 0.2342,
+      "avg_latency_ms": 713.94
+    },
+    "origin-classification": {
+      "cases": 5,
+      "evaluated": 5,
+      "abstained": 0,
+      "errors": 0,
+      "accuracy": 0.6,
+      "macro_f1": 0.6667,
+      "per_class": {
+        "industrial": {
+          "accuracy": 1.0,
+          "support": 2
+        },
+        "mixed": {
+          "accuracy": 1.0,
+          "support": 1
+        },
+        "post-consumer": {
+          "accuracy": 0.0,
+          "support": 2
+        }
+      },
+      "brier_score": 0.2449,
+      "ece": 0.2684,
+      "avg_latency_ms": 523.22
+    },
+    "condition-classification": {
+      "cases": 3,
+      "evaluated": 3,
+      "abstained": 0,
+      "errors": 0,
+      "accuracy": 0.3333,
+      "macro_f1": 0.3333,
+      "per_class": {
+        "clean": {
+          "accuracy": 0.0,
+          "support": 1
+        },
+        "contaminated": {
+          "accuracy": 1.0,
+          "support": 1
+        },
+        "mixed": {
+          "accuracy": 0.0,
+          "support": 1
+        }
+      },
+      "brier_score": 0.3734,
+      "ece": 0.5298,
+      "avg_latency_ms": 505.25
+    }
+  }
+}
