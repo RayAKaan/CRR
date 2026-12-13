@@ -1,8 +1,297 @@
 {
- "started_at": "2026-12-13T13:49:56.415845+00:00",
+ "started_at": "2026-12-13T13:50:04.599923+00:00",
  "host": "e2b.local",
  "resumed": false,
  "stages": {
+  "PREREQ": {
+   "status": "PASS",
+   "detail": {
+    "python_version": "3.13.18",
+    "os": "Linux-6.1.190+-x86_64-with-glibc2.41",
+    "venv_present": true,
+    "uv_lock_present": true,
+    "postgres_client": true,
+    "mem_total_kb": 2030376,
+    "laya_hardware_gate_pass": false
+   },
+   "elapsed_seconds": 0.0,
+   "description": "prerequisite check (python, lockfile, memory, postgres client)",
+   "hardware_dependent": false
+  },
+  "INSTALL": {
+   "status": "PASS",
+   "detail": {
+    "import_ok": true,
+    "version_line": "0.1.0"
+   },
+   "elapsed_seconds": 1.76,
+   "description": "verify reproducible install (uv lock check + venv import of crr)",
+   "hardware_dependent": false
+  },
+  "MIGRATE-SQLITE": {
+   "status": "PASS",
+   "detail": {
+    "seed_rc": 0,
+    "tail": "lifecycle on discovery sessions.\nINFO  [alembic.runtime.migration] Running upgrade s2a3b4c5d6e7 -> u9v0w1x2y3z4, MD018-FINAL-CLOSURE FC02: eight user modes + resumable lifecycle on discovery sessions."
+   },
+   "elapsed_seconds": 2.65,
+   "description": "alembic migrations to head on a fresh SQLite DB + model/migration parity",
+   "hardware_dependent": false
+  },
+  "REGRESSION-SQLITE": {
+   "status": "PASS",
+   "detail": {
+    "files": 81,
+    "chunks": 7,
+    "passed": 636,
+    "failed": 0,
+    "skipped": 1,
+    "chunk_summaries": [
+     "81 passed, 1 warning in 21.58s",
+     "70 passed, 1 warning in 8.92s",
+     "100 passed, 1 warning in 11.95s",
+     "146 passed, 1 warning in 14.98s",
+     "85 passed, 1 skipped, 1 warning in 78.93s (0:01:18)",
+     "93 passed, 1 warning in 29.68s",
+     "61 passed, 1 warning in 33.84s"
+    ]
+   },
+   "elapsed_seconds": 239.06,
+   "description": "full chunked pytest regression on SQLite (72 files)",
+   "hardware_dependent": false
+  },
+  "REGRESSION-PG": {
+   "status": "PASS",
+   "detail": {
+    "url_host": "127.0.0.1:55432/crr_md017_test",
+    "files": 82,
+    "chunks": 7,
+    "passed": 663,
+    "failed": 0,
+    "skipped": 0,
+    "inventory": {
+     "test_agreement_api.py": "81 passed, 1 warning in 20.74s",
+     "test_agreement_domain.py": "81 passed, 1 warning in 20.74s",
+     "test_api_contracts.py": "81 passed, 1 warning in 20.74s",
+     "test_api_foundation.py": "81 passed, 1 warning in 20.74s",
+     "test_assessment_api.py": "81 passed, 1 warning in 20.74s",
+     "test_assessment_domain.py": "81 passed, 1 warning in 20.74s",
+     "test_benchmarks_final.py": "81 passed, 1 warning in 20.74s",
+     "test_bootstrap.py": "81 passed, 1 warning in 20.74s",
+     "test_capability_api.py": "81 passed, 1 warning in 20.74s",
+     "test_capability_domain.py": "81 passed, 1 warning in 20.74s",
+     "test_capability_persistence.py": "81 passed, 1 warning in 20.74s",
+     "test_catalogue_api.py": "81 passed, 1 warning in 20.74s",
+     "test_cloud_fc07.py": "70 passed, 1 warning in 9.43s",
+     "test_cloud_jobs_g10.py": "70 passed, 1 warning in 9.43s",
+     "test_decision_support.py": "70 passed, 1 warning in 9.43s",
+     "test_decision_support_api.py": "70 passed, 1 warning in 9.43s",
+     "test_demand_api.py": "70 passed, 1 warning in 9.43s",
+     "test_demand_domain.py": "70 passed, 1 warning in 9.43s",
+     "test_demand_persistence.py": "70 passed, 1 warning in 9.43s",
+     "test_demo_env.py": "70 passed, 1 warning in 9.43s",
+     "test_direct_quantity_profile.py": "70 passed, 1 warning in 9.43s",
+     "test_discovery_network_g08.py": "70 passed, 1 warning in 9.43s",
+     "test_domain_foundation.py": "70 passed, 1 warning in 9.43s",
+     "test_economic_api.py": "70 passed, 1 warning in 9.43s",
+     "test_economics_domain.py": "100 passed, 1 warning in 11.69s",
+     "test_execution_domain.py": "100 passed, 1 warning in 11.69s",
+     "test_execution_operations.py": "100 passed, 1 warning in 11.69s",
+     "test_fc04_fc05_integration.py": "100 passed, 1 warning in 11.69s",
+     "test_genesis_g05.py": "100 passed, 1 warning in 11.69s",
+     "test_genesis_investigate_fc03.py": "100 passed, 1 warning in 11.69s",
+     "test_genesis_md018.py": "100 passed, 1 warning in 11.69s",
+     "test_genesis_modes_fc02.py": "100 passed, 1 warning in 11.69s",
+     "test_genesis_voi_g06.py": "100 passed, 1 warning in 11.69s",
+     "test_industrial_economics_g07.py": "100 passed, 1 warning in 11.69s",
+     "test_intelligence_contract.py": "100 passed, 1 warning in 11.69s",
+     "test_intelligence_eval_security.py": "100 passed, 1 warning in 11.69s",
+     "test_intelligence_g04.py": "146 passed, 1 warning in 15.12s",
+     "test_intelligence_io.py": "146 passed, 1 warning in 15.12s",
+     "test_knowledge_prep.py": "146 passed, 1 warning in 15.12s",
+     "test_knowledge_qualification_md018.py": "146 passed, 1 warning in 15.12s",
+     "test_logistics_domain.py": "146 passed, 1 warning in 15.12s",
+     "test_md013_workspace_coordination.py": "146 passed, 1 warning in 15.12s",
+     "test_md014_cp12_interchangeability.py": "146 passed, 1 warning in 15.12s",
+     "test_md014_security_fixes.py": "146 passed, 1 warning in 15.12s",
+     "test_migrations.py": "146 passed, 1 warning in 15.12s",
+     "test_mvp10_reference_oracle.py": "146 passed, 1 warning in 15.12s",
+     "test_mvp11_advanced_oracle.py": "146 passed, 1 warning in 15.12s",
+     "test_mvp12_optimization_audit.py": "146 passed, 1 warning in 15.12s",
+     "test_mvp8_negative.py": "86 passed, 1 warning in 82.15s (0:01:22)",
+     "test_offer_api.py": "86 passed, 1 warning in 82.15s (0:01:22)",
+     "test_offer_domain.py": "86 passed, 1 warning in 82.15s (0:01:22)",
+     "test_operational_foundation.py": "86 passed, 1 warning in 82.15s (0:01:22)",
+     "test_opportunity_api.py": "86 passed, 1 warning in 82.15s (0:01:22)",
+     "test_opportunity_domain.py": "86 passed, 1 warning in 82.15s (0:01:22)",
+     "test_optimization.py": "86 passed, 1 warning in 82.15s (0:01:22)",
+     "test_phase1_conformance_audit.py": "86 passed, 1 warning in 82.15s (0:01:22)",
+     "test_phase1_conformance_closure.py": "86 passed, 1 warning in 82.15s (0:01:22)",
+     "test_phase2_network_reality_closure.py": "86 passed, 1 warning in 82.15s (0:01:22)",
+     "test_phase3_design_artifacts.py": "86 passed, 1 warning in 82.15s (0:01:22)",
+     "test_phase3b_physical_feasibility.py": "86 passed, 1 warning in 82.15s (0:01:22)",
+     "test_postgres_foundation.py": "113 passed, 1 warning in 54.83s",
+     "test_provider_adapters_fc01.py": "113 passed, 1 warning in 54.83s",
+     "test_regulatory_routing.py": "113 passed, 1 warning in 54.83s",
+     "test_release_assurance_g13.py": "113 passed, 1 warning in 54.83s",
+     "test_reservation_api.py": "113 passed, 1 warning in 54.83s",
+     "test_reservation_domain.py": "113 passed, 1 warning in 54.83s",
+     "test_routing_api.py": "113 passed, 1 warning in 54.83s",
+     "test_routing_domain.py": "113 passed, 1 warning in 54.83s",
+     "test_routing_optimization_api.py": "113 passed, 1 warning in 54.83s",
+     "test_scientific_validation_g12.py": "113 passed, 1 warning in 54.83s",
+     "test_security_api.py": "113 passed, 1 warning in 54.83s",
+     "test_simulation_api_fc08.py": "113 passed, 1 warning in 54.83s",
+     "test_simulation_lab_g11.py": "67 passed, 1 warning in 37.58s",
+     "test_simulation_scale_final.py": "67 passed, 1 warning in 37.58s",
+     "test_transaction_domain.py": "67 passed, 1 warning in 37.58s",
+     "test_transformation.py": "67 passed, 1 warning in 37.58s",
+     "test_verification_api.py": "67 passed, 1 warning in 37.58s",
+     "test_workflow_api.py": "67 passed, 1 warning in 37.58s",
+     "test_workspace_api.py": "67 passed, 1 warning in 37.58s",
+     "test_workspace_controls_fc06.py": "67 passed, 1 warning in 37.58s",
+     "test_workspace_i18n_g09.py": "67 passed, 1 warning in 37.58s",
+     "test_workspace_sections_final.py": "67 passed, 1 warning in 37.58s"
+    }
+   },
+   "elapsed_seconds": 275.96,
+   "description": "PostgreSQL regression (test_postgres_foundation + migrations) when CRR_PG_URL set",
+   "hardware_dependent": false
+  },
+  "FROZEN-CASES": {
+   "status": "PASS",
+   "detail": {
+    "scale_all": true,
+    "scale_passed": 200,
+    "scale_cases": 200,
+    "leak_free": true,
+    "leaks": [],
+    "base_all": true,
+    "base_cases": 2
+   },
+   "elapsed_seconds": 1.95,
+   "description": "simulation lab frozen suite (200 scale cases + 2 base) all pass, leak-free",
+   "hardware_dependent": false
+  },
+  "BENCHMARKS": {
+   "status": "PASS",
+   "detail": {
+    "statuses": {
+     "A": "EXECUTED",
+     "B": "EXECUTED",
+     "C": "BLOCKED",
+     "D": "PARTIAL",
+     "E": "EXECUTED",
+     "F": "EXECUTED",
+     "G": "EXECUTED"
+    },
+    "suite_digest": "e36f2adb65a7678570ac3495888aaefc89ddfa03ac9d1cc9c2fadeba3a3e952e"
+   },
+   "elapsed_seconds": 4.77,
+   "description": "benchmark arms A-G: executable arms EXECUTED, inference arms honestly BLOCKED",
+   "hardware_dependent": false
+  },
+  "ASSURANCE": {
+   "status": "PASS",
+   "detail": {
+    "checks": [
+     {
+      "id": "integration.imports",
+      "area": "integration",
+      "description": "G04-G13 modules import cleanly; no laya/torch/transformers",
+      "passed": true,
+      "detail": "imported 7 modules: crr.genesis_voi, crr.industrial_economics, crr.discovery_network, crr.workspace_i18n, crr.cloud_jobs, crr.simulation_lab, crr.genesis_generative"
+     },
+     {
+      "id": "reliability.frozen_cases",
+      "area": "reliability",
+      "description": "frozen evaluation cases pass (deterministic digests)",
+      "passed": true,
+      "detail": "2/2 frozen cases passed"
+     },
+     {
+      "id": "integration.voi_invariants",
+      "area": "integration",
+      "description": "VOI invariants: exact EVPI, distributions must sum to exactly 1",
+      "passed": true,
+      "detail": "EVPI=20 exact; sum!=1 rejected (no renormalization)"
+     },
+     {
+      "id": "integration.economics",
+      "area": "integration",
+      "description": "industrial economics exact + conservation invariants",
+      "passed": true,
+      "detail": "conforming=87.40; accounted=95.00 <= 100"
+     },
+     {
+      "id": "reliability.jobs_usage",
+      "area": "reliability",
+      "description": "job retry terminates; usage cap fail-closed; HUMAN_REQUIRED never auto-run",
+      "passed": true,
+      "detail": "retry terminates FAILED; HUMAN_REQUIRED never claimed; cap fail-closed"
+     },
+     {
+      "id": "integration.i18n",
+      "area": "integration",
+      "description": "i18n catalogue complete both locales; role nav fail-closed",
+      "passed": true,
+      "detail": "23 keys x 2 locales complete; roles fail closed"
+     },
+     {
+      "id": "integration.discovery_network",
+      "area": "integration",
+      "description": "learning permission gating + value-stage progression",
+      "passed": true,
+      "detail": "permission-gated learning; stage progression strict"
+     }
+    ],
+    "passed": 7,
+    "total": 7,
+    "all_passed": true,
+    "label": "assurance evidence only \u2014 never authorization"
+   },
+   "elapsed_seconds": 1.85,
+   "description": "G13 in-process assurance checks (7 checks)",
+   "hardware_dependent": false
+  },
+  "JOURNEYS": {
+   "status": "PASS",
+   "detail": {
+    "demo_md018_journey_b.py": {
+     "rc": 0,
+     "summary": "=== MD018 JOURNEY B (G05): 11/11 PASS ==="
+    },
+    "demo_md018_journey_c2.py": {
+     "rc": 0,
+     "summary": "=== MD018 JOURNEY C2 (G06): 14/14 PASS ==="
+    },
+    "demo_md018_journey_g07.py": {
+     "rc": 0,
+     "summary": "=== MD018 JOURNEY G07: 7/7 PASS ==="
+    },
+    "demo_md018_journey_g12.py": {
+     "rc": 0,
+     "summary": "=== MD018 JOURNEY G12: 9/9 PASS ==="
+    },
+    "demo_md018_journeys_final.py": {
+     "rc": 0,
+     "summary": "=== MD018-FINAL JOURNEYS (A,F,G,H,I,J,K,L): 16/16 PASS ==="
+    }
+   },
+   "elapsed_seconds": 5.93,
+   "description": "HTTP journeys against a running demo server (B, C2, G07, G12, A/F/G/H/I/J/K/L)",
+   "hardware_dependent": false
+  },
+  "LAYA-01": {
+   "status": "BLOCKED",
+   "detail": {
+    "reason": "Laya hardware gate: MemTotal 2030376 kB < 8 GB; ProviderDisabledError preserved; never retry on this host",
+    "mem_total_kb": 2030376
+   },
+   "elapsed_seconds": 0.0,
+   "description": "Laya native inference (hardware-gated)",
+   "hardware_dependent": true
+  },
   "GEN-01": {
    "status": "BLOCKED",
    "detail": {
@@ -12,15 +301,134 @@
    "elapsed_seconds": 0.0,
    "description": "generative provider inference (requires approved provider allowlist)",
    "hardware_dependent": true
+  },
+  "PERF": {
+   "status": "PASS",
+   "detail": {
+    "requests": 64,
+    "workers": 16,
+    "p50_ms": 18.17,
+    "p95_ms": 62.33,
+    "max_ms": 69.88
+   },
+   "elapsed_seconds": 0.16,
+   "description": "performance/concurrency smoke: parallel API reads within budget",
+   "hardware_dependent": false
+  },
+  "BACKUP-RESTORE": {
+   "status": "PASS",
+   "detail": {
+    "bundle_sha256": "693fefeb0615a40b61df0eed6e1c93aed3ebc533d87dcbc3db23fff1b7476467",
+    "restored_HEAD": "f4847ccd52a4bd275503a0f3c979d4c89b9c5bf7",
+    "spot_test": "5 passed in 1.58s"
+   },
+   "elapsed_seconds": 2.85,
+   "description": "recovery bundle restore into fresh clone + identity + test spot-check",
+   "hardware_dependent": false
+  },
+  "EMBED-01": {
+   "status": "PASS",
+   "detail": {
+    "tail": "1 passed, 10 deselected in 1.99s",
+    "passed": 1,
+    "failed": 0
+   },
+   "elapsed_seconds": 3.23,
+   "description": "replaceable embedding provider contract (FC01 adapter suite, fixture-only)",
+   "hardware_dependent": false
+  },
+  "SWAP-01": {
+   "status": "PASS",
+   "detail": {
+    "tail": "23 passed in 8.73s",
+    "passed": 23,
+    "failed": 0
+   },
+   "elapsed_seconds": 9.77,
+   "description": "provider swap: allowlist enforcement + deterministic fallback (FC01)",
+   "hardware_dependent": false
+  },
+  "QUAL-01": {
+   "status": "PASS",
+   "detail": {
+    "tail": "33 passed, 1 warning in 4.38s",
+    "passed": 33,
+    "failed": 0
+   },
+   "elapsed_seconds": 6.14,
+   "description": "model task qualification gates (DRAFT until EVALUATED; no bypass)",
+   "hardware_dependent": false
+  },
+  "CAL-01": {
+   "status": "PASS",
+   "detail": {
+    "tail": "34 passed, 1 warning in 3.33s",
+    "passed": 34,
+    "failed": 0
+   },
+   "elapsed_seconds": 5.05,
+   "description": "exact-arithmetic calibration: EVSI/EVPI/portfolio/economics VOI invariants",
+   "hardware_dependent": false
+  },
+  "LEARN-01": {
+   "status": "PASS",
+   "detail": {
+    "tail": "18 passed, 1 warning in 5.42s",
+    "passed": 18,
+    "failed": 0
+   },
+   "elapsed_seconds": 7.6,
+   "description": "learning pipeline: permission-gated learning, episodes, negative knowledge",
+   "hardware_dependent": false
+  },
+  "BENCH-01": {
+   "status": "PASS",
+   "detail": {
+    "statuses": {
+     "A": "EXECUTED",
+     "B": "EXECUTED",
+     "C": "BLOCKED",
+     "D": "PARTIAL",
+     "E": "EXECUTED",
+     "F": "EXECUTED",
+     "G": "EXECUTED"
+    },
+    "suite_digest": "e36f2adb65a7678570ac3495888aaefc89ddfa03ac9d1cc9c2fadeba3a3e952e"
+   },
+   "elapsed_seconds": 4.85,
+   "description": "benchmark arms A-G with honest deterministic-variant labeling",
+   "hardware_dependent": false
+  },
+  "BROWSER-01": {
+   "status": "BLOCKED",
+   "detail": {
+    "reason": "BROWSER dependency not registered on this host: playwright not installed. Register via local-verification/hardware_dependent_tests.json entry BROWSER-01 and install playwright+browsers on the local host.",
+    "detail": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n    import playwright; print('playwright OK')\n    ^^^^^^^^^^^^^^^^^\nModuleNotFoundError: No module named 'playwright'"
+   },
+   "elapsed_seconds": 0.05,
+   "description": "browser-level Workspace tests (registered BROWSER dependency required)",
+   "hardware_dependent": false
+  },
+  "SYS-01": {
+   "status": "PASS",
+   "detail": {
+    "health": 200,
+    "openapi": 200,
+    "sections": 17,
+    "paths": 148
+   },
+   "elapsed_seconds": 2.4,
+   "description": "full-system in-process smoke (app boot, health, OpenAPI, 17 workspace sections)",
+   "hardware_dependent": false
   }
  },
- "finished_at": "2026-12-13T13:49:56.415896+00:00",
+ "finished_at": "2026-12-13T13:59:40.639356+00:00",
  "summary": {
-  "passed": 0,
-  "blocked": 1,
+  "passed": 18,
+  "blocked": 3,
   "failed": 0,
-  "total": 1,
-  "required": 1,
+  "total": 21,
+  "required": 21,
   "omitted": []
  }
 }
