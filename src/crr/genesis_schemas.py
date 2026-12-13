@@ -77,3 +77,30 @@ class ReceiptInput(BaseModel):
     id: str = Field(min_length=1, max_length=80)
     decision: str = Field(pattern="^(APPROVED|REJECTED|DEFERRED)$")
     rationale: str = Field(min_length=1, max_length=4000)
+
+
+class SequentialPlanInput(BaseModel):
+    """MD018 G06: declared joint model for exact VOI computation.
+
+    Probabilities are DECLARED inputs only — never invented. Each distribution
+    must sum to exactly 1 or the request is rejected.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    prior: dict[str, str] = Field(min_length=1)
+    payoffs: dict[str, dict[str, str]] = Field(min_length=1)
+    actions: list[str] = Field(min_length=1, max_length=12)
+    observation_models: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    depth: int = Field(default=2, ge=0, le=3)
+    budget_id: str | None = Field(default=None, max_length=80)
+
+
+class CompareInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    prior: dict[str, str] = Field(min_length=1)
+    payoffs: dict[str, dict[str, str]] = Field(min_length=1)
+    fixed_order: list[str] = Field(min_length=1, max_length=12)
+    observation_models: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    budget_amount: str = Field(min_length=1, max_length=40)

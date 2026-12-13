@@ -16,6 +16,7 @@ from typing import Any
 
 from sqlalchemy import (
     JSON,
+    CheckConstraint,
     ForeignKeyConstraint,
     Index,
     Integer,
@@ -129,6 +130,16 @@ class InvestigationBudget(Base):
 
     __tablename__ = "investigation_budgets"
     __table_args__ = (
+        # ExactDecimal stores decimal text in SQLite; CAST keeps the check numeric
+        # there (lexical text comparison would wrongly reject e.g. reserved 5 of 100).
+        CheckConstraint(
+            "CAST(total_amount AS NUMERIC) >= 0 AND CAST(reserved_amount AS NUMERIC) >= 0 "
+            "AND CAST(consumed_amount AS NUMERIC) >= 0 "
+            "AND CAST(reserved_amount AS NUMERIC) + CAST(consumed_amount AS NUMERIC) "
+            "<= CAST(total_amount AS NUMERIC)",
+            name="ck_budgets_amounts",
+        ),
+        CheckConstraint("status IN ('OPEN', 'CLOSED')", name="ck_budgets_status"),
         UniqueConstraint("organization_id", "id"),
         ForeignKeyConstraint(["organization_id"], ["organizations.id"]),
         ForeignKeyConstraint(
@@ -158,6 +169,10 @@ class BudgetReservation(Base):
 
     __tablename__ = "budget_reservations"
     __table_args__ = (
+        CheckConstraint("CAST(amount AS NUMERIC) > 0", name="ck_reservations_amount_positive"),
+        CheckConstraint(
+            "status IN ('RESERVED', 'CONSUMED', 'RELEASED')", name="ck_reservations_status"
+        ),
         # Idempotency keys are tenant-scoped: a key from another tenant is simply
         # not visible here, so probing keys cannot leak cross-tenant existence.
         UniqueConstraint("organization_id", "idempotency_key", name="uq_reservations_org_key"),

@@ -29,10 +29,12 @@ from crr.genesis_model import (
 )
 from crr.genesis_schemas import (
     BudgetInput,
+    CompareInput,
     IntentInput,
     PlanInput,
     ReceiptInput,
     ReserveInput,
+    SequentialPlanInput,
     SessionInput,
     SettleInput,
 )
@@ -720,3 +722,160 @@ def list_value(
             for r in rows
         ],
     )
+
+
+# ---------------------------------------------------------------------------
+# MD018 G06: exact VOI / sequential investigation optimization
+# ---------------------------------------------------------------------------
+
+
+def _voi_budget(session, principal, request, row, budget_id):
+    from crr.genesis_service import remaining
+
+    if budget_id:
+        budget = _get(
+            session, InvestigationBudget, principal.organization_id, budget_id, request
+        )
+        if budget.session_id not in (None, row.id):
+            _fail(
+                request, 409, "BUDGET_MISMATCH", "DOMAIN_CONFLICT",
+                "Budget belongs to another session.",
+            )
+        return remaining(budget)
+    total = (row.objective or {}).get("investigation_budget", {}).get("total_amount")
+    if total is not None:
+        return gs.parse_amount(total, "investigation_budget.total_amount")
+    return Decimal("0")
+
+
+def _parse_observation_models(raw: dict[str, dict[str, Any]]) -> dict:
+    from crr.genesis_voi import checked_likelihood
+
+    out = {}
+    for action, model in raw.items():
+        observations = model.get("observations") or []
+        likelihood_raw = model.get("likelihood") or {}
+        likelihood = {
+            str(z): checked_likelihood(row, f"likelihood.{z}")
+            for z, row in likelihood_raw.items()
+        }
+        out[action] = (list(observations), likelihood)
+    return out
+
+
+@router.post("/v1/genesis/sessions/{session_id}/plan-sequential")
+def plan_sequential(
+    session_id: str,
+    body: SequentialPlanInput,
+    request: Request,
+    session: Annotated[Any, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("genesis:write"))],
+):
+    """G06: mathematically correct VOI where declared probabilities exist.
+
+    Exact Fraction arithmetic; distributions must sum to exactly 1; planning
+    never spends (atomic budget ledger unchanged); result persisted in session
+    state. Lower-bound scenario results are never relabeled EVSI.
+    """
+    from crr import genesis_voi as voi
+
+    row = _get(session, DiscoverySession, principal.organization_id, session_id, request)
+    try:
+        prior = voi.checked_distribution(body.prior, "prior")
+        payoffs = voi.parse_payoffs(body.payoffs)
+        models = _parse_observation_models(body.observation_models)
+        budget = _voi_budget(session, principal, request, row, body.budget_id)
+        costs = {a: voi.action_cost(a) for a in body.actions}
+        plan = voi.sequential_plan(
+            actions=body.actions,
+            action_costs=costs,
+            prior=prior,
+            payoffs_by_action=payoffs,
+            observation_models=models,
+            remaining_budget=budget,
+            depth=body.depth,
+        )
+        evsi_by_action = {}
+        for action, model in models.items():
+            observations, likelihood = model
+            evsi_by_action[action] = voi.voi_of_action(
+                prior=prior,
+                payoffs_by_action=payoffs,
+                observations=observations,
+                likelihood=likelihood,
+                action=action,
+                cost=costs.get(action, Decimal("0")),
+            )
+        evpi = voi.evpi(prior, payoffs)
+        net_vois = [Decimal(r["net_voi"]) for r in evsi_by_action.values()]
+        stop = voi.economically_justified_stop(candidate_net_vois=net_vois)
+        portfolio = voi.portfolio_optimize(
+            items=[
+                {"name": a, "cost": costs[a], "net_value": Decimal(evsi_by_action[a]["net_voi"])}
+                for a in body.actions
+                if a in evsi_by_action
+            ],
+            budget=budget,
+        )
+    except GenesisError as exc:
+        _fail(request, 422, "VOI_DOMAIN", "DOMAIN_CONFLICT", str(exc))
+    result = {
+        "session_id": session_id,
+        "plan": plan,
+        "evpi": str(evpi),
+        "evsi_by_action": evsi_by_action,
+        "stop_decision": stop,
+        "portfolio": portfolio,
+        "budget_remaining": str(budget),
+        "disclaimer": (
+            "EVSI computed only from the declared joint model with exact arithmetic; "
+            "scenario-bound deltas elsewhere remain conservative lower bounds, not EVSI."
+        ),
+    }
+    row.state = {**(row.state or {}), "voi_plan": result}
+    session.commit()
+    return _envelope(request, result)
+
+
+@router.post("/v1/genesis/sessions/{session_id}/voi-compare")
+def voi_compare(
+    session_id: str,
+    body: CompareInput,
+    request: Request,
+    session: Annotated[Any, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("genesis:read"))],
+):
+    """G06: compare Genesis sequential policy vs an equivalent fixed-policy
+    investigation on the SAME declared model. Synthetic-labeled comparison."""
+    from crr import genesis_voi as voi
+
+    row = _get(session, DiscoverySession, principal.organization_id, session_id, request)
+    assert row.id == session_id  # tenant-scoped fetch already enforced
+    try:
+        prior = voi.checked_distribution(body.prior, "prior")
+        payoffs = voi.parse_payoffs(body.payoffs)
+        models = _parse_observation_models(body.observation_models)
+        budget = gs.parse_amount(body.budget_amount, "budget_amount")
+        costs = {a: voi.action_cost(a) for a in body.fixed_order}
+        plan = voi.sequential_plan(
+            actions=body.fixed_order,
+            action_costs=costs,
+            prior=prior,
+            payoffs_by_action=payoffs,
+            observation_models=models,
+            remaining_budget=budget,
+            depth=2,
+        )
+        comparison = voi.fixed_policy_comparison(
+            genesis_plan=plan,
+            prior=prior,
+            payoffs_by_action=payoffs,
+            fixed_order=body.fixed_order,
+            action_costs=costs,
+            budget=budget,
+            observation_models=models,
+        )
+    except GenesisError as exc:
+        _fail(request, 422, "VOI_DOMAIN", "DOMAIN_CONFLICT", str(exc))
+    comparison["session_id"] = session_id
+    return _envelope(request, comparison)
