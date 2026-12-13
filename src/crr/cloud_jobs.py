@@ -406,3 +406,71 @@ def verify_webhook_signature(
         secret.encode("utf-8"), f"{ts_raw}.".encode() + body, hashlib.sha256
     ).hexdigest()
     return hmac.compare_digest(expected, v1)
+
+
+# ---------------------------------------------------------------------------
+# MD018-FINAL-CLOSURE FC07: durable worker recovery matrix + runtime container.
+# A worker that crashes mid-job leaves the job RUNNING; on restart the matrix
+# requeues it (attempts remaining) or fails it (attempts exhausted). Terminal
+# jobs are never touched. UNKNOWN states block, never guess.
+# ---------------------------------------------------------------------------
+
+
+def recover_interrupted_jobs(
+    jobs: Sequence[CloudJob],
+    *,
+    stale_after_seconds: float = 300.0,
+    now: datetime | None = None,
+) -> dict[str, list[str]]:
+    """Worker recovery matrix over all jobs. Returns the action taken per job id.
+
+    RUNNING and younger than stale_after -> kept RUNNING (worker may be alive).
+    RUNNING and stale, attempts < max_attempts -> requeued (QUEUED) for retry.
+    RUNNING and stale, attempts >= max_attempts -> FAILED with error recorded.
+    QUEUED/SUCCEEDED/FAILED/CANCELLED -> untouched.
+    """
+    now = now or datetime.now(UTC)
+    actions: dict[str, list[str]] = {}
+    for job in jobs:
+        age = (now - job.updated_at).total_seconds()
+        if job.status == JobStatus.RUNNING and age >= stale_after_seconds:
+            if job.attempts < job.max_attempts:
+                job.transition(JobStatus.QUEUED)
+                actions[job.id] = "REQUEUED"
+            else:
+                job.transition(JobStatus.FAILED)
+                job.error = "worker interrupted; attempts exhausted (recovery matrix)"
+                actions[job.id] = "FAILED"
+        elif job.status == JobStatus.RUNNING:
+            actions[job.id] = "KEPT_RUNNING"
+        else:
+            actions[job.id] = f"UNCHANGED_{job.status.value}"
+    return actions
+
+
+class CloudRuntime:
+    """In-process durable cloud runtime state (jobs, usage, outbox, endpoints).
+
+    Persistence boundary: job/outbox state is held here and flushed by the
+    application; the recovery matrix above makes worker restarts safe.
+    """
+
+    def __init__(self, usage_caps: dict[str, Any] | None = None) -> None:
+        self.jobs: list[CloudJob] = []
+        self.ledger = UsageLedger(usage_caps)
+        self.deliveries: list[Delivery] = []
+        self.endpoints: list[DeliveryEndpoint] = []
+        self.agents: list[AgentIdentity] = []
+
+    def usage_report(self, organization_id: str, meter: str | None = None) -> dict[str, str]:
+        """Exact per-tenant usage. A meter with no records is UNKNOWN — never
+        reported as zero (zero would fabricate knowledge of usage)."""
+        if meter is not None:
+            if not any(
+                r.organization_id == organization_id and r.meter == meter
+                for r in self.ledger._records
+            ):
+                return {"meter": meter, "total": "UNKNOWN"}
+            return {"meter": meter, "total": str(self.ledger.total(organization_id, meter))}
+        out = self.ledger.by_tenant(organization_id)
+        return out if out else {"note": "no usage recorded; totals are UNKNOWN, not zero"}
