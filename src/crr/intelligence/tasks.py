@@ -167,6 +167,9 @@ class TaskRegistry:
         self._tasks[(task_id, version)] = updated
         return updated
 
+    def list_all(self) -> list:
+        return list(self._tasks.values())
+
     def list_metadata(self) -> list[dict[str, Any]]:
         return [
             spec.metadata()

@@ -110,6 +110,7 @@ class ModelInput:
     conflicts: tuple[str, ...] = ()
     context_budget_tokens: int = 0  # measured real context usage of state+questions
     truncated: bool = False  # True routes the request to review, never silent repair
+    injection_scan: dict[str, Any] = field(default_factory=dict)  # G04 provenance
 
     def __post_init__(self) -> None:
         if not isinstance(self.state, str) or not isinstance(self.questions, dict):

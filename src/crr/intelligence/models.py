@@ -147,6 +147,9 @@ class ModelRegistry:
             )
         return spec
 
+    def list_all(self) -> list:
+        return list(self._models.values())
+
     def list_metadata(self) -> list[dict[str, Any]]:
         return [
             spec.metadata()

@@ -109,8 +109,14 @@ def test_E_laya_adapter_absent_runtime_fails_safe():
         artifact=pin,
     )
     adapter = LayaAdapter(spec, _service().tasks)
+    from crr.intelligence.errors import ProviderDisabledError
+
     try:
         adapter.load()
+    except ProviderDisabledError as exc:
+        # MD018 G04: on a host below the required memory the hardware blocker
+        # fires first — preserved, recorded, never retried. Also a fail-safe.
+        assert "BLOCKED" in str(exc)
     except ModelUnavailableError as exc:
         assert "not installed" in str(exc) or "unavailable" in str(exc).lower()
     else:

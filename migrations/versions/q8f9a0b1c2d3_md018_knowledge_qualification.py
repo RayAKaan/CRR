@@ -134,9 +134,13 @@ def upgrade() -> None:
         sa.Column("marked_stale_at", AwareDateTime(), nullable=True),
         sa.Column("created_at", AwareDateTime(), nullable=False),
         sa.ForeignKeyConstraint(
-            ["knowledge_record_id"], ["knowledge_entries.record_id"]
+            ["knowledge_record_id"],
+            ["knowledge_entries.record_id"],
+            name="fk_dep_knowledge",
         ),
-        sa.UniqueConstraint("knowledge_record_id", "object_type", "object_id"),
+        sa.UniqueConstraint(
+            "knowledge_record_id", "object_type", "object_id", name="uq_knowledge_dep"
+        ),
     )
     op.create_index(
         "ix_knowledge_dep_object", "knowledge_dependencies", ["object_type", "object_id"]
@@ -193,7 +197,9 @@ def upgrade() -> None:
         ),
         sa.UniqueConstraint("organization_id", "id", name="uq_qual_review_org_id"),
     )
-    op.create_index("ix_qual_review_qual", "qualification_reviews", ["organization_id"]
+    op.create_index(
+        "ix_qual_review_qual", "qualification_reviews",
+        ["organization_id", "qualification_id"],
     )
     op.create_table(
         "qualification_gap_assessments",

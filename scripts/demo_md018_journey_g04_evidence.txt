@@ -1,0 +1,15 @@
+MD018 Journey G04 — base=http://127.0.0.1:8390 tag=ea89ef3f
+  step  1 [PASS] provider inventory (laya not allowlisted, blocker preserved)
+  step  2 [PASS] explicit inference budget created (tenant input) — code=200
+  step  3 [PASS] durable advise routed + structured validated output — status=PROVIDED
+  step  4 [PASS] durable run record: pinned revision + provenance — provider=synthetic-reasoning
+  step  5 [PASS] explicit declared cost recorded exactly; none invented otherwise — cost=2.25
+  step  6 [PASS] hard prompt-injection input rejected (400, fail closed) — code=400 INPUT_REJECTED
+  step  7 [PASS] soft injection neutralized with recorded scan (or budget-closed) — code=200
+  step  8 [PASS] unapproved provider key never activated — advise code=200
+  step  9 [PASS] budget exhaustion fails closed (409) — code=409
+  step 10 [PASS] research tool without authorized implementation fails closed (403) — code=403
+  step 11 [PASS] non-allowlisted tool rejected (403) — code=403
+  step 12 [PASS] unauthenticated access refused (401) — code=401
+
+=== MD018 JOURNEY G04: 12/12 PASS ===

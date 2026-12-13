@@ -16,6 +16,7 @@ from typing import Any
 from crr.intelligence.errors import (
     ModelUnavailableError,
     ProviderContractError,
+    ProviderDisabledError,
     TaskUnsupportedError,
 )
 from crr.intelligence.models import ModelSpec
@@ -58,10 +59,39 @@ class LayaAdapter:
             return False
         return self._model.supports(task_id)
 
+    # MD018 G04: the standing hardware blocker is PRESERVED, not retried.
+    # MD015/MD016 measured: host MemTotal 2,030,376 kB (~1.98 GB); every load
+    # configuration was OOM-killed (CP09 anon-rss 1,280,828 kB); weights
+    # 842,609,210 B; >= 8 GB recommended. This adapter therefore refuses to
+    # attempt any load on a host below the required memory and never repeats
+    # the failed configurations.
+    REQUIRED_MEM_TOTAL_KB = 8 * 1024 * 1024  # 8 GB recommended (CP87 D3)
+
+    @staticmethod
+    def host_mem_total_kb() -> int | None:
+        try:
+            with open("/proc/meminfo", encoding="ascii") as fh:
+                for line in fh:
+                    if line.startswith("MemTotal:"):
+                        return int(line.split()[1])
+        except OSError:
+            return None
+        return None
+
     def load(self) -> None:
-        """Lazy load; raises ModelUnavailableError when the runtime is absent."""
+        """Lazy load; fails closed with the recorded blocker when the host
+        cannot run the pinned artifact. Never retries failed configurations."""
         if self._agent is not None:
             return
+        mem_kb = self.host_mem_total_kb()
+        if mem_kb is not None and mem_kb < self.REQUIRED_MEM_TOTAL_KB:
+            raise ProviderDisabledError(
+                f"Laya inference BLOCKED on this host (hardware blocker preserved): "
+                f"MemTotal {mem_kb} kB < required {self.REQUIRED_MEM_TOTAL_KB} kB "
+                f"(8 GB recommended; measured OOM at ~1.98 GB, CP09 anon-rss 1,280,828 kB). "
+                "No load configuration is retried. Deterministic core and fallback "
+                "remain fully operational."
+            )
         try:
             import laya  # type: ignore[import-not-found]  # lazy: core never imports this
         except Exception as exc:  # pragma: no cover - depends on environment

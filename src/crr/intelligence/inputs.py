@@ -108,6 +108,13 @@ def build_model_input(
     if not isinstance(raw_state, str) or not raw_state.strip():
         raise InputRejectedError("Payload requires a non-empty 'state_text' field.")
     state = sanitize_state(raw_state)
+    # MD018 G04: untrusted text is scanned for prompt-injection attempts;
+    # hard-blocked content is rejected (fail closed), softer patterns are
+    # neutralized in place and the scan is carried as provenance.
+    from crr.intelligence.security import neutralize_injection, scan_untrusted_text
+
+    state, injection_actions = neutralize_injection(state)
+    injection_scan = scan_untrusted_text(state).findings
     if len(state.encode("utf-8")) > task.max_input_bytes:
         raise InputRejectedError(
             f"State exceeds the task limit of {task.max_input_bytes} bytes "
@@ -127,6 +134,7 @@ def build_model_input(
     model_input = ModelInput(
         state=state,
         original_text=raw_state,
+        injection_scan={"findings": list(injection_scan), "actions": list(injection_actions)},
         questions=questions,
         language=language,
         source_label=source_label,
