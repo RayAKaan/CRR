@@ -1,0 +1,28 @@
+MD018-FINAL journeys A,F,G,H,I,J,K,L — base=http://127.0.0.1:8390 tag=5e2a86e5
+JOURNEY A — direct sourcing
+  [PASS] A1 deterministic discovery run produces a programme
+  [PASS] A2 hypotheses persisted and retrievable — n=200
+  [PASS] A3 opportunity programme retrievable — code=200
+JOURNEY F — rejected opportunity (negative knowledge path)
+  [PASS] F1 undeclared distribution rejected (negative outcome recorded)
+  [PASS] F2 valid model accepted after rejection — code=200
+JOURNEY G — industrial option portfolio
+  [PASS] G1 multi-objective portfolio over actions returned — chosen=['RETRIEVAL']
+JOURNEY H — competing opportunities under capacity
+  [PASS] H1 exact oracle selects optimum (y+w=21) under capacity — selected=['y', 'w']
+JOURNEY I — learning (permission-gated episodes)
+  [PASS] I1 run emits a learning episode reference — keys=['coverage', 'episode_id', 'generative', 'programme_id', 'qualification', 'rejected', 'session_id', 'supported']
+  [PASS] I2 episode retrievable with reuse permissions — code=200
+JOURNEY J — confidential discovery (no cross-tenant leak)
+  [PASS] J1 own-tenant session visible
+  [PASS] J2 other-tenant session 404 (existence not leaked) — code=404
+JOURNEY K — external agent integration (auth + usage boundaries)
+  [PASS] K1 bad agent key refused (401) — code=401
+  [PASS] K2 authorized scoped read works — code=200
+JOURNEY L — failure and recovery (idempotent ledger + retry semantics)
+  [PASS] L1 reserve retry replays same reservation (recovery)
+  [PASS] L2 over-budget reserve fails closed (409) — code=409
+  [PASS] L3 settle after failure recovers ledger (remaining=15) — remaining=15
+
+=== MD018-FINAL JOURNEYS (A,F,G,H,I,J,K,L): 16/16 PASS ===
+E: BLOCKED_DECISION (B1-B6 held contracts) — implementation + denominator preserved
