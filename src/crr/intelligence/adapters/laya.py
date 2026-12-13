@@ -159,7 +159,10 @@ class LayaAdapter:
         artifact = self._model.artifact
         try:
             # Pin the exact revision; never float on upstream main.
-            self._agent = laya.load(f"{artifact.source_repo}@{artifact.revision}")
+            # Laya SDK takes revision as a separate keyword argument, not as @suffix.
+            self._agent = laya.load(
+                artifact.source_repo, revision=artifact.revision
+            )
         except Exception as exc:
             raise ModelUnavailableError(f"Failed to load pinned Laya artifact: {exc}") from exc
 
