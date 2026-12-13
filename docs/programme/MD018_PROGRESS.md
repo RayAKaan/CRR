@@ -245,3 +245,19 @@ integrated into the G01 deterministic loop as a PROPOSE-only layer:
   exact decimal amounts only.
 - **Tests:** `tests/test_discovery_network_g08.py` = 5 passed. Combined suites: 71 passed,
   1 skipped.
+
+## G09 checkpoint (2d03160) — Complete CRR Workspace (i18n/a11y portion)
+
+- **Committed:** `2d03160` on `release/crr-v1-candidate`.
+- **Module:** `src/crr/workspace_i18n.py` — explicit en/ar translation catalogue
+  (every key present in both locales; unknown keys fail closed to the key itself),
+  locale normalization (`ar-SA`→`ar`, unsupported→`en`), RTL direction for Arabic,
+  role-from-scopes mapping (fail-closed to VIEWER), role-specific nav links
+  (links outside the role's set are never rendered), accessible page shell
+  (`lang`/`dir`, skip-to-content link, `<main>` landmark, aria-labeled nav,
+  table captions + `scope="col"`, inline CSS only for the sandboxed preview).
+- **HTTP:** `GET /workspace/i18n/{locale}` (path locale, `?lang=`, Accept-Language
+  negotiation) and `GET /v1/i18n/catalogue`. Admin role sees the Genesis link;
+  analyst does not. Unauthenticated → 303 to login.
+- **Tests:** `tests/test_workspace_i18n_g09.py` = 8 passed. Combined suites:
+  91 passed, 1 skipped.
