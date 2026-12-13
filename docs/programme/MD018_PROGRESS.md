@@ -180,3 +180,34 @@ integrated into the G01 deterministic loop as a PROPOSE-only layer:
 - MISSING / in progress: Packages 02–04, 09–11, 16–17 surfaces beyond the Genesis core above
   (Workspace navigation areas, Cloud async jobs, simulation lab, comparative benchmarks,
   journeys A–L beyond C, full localization).
+
+## G06 checkpoint (ad6ef91) — Advanced Economic Intelligence & Investigation Optimization
+
+- **Committed:** `ad6ef91` on `release/crr-v1-candidate`.
+- **Module:** `src/crr/genesis_voi.py` — exact `Fraction`/`Decimal` arithmetic only (no float drift).
+  `checked_distribution` rejects any declared distribution whose sum != exactly 1 and never silently
+  renormalizes; likelihood rows validated per-value via `checked_likelihood`.
+  `bayes_update` (zero-evidence observation -> posterior = prior, recorded, no 0/0), `evsi`/`evpi`,
+  `voi_of_action`, `sequential_plan` (bounded lookahead <= 3, node cap 512, planning never spends),
+  `detect_redundant` (unknown-set coverage, not similarity), `check_prerequisites`,
+  `portfolio_optimize` (exact 0/1 branch-and-bound knapsack), `value_of_computation`,
+  `adaptive_reasoning_depth`, `economically_justified_stop` (stop iff max net VOI <= epsilon),
+  `fixed_policy_comparison` (same declared model, synthetic-labeled disclaimer).
+- **HTTP:** `POST /v1/genesis/sessions/{id}/plan-sequential` and `/voi-compare`; results persisted in
+  session state; EVSI labeled and computed only from the declared joint model — scenario-bound deltas
+  remain conservative lower bounds, never labeled EVSI. Actual spend only via the atomic
+  reserve/settle ledger (idempotent); HUMAN_REQUIRED actions never auto-run.
+- **Latent bug fixed:** SQLite stores `ExactDecimal` as TEXT, so `ck_budgets_amounts` compared
+  lexically ('5' > '100') and rejected valid atomic reserves (500 on first real reserve).
+  Migration `s2a3b4c5d6e7` recreates the budget/reservation amount CHECKs with
+  `CAST(... AS NUMERIC)` (no-op on PG NUMERIC); model `__table_args__` updated to match so
+  `create_all` enforces the same constraint in tests.
+- **Tests:** `tests/test_genesis_voi_g06.py` = 11 passed (EVSI/EVPI exact values, sum!=1 rejected,
+  no renormalization, zero-evidence, bounded plan + budget, redundancy by unknowns,
+  prerequisites, portfolio vs brute force, VoC, adaptive depth, justified stop,
+  fixed-policy comparison, HTTP surface, cross-tenant 404, 401).
+- **Journey C2 (G06): 14/14 PASS** — `scripts/demo_md018_journey_c2_evidence.txt`
+  (declared-model plan EVPI=20 / net VOI=1, bounded first action, justified stop, portfolio,
+  Genesis-vs-fixed delta, atomic reserve idempotent replay + settle, remaining=95,
+  sum!=1 -> 422, 401 unauth).
+- Combined suites: genesis + intelligence = 86 passed, 1 skipped (chunked).
