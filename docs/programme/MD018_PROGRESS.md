@@ -261,3 +261,17 @@ integrated into the G01 deterministic loop as a PROPOSE-only layer:
   analyst does not. Unauthenticated → 303 to login.
 - **Tests:** `tests/test_workspace_i18n_g09.py` = 8 passed. Combined suites:
   91 passed, 1 skipped.
+
+## G10 checkpoint (1054a9c) — Complete CRR Cloud (jobs, usage, events, agent interop)
+
+- **Committed:** `1054a9c` on `release/crr-v1-candidate`.
+- **Module:** `src/crr/cloud_jobs.py` — durable async-job state machine with idempotent
+  tenant-scoped submission, claim-time scope authorization, explicit retry path
+  (RUNNING->QUEUED while attempts < max, then FAILED), and HUMAN_REQUIRED kinds never
+  auto-claimed; exact-decimal usage ledger with declared per-meter caps failing closed;
+  outbox event delivery (https-only webhook endpoints, subscription filtering, idempotent
+  (event, endpoint) planning, failures FAILED_RETRYABLE, never dropped); external
+  AI-agent interop limited to read-only agent-allowed surfaces with per-call usage
+  attribution and injection scanning (agent content is evidence-only, never instructions).
+  UNKNOWN job kinds/surfaces fail closed; authorization boundaries unchanged.
+- **Tests:** `tests/test_cloud_jobs_g10.py` = 8 passed. Combined suites: 87 passed, 1 skipped.
