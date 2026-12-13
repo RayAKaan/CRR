@@ -1181,8 +1181,10 @@ def create_app(
     app.include_router(knowledge_router)
     app.include_router(qualification_router)
     from crr.cloud_api import router as cloud_router
+    from crr.simulation_api import router as simulation_router
 
     app.include_router(cloud_router)
+    app.include_router(simulation_router)
     from crr.cloud_jobs import CloudRuntime
 
     app.state.cloud_runtime = CloudRuntime()
