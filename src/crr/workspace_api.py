@@ -52,9 +52,20 @@ from crr.domain.economics import Money
 from crr.domain.errors import DomainError
 from crr.execution_model import Execution
 from crr.execution_operation_model import ExecutionOperation
+from crr.genesis_model import (
+    DecisionReceipt,
+    DiscoverySession,
+    IndustrialIntent,
+    InvestigationBudget,
+    LearningEpisode,
+    OpportunityHypothesis,
+    ValueRecord,
+)
+from crr.knowledge_model import KnowledgeEntry
 from crr.models import Actor, APIKey, Location, Resource, ResourceState
 from crr.offer_model import Offer
 from crr.opportunity_model import Opportunity
+from crr.qualification_model import Qualification
 from crr.reservation_api import _domain as _domain_reservation
 from crr.reservation_model import Reservation as ReservationRecord
 from crr.routing_api import _domain_demand, _domain_state
@@ -1947,3 +1958,276 @@ def i18n_catalogue(request: Request):
     from crr.workspace_i18n import CATALOGUE, LOCALES
 
     return {"locales": list(LOCALES), "catalogue": CATALOGUE}
+
+
+# ---------------------------------------------------------------------------
+# MD018-FINAL Section 8: complete Workspace section surface (17 areas)
+# ---------------------------------------------------------------------------
+
+WORKSPACE_SECTIONS: dict[str, str] = {
+    "today": "Today",
+    "genesis": "Genesis",
+    "objectives": "Objectives",
+    "resources": "Resources",
+    "demand": "Demand",
+    "capabilities": "Capabilities",
+    "possibilities": "Possibilities",
+    "investigations": "Investigations",
+    "monitoring": "Monitoring",
+    "qualifications": "Qualifications",
+    "decisions": "Decisions",
+    "commercial": "Commercial",
+    "execution": "Execution",
+    "evidence": "Evidence",
+    "value": "Value",
+    "developer": "Developer",
+    "administration": "Administration",
+}
+
+# role -> allowed sections (role-specific navigation; fail-closed)
+SECTION_ROLES: dict[str, frozenset[str]] = {
+    "VIEWER": frozenset({"today", "resources", "demand", "capabilities", "possibilities",
+                         "evidence", "monitoring"}),
+    "ANALYST": frozenset({"today", "genesis", "objectives", "resources", "demand",
+                          "capabilities", "possibilities", "investigations", "qualifications",
+                          "decisions", "evidence", "value", "monitoring"}),
+    "ORG_ADMIN": frozenset(WORKSPACE_SECTIONS),
+}
+
+
+@router.get("/workspace/sections", response_class=HTMLResponse)
+def workspace_sections(
+    request: Request, session: Annotated[Session, Depends(_session_dependency())]
+):
+    """Section index: lists only the sections the principal's role may use."""
+    from crr.workspace_i18n import normalize_locale, page_shell, role_for_scopes
+
+    principal, redirect = _require(request, session)
+    if redirect is not None:
+        return redirect
+    loc = normalize_locale(request.query_params.get("lang") or "en")
+    role = role_for_scopes(principal.scopes)
+    allowed = SECTION_ROLES.get(role, SECTION_ROLES["VIEWER"])
+    rows = "".join(
+        f'<tr><td><a href="/workspace/section/{name}">{_esc(title)}</a></td>'
+        f"<td>{_esc(role)}</td></tr>"
+        for name, title in WORKSPACE_SECTIONS.items() if name in allowed
+    )
+    body = f"""
+<div class="card"><h2>Workspace sections</h2>
+<p class="muted">Role <strong>{_esc(role)}</strong> — {_esc(principal.organization_id)}.
+Only sections authorized for this role are listed.</p>
+<table><caption>Authorized workspace sections</caption>
+<tr><th scope="col">Section</th><th scope="col">Role</th></tr>{rows}</table></div>"""
+    return HTMLResponse(
+        page_shell(title_key="nav.dashboard", body=body, locale=loc, role=role), status_code=200
+    )
+
+
+@router.get("/workspace/section/{section}", response_class=HTMLResponse)
+def workspace_section(
+    request: Request,
+    section: str,
+    session: Annotated[Session, Depends(_session_dependency())],
+):
+    """One coherent page per workspace area, fed by real tenant data where the
+    area has a backing API; unauthorized sections 404 (fail-closed)."""
+    from crr.workspace_i18n import normalize_locale, page_shell, role_for_scopes
+
+    principal, redirect = _require(request, session)
+    if redirect is not None:
+        return redirect
+    if section not in WORKSPACE_SECTIONS:
+        return HTMLResponse("not found", status_code=404)
+    role = role_for_scopes(principal.scopes)
+    if section not in SECTION_ROLES.get(role, SECTION_ROLES["VIEWER"]):
+        return HTMLResponse("not found", status_code=404)  # no existence leak
+    loc = normalize_locale(request.query_params.get("lang") or "en")
+    org = principal.organization_id
+    body = ""
+    if section == "today":
+        runs = session.scalars(
+            select(ResourceState).where(ResourceState.organization_id == org)
+        ).all()
+        body = (
+            f'<div class="card"><h2>Today</h2><p class="muted">{len(runs)} resource states, '
+            f"tenant {_esc(org)}.</p></div>"
+        )
+    elif section == "genesis":
+        sess = session.scalars(
+            select(DiscoverySession).where(DiscoverySession.organization_id == org)
+        ).all()
+        rows = "".join(
+            f"<tr><td>{_esc(s.id)}</td><td>{_esc(s.status)}</td></tr>" for s in sess
+        ) or '<tr><td colspan="2">none yet</td></tr>'
+        body = (
+            '<div class="card"><h2>Genesis</h2><table><caption>Discovery sessions</caption>'
+            f"<tr><th scope=\"col\">session</th><th scope=\"col\">status</th></tr>{rows}</table>"
+            '<p><a href="/v1/genesis/sessions">API list</a></p></div>'
+        )
+    elif section == "objectives":
+        intents = session.scalars(
+            select(IndustrialIntent).where(IndustrialIntent.organization_id == org)
+        ).all()
+        rows = "".join(
+            f"<tr><td>{_esc(i.id)}</td><td>{_esc(i.status)}</td></tr>" for i in intents
+        ) or '<tr><td colspan="2">none yet</td></tr>'
+        body = (
+            '<div class="card"><h2>Objectives</h2><table><caption>Industrial intents</caption>'
+            f'<tr><th scope="col">id</th><th scope="col">status</th></tr>{rows}</table></div>'
+        )
+    elif section == "resources":
+        rows = "".join(
+            f"<tr><td>{_esc(s.id)}</td><td>{_esc(s.state_type)}</td>"
+            f"<td>{_esc(s.quantity_value)} {_esc(s.unit)}</td></tr>"
+            for s in session.scalars(
+                select(ResourceState).where(ResourceState.organization_id == org)
+            ).all()
+        ) or '<tr><td colspan="3">none yet</td></tr>'
+        body = (
+            '<div class="card"><h2>Resources</h2><table><caption>Resource states</caption>'
+            '<tr><th scope="col">id</th><th scope="col">type</th><th scope="col">qty</th></tr>'
+            f"{rows}</table></div>"
+        )
+    elif section == "demand":
+        rows = "".join(
+            f"<tr><td>{_esc(d.id)}</td><td>{_esc(d.required_state)}</td>"
+            f"<td>{_esc(d.quantity_target_value)} {_esc(d.unit)}</td><td>{_esc(d.status)}</td></tr>"
+            for d in session.scalars(
+                select(Demand).where(Demand.organization_id == org)
+            ).all()
+        ) or '<tr><td colspan="4">none yet</td></tr>'
+        body = (
+            '<div class="card"><h2>Demand</h2><table><caption>Demands</caption>'
+            '<tr><th scope="col">id</th><th scope="col">state</th><th scope="col">target</th>'
+            f'<th scope="col">status</th></tr>{rows}</table></div>'
+        )
+    elif section == "capabilities":
+        rows = "".join(
+            f"<tr><td>{_esc(c.id)}</td><td>{_esc(c.status)}</td></tr>"
+            for c in session.scalars(
+                select(Capability).where(Capability.organization_id == org)
+            ).all()
+        ) or '<tr><td colspan="2">none yet</td></tr>'
+        body = (
+            '<div class="card"><h2>Capabilities</h2><table><caption>Capabilities</caption>'
+            f'<tr><th scope="col">id</th><th scope="col">status</th></tr>{rows}</table></div>'
+        )
+    elif section == "possibilities":
+        hyps = session.scalars(
+            select(OpportunityHypothesis).where(OpportunityHypothesis.organization_id == org)
+        ).all()
+        rows = "".join(
+            f"<tr><td>{_esc(h.id)}</td><td>{_esc(h.status)}</td></tr>" for h in hyps
+        ) or '<tr><td colspan="2">none yet</td></tr>'
+        body = (
+            '<div class="card"><h2>Possibilities</h2><table><caption>Hypotheses</caption>'
+            f'<tr><th scope="col">id</th><th scope="col">status</th></tr>{rows}</table></div>'
+        )
+    elif section == "investigations":
+        buds = session.scalars(
+            select(InvestigationBudget).where(InvestigationBudget.organization_id == org)
+        ).all()
+        rows = "".join(
+            f"<tr><td>{_esc(b.id)}</td><td>{_esc(b.status)}</td>"
+            f"<td>{_esc(b.total_amount)}</td></tr>" for b in buds
+        ) or '<tr><td colspan="3">none yet</td></tr>'
+        body = (
+            '<div class="card"><h2>Investigations</h2><table><caption>Budgets</caption>'
+            '<tr><th scope="col">id</th><th scope="col">status</th><th scope="col">total</th></tr>'
+            f"{rows}</table></div>"
+        )
+    elif section == "qualifications":
+        quals = session.scalars(
+            select(Qualification).where(Qualification.organization_id == org)
+        ).all()
+        rows = "".join(
+            f"<tr><td>{_esc(q.id)}</td><td>{_esc(q.status)}</td></tr>" for q in quals
+        ) or '<tr><td colspan="2">none yet</td></tr>'
+        body = (
+            '<div class="card"><h2>Qualifications</h2><table><caption>Qualifications</caption>'
+            f'<tr><th scope="col">id</th><th scope="col">status</th></tr>{rows}</table></div>'
+        )
+    elif section == "decisions":
+        receipts = session.scalars(
+            select(DecisionReceipt).where(DecisionReceipt.organization_id == org)
+        ).all()
+        rows = "".join(
+            f"<tr><td>{_esc(x.id)}</td><td>{_esc(x.decision)}</td></tr>" for x in receipts
+        ) or '<tr><td colspan="2">none yet</td></tr>'
+        body = (
+            '<div class="card"><h2>Decisions</h2><table><caption>Receipts</caption>'
+            f'<tr><th scope="col">id</th><th scope="col">decision</th></tr>{rows}</table></div>'
+        )
+    elif section in ("commercial", "execution"):
+        body = (
+            f'<div class="card"><h2>{_esc(WORKSPACE_SECTIONS[section])}</h2>'
+            '<p class="muted">Held transformed-contract workflows (B1–B6) remain '
+            "BLOCKED_DECISION — this area renders read-only synthetic views only; "
+            "no held canonical semantics are adopted.</p></div>"
+        )
+    elif section == "evidence":
+        entries = session.scalars(
+            select(KnowledgeEntry).where(KnowledgeEntry.organization_id == org)
+        ).all()
+        rows = "".join(
+            f"<tr><td>{_esc(e.record_id)}</td><td>{_esc(e.state)}</td></tr>" for e in entries
+        ) or '<tr><td colspan="2">none yet</td></tr>'
+        body = (
+            '<div class="card"><h2>Evidence</h2><table><caption>Knowledge entries</caption>'
+            f'<tr><th scope="col">record</th><th scope="col">state</th></tr>{rows}</table></div>'
+        )
+    elif section == "value":
+        vals = session.scalars(
+            select(ValueRecord).where(ValueRecord.organization_id == org)
+        ).all()
+        rows = "".join(
+            f"<tr><td>{_esc(v.id)}</td><td>{_esc(v.stage)}</td><td>{_esc(v.amount)}</td></tr>"
+            for v in vals
+        ) or '<tr><td colspan="3">none yet</td></tr>'
+        body = (
+            '<div class="card"><h2>Value</h2><p class="muted">Stages are distinct and never '
+            "merged.</p><table><caption>Value ledger</caption>"
+            '<tr><th scope="col">id</th><th scope="col">stage</th><th scope="col">amount</th></tr>'
+            f"{rows}</table></div>"
+        )
+    elif section == "monitoring":
+        eps = session.scalars(
+            select(LearningEpisode).where(LearningEpisode.organization_id == org)
+        ).all()
+        rows = "".join(
+            f"<tr><td>{_esc(e.id)}</td><td>{_esc(e.stopping_reason)}</td></tr>" for e in eps
+        ) or '<tr><td colspan="2">none yet</td></tr>'
+        body = (
+            '<div class="card"><h2>Monitoring</h2><p class="muted">Event-driven monitoring '
+            "over persisted episodes; UNKNOWN never triggers (fail-closed).</p>"
+            '<table><caption>Learning episodes</caption>'
+            f'<tr><th scope="col">episode</th><th scope="col">stopping reason</th></tr>{rows}'
+            "</table></div>"
+        )
+    elif section == "developer":
+        body = (
+            '<div class="card"><h2>Developer</h2><p>OpenAPI schema: '
+            '<a href="/openapi.json">/openapi.json</a> · docs: <a href="/docs">/docs</a> · '
+            'i18n catalogue: <a href="/v1/i18n/catalogue">/v1/i18n/catalogue</a> · '
+            'verification package: <code>local-verification/</code></p></div>'
+        )
+    else:  # administration
+        keys = session.scalars(
+            select(APIKey).where(APIKey.organization_id == org)
+        ).all()
+        rows = "".join(
+            f"<tr><td>{_esc(k.id)}</td><td>{_esc(','.join(k.scopes))}</td>"
+            f"<td>{'revoked' if k.revoked else 'active'}</td></tr>" for k in keys
+        ) or '<tr><td colspan="3">none</td></tr>'
+        body = (
+            '<div class="card"><h2>Administration</h2><table><caption>API keys</caption>'
+            '<tr><th scope="col">id</th><th scope="col">scopes</th><th scope="col">state</th></tr>'
+            f"{rows}</table></div>"
+        )
+    return HTMLResponse(
+        page_shell(
+            title_key="nav.dashboard", body=body, locale=loc, role=role,
+        ),
+        status_code=200,
+    )
