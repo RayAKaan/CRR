@@ -399,7 +399,12 @@ def run_discovery(
     session_row.status = "COMPLETED"
     session_row.updated_at = now
     db.flush()
+    qual = attach_qualification_intelligence(
+        db, org=org, session_row=session_row, programme=programme, registry=registry, now=now
+    )
+    db.flush()
     return {
+        "qualification": qual,
         "session_id": session_row.id,
         "programme_id": programme.id,
         "episode_id": episode.id,
@@ -409,6 +414,94 @@ def run_discovery(
         "unresolved": len(unresolved),
         "coverage": coverage,
     }
+
+
+# ---------------------------------------------------------------------------
+# MD018 G02/G03 integration: qualification intelligence inside the loop
+# ---------------------------------------------------------------------------
+
+
+def attach_qualification_intelligence(
+    db: Session,
+    *,
+    org: str,
+    session_row: DiscoverySession,
+    programme: OpportunityProgramme,
+    registry,
+    now: datetime,
+) -> dict[str, Any]:
+    """Attach requirement-level qualification assessments to a discovery run.
+
+    Loads tenant APPLICATION knowledge and evidence, evaluates requirements per
+    supported hypothesis, persists attributable gap assessments, registers
+    knowledge-change dependencies, and records candidate investigation actions.
+    Unqualified knowledge never authorizes mandatory requirements; derived
+    assessments never mutate canonical records.
+    """
+    from crr.knowledge import knowledge_revision as kr
+    from crr.knowledge_model import EvidenceRecord, KnowledgeEntry
+    from crr.qualification_service import assess_gap
+
+    applications = db.scalars(
+        select(KnowledgeEntry).where(
+            KnowledgeEntry.organization_id == org, KnowledgeEntry.kind == "APPLICATION"
+        )
+    ).all()
+    materials = db.scalars(
+        select(KnowledgeEntry).where(
+            KnowledgeEntry.organization_id == org, KnowledgeEntry.kind == "MATERIAL"
+        )
+    ).all()
+    evidence = db.scalars(select(EvidenceRecord).where(EvidenceRecord.organization_id == org)).all()
+    authoritative_apps = [a for a in applications if a.state == "QUALIFIED_WITHIN_SCOPE"]
+    requirements: list[dict[str, Any]] = []
+    for app in authoritative_apps:
+        requirements.extend((app.content or {}).get("requirements") or [])
+    assessments = []
+    supported = (programme.ranked_opportunities or [])[:10]
+    for entry in supported:
+        hyp_id = entry.get("hypothesis_id")
+        gap = assess_gap(
+            db,
+            org=org,
+            session_id=session_row.id,
+            proposed_scope={
+                "application": (authoritative_apps[0].entry_id if authoritative_apps else None),
+                "note": "derived from discovery hypothesis " + str(hyp_id),
+            },
+            requirements=requirements,
+            evidence=evidence,
+            registry=registry,
+            knowledge_revision=kr(),
+            hypothesis_id=hyp_id,
+        )
+        assessments.append(
+            {
+                "hypothesis_id": hyp_id,
+                "gap_id": gap.id,
+                "actions": len(gap.investigation_actions),
+                "suppressed_redundant": len(gap.suppressed_redundant),
+            }
+        )
+    # knowledge-change impact: hypotheses depend on the material knowledge used
+    from crr.knowledge_service import register_dependency
+
+    for mat in materials:
+        for entry in supported[:10]:
+            register_dependency(
+                db,
+                record_id=mat.record_id,
+                revision=mat.revision,
+                object_type="HYPOTHESIS",
+                object_id=str(entry.get("hypothesis_id")),
+                now=now,
+            )
+    session_row.state = {
+        **(session_row.state or {}),
+        "qualification_assessments": assessments,
+        "authoritative_application_requirements": len(requirements),
+    }
+    return {"assessments": assessments, "requirements_evaluated": len(requirements)}
 
 
 # ---------------------------------------------------------------------------
@@ -607,25 +700,47 @@ def reserve(
     db: Session,
     *,
     org: str,
+    actor: str,
     budget_id: str,
     amount: Any,
     currency: str,
     idempotency_key: str,
     action_id: str | None,
+    operation: str,
+    request_digest: str,
     now: datetime,
 ) -> BudgetReservation:
-    """Atomically reserve budget. Duplicate idempotency keys replay the original
-    reservation — a retry can never duplicate a reservation or an external spend."""
+    """Atomically reserve budget. The idempotency key is scoped to the tenant and
+    bound to actor + operation + request digest: an identical retry replays the
+    original reservation (a retry can never duplicate a reservation or an
+    external spend); a conflicting reuse is rejected. Keys from other tenants
+    are invisible here — no cross-tenant existence is disclosed.
+
+    Note: an atomic reservation guarantees exactly-once *reservation*, not
+    exactly-once execution of an external paid action; that distinction is
+    preserved by requiring explicit settlement.
+    """
     value = parse_amount(amount, "amount")
     if value <= 0:
         raise GenesisError("reservation amount must be positive.")
     key = (idempotency_key or "").strip()
     if not key:
         raise GenesisError("idempotency_key is required for reservations.")
-    prior = db.scalar(select(BudgetReservation).where(BudgetReservation.idempotency_key == key))
+    prior = db.scalar(
+        select(BudgetReservation).where(
+            BudgetReservation.organization_id == org,
+            BudgetReservation.idempotency_key == key,
+        )
+    )
     if prior is not None:
-        if prior.organization_id != org or prior.budget_id != budget_id:
-            raise GenesisError("idempotency key reuse across different targets.")
+        if (
+            prior.actor_id != actor
+            or prior.operation != operation
+            or prior.request_digest != request_digest
+        ):
+            raise GenesisError(
+                "IDEMPOTENCY_CONFLICT: idempotency key reused with a different request."
+            )
         return prior
     budget = _locked_budget(db, org, budget_id)
     if currency.upper() != budget.currency:
@@ -638,6 +753,9 @@ def reserve(
         budget_id=budget_id,
         action_id=action_id,
         idempotency_key=key,
+        actor_id=actor,
+        operation=operation,
+        request_digest=request_digest,
         amount=str(value),
         currency=budget.currency,
         status="RESERVED",
@@ -658,8 +776,13 @@ def settle_reservation(
     """Consume a RESERVED reservation or release it back to the budget."""
     budget = _locked_budget_by_reservation(db, org, idempotency_key)
     res = db.scalar(
-        select(BudgetReservation).where(BudgetReservation.idempotency_key == idempotency_key)
+        select(BudgetReservation).where(
+            BudgetReservation.organization_id == org,
+            BudgetReservation.idempotency_key == idempotency_key,
+        )
     )
+    if res is None:
+        raise GenesisError("reservation not found.")
     if res.status != "RESERVED":
         raise GenesisError("only RESERVED reservations can be settled.")
     amount = Decimal(res.amount)
@@ -674,7 +797,12 @@ def settle_reservation(
 
 
 def _locked_budget_by_reservation(db: Session, org: str, key: str) -> InvestigationBudget:
-    res = db.scalar(select(BudgetReservation).where(BudgetReservation.idempotency_key == key))
-    if res is None or res.organization_id != org:
+    res = db.scalar(
+        select(BudgetReservation).where(
+            BudgetReservation.organization_id == org,
+            BudgetReservation.idempotency_key == key,
+        )
+    )
+    if res is None:
         raise GenesisError("reservation not found.")
     return _locked_budget(db, org, res.budget_id)

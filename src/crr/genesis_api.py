@@ -506,6 +506,7 @@ def reserve_budget(
         res = gs.reserve(
             session,
             org=principal.organization_id,
+            actor=principal.actor_id,
             budget_id=budget_id,
             amount=body.amount,
             currency=(
@@ -515,12 +516,21 @@ def reserve_budget(
             ),
             idempotency_key=idempotency_key or "",
             action_id=body.action_id,
+            operation="budget_reserve",
+            request_digest=_api()._body_hash(body.model_dump(mode="json")),
             now=_now(),
         )
     except GenesisError as exc:
         session.rollback()
-        code = "BUDGET_EXCEEDED" if "BUDGET_EXCEEDED" in str(exc) else "RESERVATION_REJECTED"
-        _fail(request, 409, code, "DOMAIN_CONFLICT", str(exc))
+        msg = str(exc)
+        code = (
+            "BUDGET_EXCEEDED"
+            if "BUDGET_EXCEEDED" in msg
+            else "IDEMPOTENCY_CONFLICT"
+            if "IDEMPOTENCY_CONFLICT" in msg
+            else "RESERVATION_REJECTED"
+        )
+        _fail(request, 409, code, "DOMAIN_CONFLICT", msg)
     session.commit()
     return _envelope(
         request,
@@ -601,6 +611,13 @@ def issue_receipt(
     """A decision receipt can only be issued by an authenticated human actor;
     Genesis itself never approves."""
     p = _get(session, OpportunityProgramme, principal.organization_id, programme_id, request)
+    sess = _get(session, DiscoverySession, principal.organization_id, p.session_id, request)
+    if p.status != "DRAFT":
+        _fail(request, 409, "PROGRAMME_NOT_DRAFT", "DOMAIN_CONFLICT", "Programme already decided.")
+    if sess.status != "COMPLETED":
+        _fail(
+            request, 409, "SESSION_NOT_COMPLETED", "DOMAIN_CONFLICT", "Session must be COMPLETED."
+        )
     existing = session.scalar(
         select(DecisionReceipt).where(
             DecisionReceipt.organization_id == principal.organization_id,
@@ -621,6 +638,7 @@ def issue_receipt(
         session_id=p.session_id,
         programme_id=programme_id,
         decision=body.decision,
+        applicable_knowledge_revision=sess.knowledge_revision,
         approver_actor_id=principal.actor_id,
         rationale=body.rationale,
         provenance={
@@ -639,6 +657,7 @@ def issue_receipt(
             "id": receipt.id,
             "programme_id": receipt.programme_id,
             "decision": receipt.decision,
+            "applicable_knowledge_revision": receipt.applicable_knowledge_revision,
             "approver_actor_id": receipt.approver_actor_id,
             "rationale": receipt.rationale,
             "provenance": receipt.provenance,

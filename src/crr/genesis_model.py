@@ -158,7 +158,9 @@ class BudgetReservation(Base):
 
     __tablename__ = "budget_reservations"
     __table_args__ = (
-        UniqueConstraint("idempotency_key"),
+        # Idempotency keys are tenant-scoped: a key from another tenant is simply
+        # not visible here, so probing keys cannot leak cross-tenant existence.
+        UniqueConstraint("organization_id", "idempotency_key", name="uq_reservations_org_key"),
         ForeignKeyConstraint(["organization_id"], ["organizations.id"]),
         ForeignKeyConstraint(
             ["organization_id", "budget_id"],
@@ -173,6 +175,9 @@ class BudgetReservation(Base):
     budget_id: Mapped[str] = mapped_column(String(80), nullable=False)
     action_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
     idempotency_key: Mapped[str] = mapped_column(String(120), nullable=False)
+    actor_id: Mapped[str] = mapped_column(String(80), nullable=False, default="")
+    operation: Mapped[str] = mapped_column(String(40), nullable=False, default="")
+    request_digest: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     amount: Mapped[str] = mapped_column(ExactDecimal(), nullable=False)
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="RESERVED")
@@ -270,6 +275,9 @@ class DecisionReceipt(Base):
     session_id: Mapped[str] = mapped_column(String(80), nullable=False)
     programme_id: Mapped[str] = mapped_column(String(80), nullable=False)
     decision: Mapped[str] = mapped_column(String(24), nullable=False)
+    applicable_knowledge_revision: Mapped[str] = mapped_column(
+        String(80), nullable=False, default=""
+    )
     approver_actor_id: Mapped[str] = mapped_column(String(80), nullable=False)
     rationale: Mapped[str] = mapped_column(Text, nullable=False)
     provenance: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)

@@ -4,20 +4,6 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
-import crr.agreement_model
-import crr.capability_model
-import crr.catalogue_model
-import crr.demand_model
-import crr.economic_model
-import crr.execution_model
-import crr.execution_operation_model
-import crr.offer_model
-import crr.reservation_model
-import crr.opportunity_model
-import crr.transformation_model
-import crr.transaction_model
-import crr.verification_model
-import crr.genesis_model
 from crr.models import Base
 
 config = context.config

@@ -378,6 +378,26 @@ def test_budget_reserve_idempotent_and_fail_closed():
         json={"amount": "60"},
     )
     assert r2.status_code == 409 and r2.json()["error"]["code"] == "BUDGET_EXCEEDED"
+    # same key with a different request body -> conflict, no cross-tenant/target leak
+    r_conf = client.post(
+        "/v1/genesis/budgets/bud_1/reserve",
+        headers={**auth(token), "Idempotency-Key": "key-1"},
+        json={"amount": "10"},
+    )
+    assert r_conf.status_code == 409 and r_conf.json()["error"]["code"] == "IDEMPOTENCY_CONFLICT"
+    # a key used by another tenant is invisible (no existence leak): org_b uses key-1 fresh
+    client_b, token_b, _ = make_client("org_b", GENESIS_SCOPES)
+    client_b.post(
+        "/v1/genesis/budgets",
+        headers=auth(token_b),
+        json={"id": "bud_1", "currency": "SAR", "total_amount": "100"},
+    )
+    r_cross = client_b.post(
+        "/v1/genesis/budgets/bud_1/reserve",
+        headers={**auth(token_b), "Idempotency-Key": "key-1"},
+        json={"amount": "60"},
+    )
+    assert r_cross.status_code == 200  # created fresh in org_b; org_a's key not disclosed
     # missing idempotency key rejected
     r3 = client.post(
         "/v1/genesis/budgets/bud_1/reserve", headers=auth(token), json={"amount": "10"}
@@ -427,6 +447,7 @@ def test_decision_receipt_requires_human_scope():
     )
     assert rec.status_code == 200, rec.text
     assert rec.json()["data"]["approver_actor_id"] == "act_org_a"
+    assert rec.json()["data"]["applicable_knowledge_revision"] != ""
     prog = client.get(f"/v1/genesis/programmes/{prog_id}", headers=auth(token)).json()["data"]
     assert prog["status"] == "DECIDED"
     dup = client.post(
@@ -535,11 +556,14 @@ def test_budget_reservation_concurrent_atomic_on_postgres(postgres_factory):
                 reserve(
                     session,
                     org=org,
+                    actor=f"act_{org}",
                     budget_id=bud,
                     amount="60",
                     currency="SAR",
                     idempotency_key=key,
                     action_id=None,
+                    operation="budget_reserve",
+                    request_digest=(key * 8)[:64],
                     now=NOW,
                 )
             results.append(key)

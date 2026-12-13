@@ -147,7 +147,8 @@ def _page(title: str, body: str, *, status_code: int = 200) -> HTMLResponse:
 <div class="banner">{_esc(BANNER)}</div>
 <nav><a href="/workspace">Dashboard</a><a href="/workspace/datasets">Datasets</a>
 <a href="/workspace/enter">Enter synthetic data</a><a href="/workspace/run">Run assessment</a>
-<a href="/workspace/logout">Sign out</a></nav>
+<a href="/workspace/coordination">Coordination</a><a href="/workspace/knowledge">Knowledge</a>
+<a href="/workspace/qualifications">Qualifications</a><a href="/workspace/logout">Sign out</a></nav>
 <main><h1>{_esc(title)}</h1>{body}</main></body></html>""",
         status_code=status_code,
     )
@@ -1735,3 +1736,135 @@ def run_export_csv(
             "X-CRR-Synthetic-Demo": "true",
         },
     )
+
+
+@router.get("/workspace/knowledge", response_class=HTMLResponse)
+def knowledge_page(request: Request, session: Annotated[Session, Depends(_session_dependency())]):
+    """MD018 G02: functional industrial-knowledge view (session-authed, tenant-scoped)."""
+    principal, redirect = _require(request, session)
+    if redirect is not None:
+        return redirect
+    from crr.knowledge_model import EvidenceRecord, KnowledgeEntry
+
+    entries = session.scalars(
+        select(KnowledgeEntry)
+        .where(KnowledgeEntry.organization_id == principal.organization_id)
+        .order_by(KnowledgeEntry.kind, KnowledgeEntry.entry_id, KnowledgeEntry.revision.desc())
+        .limit(200)
+    ).all()
+    rows = "".join(
+        "<tr><td>{}</td><td>{}</td><td>{}</td><td>rev {}</td>"
+        "<td><b>{}</b></td><td>{}</td><td>{}</td></tr>".format(
+            _esc(e.entry_id),
+            _esc(e.kind),
+            _esc(e.title or ""),
+            e.revision,
+            _esc(e.state),
+            _esc("yes" if e.state == "QUALIFIED_WITHIN_SCOPE" else "NO"),
+            _esc(e.family or ""),
+        )
+        for e in entries
+    )
+    evs = session.scalars(
+        select(EvidenceRecord)
+        .where(EvidenceRecord.organization_id == principal.organization_id)
+        .order_by(EvidenceRecord.id)
+        .limit(200)
+    ).all()
+    ev_rows = "".join(
+        "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
+            _esc(v.id),
+            _esc(v.evidence_kind),
+            _esc(v.title or ""),
+            _esc(v.state),
+            _esc(v.method or ""),
+            _esc(v.review_status),
+        )
+        for v in evs
+    )
+    body = f"""
+<div class="card"><h2>Industrial knowledge entries (tenant)</h2>
+<p class="muted">Only <b>QUALIFIED_WITHIN_SCOPE</b> entries may act as authoritative constraints.
+SYNTHETIC entries are demo-only and never authorize anything.</p>
+<table><tr><th>entry</th><th>kind</th><th>title</th><th>rev</th><th>state</th><th>authoritative?</th><th>family</th></tr>
+{rows or '<tr><td colspan="7">none yet</td></tr>'}</table></div>
+<div class="card"><h2>Evidence records (tenant)</h2>
+<p class="muted">A document's existence is not the truth of its claims; review status and reuse
+permissions govern applicability.</p>
+<table><tr><th>id</th><th>kind</th><th>title</th><th>state</th><th>method</th><th>review</th></tr>
+{ev_rows or '<tr><td colspan="6">none yet</td></tr>'}</table></div>"""
+    return _page("Industrial knowledge", body)
+
+
+@router.get("/workspace/qualifications", response_class=HTMLResponse)
+def qualifications_page(
+    request: Request, session: Annotated[Session, Depends(_session_dependency())]
+):
+    """MD018 G03: functional qualification-capital view with requirement-level results."""
+    principal, redirect = _require(request, session)
+    if redirect is not None:
+        return redirect
+    from crr.qualification_model import (
+        Qualification,
+        QualificationGapAssessment,
+        QualificationReview,
+    )
+
+    quals = session.scalars(
+        select(Qualification)
+        .where(Qualification.organization_id == principal.organization_id)
+        .order_by(Qualification.id)
+    ).all()
+    q_rows = ""
+    for q in quals:
+        scope = q.scope or {}
+        reviews = session.scalars(
+            select(QualificationReview).where(
+                QualificationReview.organization_id == principal.organization_id,
+                QualificationReview.qualification_id == q.id,
+            )
+        ).all()
+        rev_txt = (
+            "; ".join(f"{_esc(r.decision)} by {_esc(r.reviewer_actor_id)}" for r in reviews)
+            or "none"
+        )
+        q_rows += (
+            "<tr><td>{}</td><td><b>{}</b></td><td>{}</td><td>{}</td>"
+            "<td>{}</td><td>{}</td></tr>".format(
+                _esc(q.id),
+                _esc(q.status),
+                _esc(str(scope.get("application", ""))),
+                _esc(str(scope.get("material_grade", ""))),
+                _esc(str(scope.get("supplier_site", ""))),
+                rev_txt,
+            )
+        )
+    gaps = session.scalars(
+        select(QualificationGapAssessment)
+        .where(QualificationGapAssessment.organization_id == principal.organization_id)
+        .order_by(QualificationGapAssessment.created_at.desc())
+        .limit(50)
+    ).all()
+    gap_rows = ""
+    for g in gaps:
+        outcomes = {}
+        for r in g.requirement_results or []:
+            outcomes[r["outcome"]] = outcomes.get(r["outcome"], 0) + 1
+        gap_rows += (
+            "<tr><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td><td>{}</td></tr>".format(
+                _esc(g.id),
+                _esc(g.session_id),
+                _esc(json.dumps(outcomes) if outcomes else "{}"),
+                len(g.investigation_actions or []),
+                len(g.suppressed_redundant or []),
+                _esc(g.knowledge_revision),
+            )
+        )
+    body = f"""
+<div class="card"><h2>Qualifications (scope-specific; approval never transfers)</h2>
+<table><tr><th>id</th><th>status</th><th>application</th><th>grade</th><th>site</th><th>reviews</th></tr>
+{q_rows or '<tr><td colspan="6">none yet</td></tr>'}</table></div>
+<div class="card"><h2>Qualification gap assessments (derived, attributable)</h2>
+<table><tr><th>id</th><th>session</th><th>outcomes</th><th>actions</th><th>suppressed</th><th>rev</th></tr>
+{gap_rows or '<tr><td colspan="6">none yet</td></tr>'}</table></div>"""
+    return _page("Qualification capital", body)

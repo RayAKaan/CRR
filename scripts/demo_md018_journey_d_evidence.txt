@@ -1,0 +1,24 @@
+MD018 Journey D — Qualification Capital — base=http://127.0.0.1:8390 tag=9e56b1fa
+  step  1 [PASS] register synthetic material knowledge — record kn_3de7dfe42a5d4bdca
+  step  2 [PASS] register application requirements (qualified within scope) — app record kn_6d0912dbd6de48c7a
+  step  3 [PASS] register synthetic batch-specific evidence — evidence coa_9e56b1fa
+  step  4 [PASS] register superficially-similar inapplicable evidence — coa_wrong_9e56b1fa
+  step  5 [PASS] create original qualification scope (DRAFT) — qual_9e56b1fa
+  step  6 [PASS] human approval of original scope — by act_demo_org
+  step  7 [PASS] new intent + discovery run of alternative application — supported=28
+  step  8 [PASS] transfer-gap assessment (no automatic authority transfer) — new_reqs=[] changed=1
+  step  9 [PASS] legitimately reusable evidence identified — reusable=['coa_9e56b1fa']
+  step 10 [PASS] superficially similar evidence rejected as inapplicable — reasons=['SITE_MISMATCH', 'NOT_REVIEWED', 'SYNTHETIC_DEMO_EVIDENCE_LIMITATION']
+  step 11 [PASS] gap assessment: reusable evidence resolves density; ash unknown — density=PASS ash=UNKNOWN
+  step 12 [PASS] redundant investigation suppressed with recorded reason — suppressed=1
+  step 13 [PASS] necessary investigation action for unresolved mandatory requirement — actions=[('req_ash', 'RETRIEVAL')]
+  step 14 [PASS] economic evaluation of eligible actions (conservative lower bound) — top net_lb=5
+  step 15 [PASS] explicit investigation budget reservation (idempotent) — res res_d-res-9e56b1fa
+  step 16 [PASS] simulated result ingested; requirement re-evaluated to PASS — ash=PASS
+  step 17 [PASS] separate human approval for the NEW scope (original untouched) — qual2_9e56b1fa
+  step 18 [PASS] original approval remains distinct — qual1=APPROVED_WITHIN_SCOPE
+  step 19 [PASS] decision receipt + programme — receipt pins rev synthetic-fixtur
+  step 20 [PASS] knowledge revision change -> dependents marked stale — app rev 2
+  step 21 [PASS] unauthenticated / cross-tenant access refused — bad key -> 401/401
+
+=== MD018 JOURNEY D: 21/21 PASS, 0 FAIL ===
