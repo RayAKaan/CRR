@@ -231,3 +231,17 @@ integrated into the G01 deterministic loop as a PROPOSE-only layer:
 - **Tests:** `tests/test_industrial_economics_g07.py` = 19 passed (incl. brute-force oracle
   comparison, conservation invariants, HTTP surface). **Journey G07 7/7 PASS**
   (`scripts/demo_md018_journey_g07_evidence.txt`). Combined suites: 105 passed, 1 skipped.
+
+## G08 checkpoint (a3e9e9a) — Learning Intelligence and Economic Discovery Network
+
+- **Committed:** `a3e9e9a` on `release/crr-v1-candidate`.
+- **Module:** `src/crr/discovery_network.py` — learning derived ONLY from episodes with
+  explicit `LEARNING_ALLOWED` reuse permission (descriptive counts, never a probability
+  model, never used to authorize); persistent industrial intentions with declared-watch
+  monitoring (UNKNOWN fields/conditions fail closed); confidential discovery (cross-tenant
+  results fully invisible — no existence leaks); negative knowledge as first-class records
+  suppressing re-proposal by recorded rejection (not similarity); value attribution
+  preserving ledger stages exactly (strict progression; never merged or promoted);
+  exact decimal amounts only.
+- **Tests:** `tests/test_discovery_network_g08.py` = 5 passed. Combined suites: 71 passed,
+  1 skipped.
