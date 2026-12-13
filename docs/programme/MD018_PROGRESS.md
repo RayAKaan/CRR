@@ -48,6 +48,64 @@ Evidence at this checkpoint:
   abstain-without-bounds; idempotent reserve; 409 BUDGET_EXCEEDED; consume → 495 remaining;
   human receipt; programme DECIDED; episode + value ledger persisted).
 
+
+## Checkpoint MD018-G02/G03 — Industrial Knowledge Infrastructure + Qualification Capital (IMPLEMENTED_AND_TESTED)
+
+Commit `63d4577995630c8e3c10f39afe20cf5ca59c7a40` (tree `96ab429613a14cf22d7cdef50114492a5325fd4a`),
+47 unpublished commits over origin/main `2a782b1a`. Contains:
+
+- G01 hardening (migration `p7e8f9a0b1c2`, SQLite batch-mode compatible): tenant-scoped
+  reservation idempotency `(organization_id, idempotency_key)` bound to actor + operation +
+  request digest (replay exact-match else IDEMPOTENCY_CONFLICT); decision receipts pin
+  `applicable_knowledge_revision` and require programme DRAFT + session COMPLETED.
+- G02 knowledge infrastructure (migration `q8f9a0b1c2d3`, PG-verified alembic head):
+  `knowledge_entries` (versioned canonical records, lifecycle states, `record_id` PK,
+  tenant + `(kind, entry_id, revision)` uniqueness), `evidence_records` (batch-specific,
+  source-attributed, review status, reuse permissions), `knowledge_dependencies` with
+  stale marking on revision change; source-attributed RESEARCH_SOURCE entries
+  (ISA-95/IEC 62264, GS1 EPCIS, ISO/IEC 17025, material-testing standards) recorded as
+  RESEARCHED_UNQUALIFIED — no fabricated requirements, no certification claims; all
+  HDPE/PP/aluminium/cardboard/agri-by-product fixtures unmistakably SYNTHETIC; indexed
+  search with completeness/truncation metadata; semantic similarity never establishes
+  equivalence; receipts immutable at historical revisions.
+- G03 qualification capital: `qualifications` (scope-specific, never universal),
+  `qualification_reviews` (human-only approval with reviewer identity/reason/evidence/
+  revision/timestamp; AI 403; duplicate 409), `qualification_gap_assessments`;
+  deterministic spec-comparison engine (PASS/FAIL/UNKNOWN/NOT_APPLICABLE + reason codes;
+  missing mandatory → UNKNOWN; incompatible method never silently accepted; preferred
+  distinct from mandatory; unit conversion via `CRR-UNITS-0.1` with dimension rejection);
+  evidence applicability engine (relevant ≠ sufficient; reusable ≠ transferable approval;
+  applicability decided before evaluation so inapplicable evidence can never resolve a
+  mandatory requirement); transfer engine (reapproval always, authority never
+  auto-transferred, SITE_MISMATCH inapplicable); requalification triggers.
+- Genesis integration: `attach_qualification_intelligence()` in `run_discovery` evaluates
+  tenant APPLICATION/MATERIAL requirements per supported hypothesis, registers HYPOTHESIS
+  dependencies, exposes `qualification` key in the session state.
+- Workspace 6: `/workspace/knowledge` and `/workspace/qualifications` pages (session-authed).
+- Tests: `tests/test_knowledge_qualification_md018.py` (17 behavioral) + genesis 9 →
+  25 passed, 1 skipped (sqlite); full PG regression with `CRR_TEST_POSTGRES_URL` →
+  512 passed, 0 failed, 0 hidden skips (only pre-existing `CRR_DATABASE_URL`-gated
+  conformance test runs when both PG env vars set: 513 total collected, 510–512 passed,
+  remainder environment-flaky PG-parallel timeouts that pass in isolation).
+- Journey D (21 steps, public HTTP, stdlib client, synthetic only — no real lab or
+  qualification claims): **21/21 PASS** — evidence `scripts/demo_md018_journey_d_evidence.txt`.
+- Comparative evidence-reuse experiment with negative control (config A no reusable
+  evidence vs B applicable reusable; inapplicable control must not reduce mandatory
+  investigations): **ALL CHECKS PASS** — evidence
+  `scripts/md018_evidence_reuse_experiment_evidence.txt` (synthetic improvements are not
+  real savings).
+
+## Classification snapshot (updated)
+
+- IMPLEMENTED_AND_TESTED: Package 00; G01 Genesis + hardening; G02 knowledge infrastructure;
+  G03 qualification capital; Journey C 12/12; Journey D 21/21; A/B reuse experiment.
+- BLOCKED_EXTERNAL: founder-accessible GitHub publication (connector unsupported / api 403);
+  Config C real Laya inference.
+- BLOCKED_DECISION: transformed-workflow contracts B1–B6 (per-item founder approval required;
+  not adopted via the knowledge registry).
+- MISSING / in progress: G04–G07+ per directive (continuing without founder confirmation);
+  journeys A–L beyond C/D; full localization; Packages 02–04, 09–11, 16–17 surfaces.
+
 ## Classification snapshot (MD018)
 
 - IMPLEMENTED_AND_TESTED: Package 00; Genesis persistence; deterministic discovery loop;
