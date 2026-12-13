@@ -98,9 +98,11 @@ and honest status. Gates A–J and the 70.11 verdicts are reported separately in
   (76) in bounded chunks under `CRR_TEST_POSTGRES_URL`, recording the full
   per-file inventory — no denominator reduction. Latest full run recorded in
   `local-verification/results.json` (see FC10).
-- Prior ad-hoc full-PG batch run: 76/76 files pass (2 initial env failures —
-  missing pg_dump PATH, pre-migration tree — both resolved and re-passed:
-  27 passed incl. migrations + postgres foundation).
+- Full PG regression via the unified runner: **82 test files in 7 bounded
+  chunks, 663 passed, 0 failed, 0 skipped**, full per-file inventory in
+  `local-verification/results.json` (stage REGRESSION-PG). SQLite regression:
+  81 files, 636 passed, 0 failed, 1 skipped (the skip is the PG-gated test,
+  which passes under PG — 0 skipped there).
 
 ## FC10 — Local verification package: unified resumable runner
 - `verify.py` extended: stages PREREQ, INSTALL, MIGRATE-SQLITE,
@@ -109,7 +111,11 @@ and honest status. Gates A–J and the 70.11 verdicts are reported separately in
   EMBED-01, SWAP-01, QUAL-01, CAL-01, LEARN-01, BROWSER-01, SYS-01 — every
   required stage explicitly statused PASS/BLOCKED/FAILED, never silently
   omitted; `--resume` carries prior PASS stages; the runner refuses exit-0
-  when any required stage is omitted (exit 2). Latest full run:
+  when any required stage is omitted (exit 2). GEN-01 is BLOCKED unless a
+  real (non-synthetic, non-fallback) provider is allowlisted — contract tests
+  are never reported as real inference. Latest full clean-tree run:
+  **19 PASS, 3 BLOCKED (LAYA-01 hardware gate, GEN-01 no real provider,
+  BROWSER-01 no registered BROWSER dependency), 0 FAILED, 0 OMITTED** →
   `local-verification/results.json`.
 
 ## FC11 — Reproducible release candidate + source delivery

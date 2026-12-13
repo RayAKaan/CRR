@@ -1,25 +1,23 @@
 {
- "started_at": "2026-12-13T13:19:22.543909+00:00",
+ "started_at": "2026-12-13T13:49:56.415845+00:00",
  "host": "e2b.local",
  "resumed": false,
  "stages": {
-  "SYS-01": {
-   "status": "PASS",
+  "GEN-01": {
+   "status": "BLOCKED",
    "detail": {
-    "health": 200,
-    "openapi": 200,
-    "sections": 17,
-    "paths": 128
+    "reason": "no real (non-synthetic, non-fallback) provider on the explicit allowlist; contract tests are not real-model evidence. Real inference requires an approved provider (e.g. external-generative-http with credentials) on the local host.",
+    "allowlist": []
    },
-   "elapsed_seconds": 2.16,
-   "description": "full-system in-process smoke (app boot, health, OpenAPI, 17 workspace sections)",
-   "hardware_dependent": false
+   "elapsed_seconds": 0.0,
+   "description": "generative provider inference (requires approved provider allowlist)",
+   "hardware_dependent": true
   }
  },
- "finished_at": "2026-12-13T13:19:24.699974+00:00",
+ "finished_at": "2026-12-13T13:49:56.415896+00:00",
  "summary": {
-  "passed": 1,
-  "blocked": 0,
+  "passed": 0,
+  "blocked": 1,
   "failed": 0,
   "total": 1,
   "required": 1,

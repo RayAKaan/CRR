@@ -330,17 +330,25 @@ def _stage_laya() -> tuple[str, dict]:
 
 
 def _stage_generative() -> tuple[str, dict]:
+    """GEN-01: REAL generative inference. Contract tests alone are NOT real
+    inference — a PASS here requires a non-synthetic, non-fallback provider key
+    on the explicit allowlist. Otherwise BLOCKED, honestly."""
     providers = os.environ.get("CRR_INTELLIGENCE_PROVIDERS", "")
-    if "synthetic-reasoning" in providers and len(providers.split(",")) == 1:
+    keys = {k.strip() for k in providers.split(",") if k.strip()}
+    real = keys - {"synthetic-reasoning", "deterministic-fallback"}
+    if not real:
         return "BLOCKED", {
-            "reason": "only the synthetic-reasoning adapter is allowlisted on the VPS; "
-                      "real inference needs an approved provider on the local host"
+            "reason": "no real (non-synthetic, non-fallback) provider on the explicit "
+                      "allowlist; contract tests are not real-model evidence. Real "
+                      "inference requires an approved provider (e.g. "
+                      "external-generative-http with credentials) on the local host.",
+            "allowlist": sorted(keys),
         }
     rc, out = run([PY, "-m", "pytest", "tests/test_intelligence_g04.py", "-q", "-p", "no:cacheprovider"],
                   env={"CRR_INTELLIGENCE_PROVIDERS": providers,
                        "CRR_INTELLIGENCE_TASKS_EVALUATED": "1"}, timeout=600)
     tail = out.strip().splitlines()[-1] if out.strip() else "no output"
-    return ("PASS" if rc == 0 else "FAIL"), {"tail": tail}
+    return ("PASS" if rc == 0 else "FAIL"), {"tail": tail, "providers": sorted(keys)}
 
 
 def _stage_perf() -> tuple[str, dict]:
