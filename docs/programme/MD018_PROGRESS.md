@@ -275,3 +275,16 @@ integrated into the G01 deterministic loop as a PROPOSE-only layer:
   attribution and injection scanning (agent content is evidence-only, never instructions).
   UNKNOWN job kinds/surfaces fail closed; authorization boundaries unchanged.
 - **Tests:** `tests/test_cloud_jobs_g10.py` = 8 passed. Combined suites: 87 passed, 1 skipped.
+
+## G11 checkpoint (51c0e0d) — Industrial Simulation and Research Lab
+
+- **Committed:** `51c0e0d` on `release/crr-v1-candidate`.
+- **Module:** `src/crr/simulation_lab.py` — declared seeded `SyntheticEnvironment`
+  (materials/stages/demands/capacity, exact Decimal validation, fail-closed);
+  `run_environment` is fully deterministic with a sha256 canonical digest;
+  `reproducibility_check` proves N identical runs; `FROZEN_CASES` pin expected
+  digests and `run_frozen_suite` verifies them — any drift in inputs, ordering
+  or arithmetic fails the case. The lab exposes no contract/reservation/execution/
+  budget/provider surface; results are labeled SYNTHETIC evidence only.
+- **Tests:** `tests/test_simulation_lab_g11.py` = 6 passed (incl. drift detection
+  via tampered digest and changed seed). Combined suites: 93 passed, 1 skipped.
