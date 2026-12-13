@@ -1,0 +1,248 @@
+{
+ "started_at": "2026-12-13T12:14:26.156594+00:00",
+ "host": "e2b.local",
+ "stages": {
+  "PREREQ": {
+   "status": "PASS",
+   "detail": {
+    "python_version": "3.13.18",
+    "os": "Linux-6.1.190+-x86_64-with-glibc2.41",
+    "venv_present": true,
+    "uv_lock_present": true,
+    "postgres_client": true,
+    "mem_total_kb": 2030376,
+    "laya_hardware_gate_pass": false
+   },
+   "elapsed_seconds": 0.0,
+   "description": "prerequisite check (python, lockfile, memory, postgres client)",
+   "hardware_dependent": false
+  },
+  "INSTALL": {
+   "status": "PASS",
+   "detail": {
+    "import_ok": true,
+    "version_line": "0.1.0"
+   },
+   "elapsed_seconds": 1.52,
+   "description": "verify reproducible install (uv lock check + venv import of crr)",
+   "hardware_dependent": false
+  },
+  "MIGRATE-SQLITE": {
+   "status": "PASS",
+   "detail": {
+    "seed_rc": 0,
+    "tail": "numeric CHECK constraints for decimal-text columns.\nINFO  [alembic.runtime.migration] Running upgrade r1a2b3c4d5e6 -> s2a3b4c5d6e7, MD018 G06: exact numeric CHECK constraints for decimal-text columns."
+   },
+   "elapsed_seconds": 2.38,
+   "description": "alembic migrations to head on a fresh SQLite DB + model/migration parity",
+   "hardware_dependent": false
+  },
+  "REGRESSION-SQLITE": {
+   "status": "PASS",
+   "detail": {
+    "files": 74,
+    "chunks": 7,
+    "passed": 595,
+    "failed": 0,
+    "skipped": 1,
+    "chunk_summaries": [
+     "81 passed, 1 warning in 20.34s",
+     "70 passed, 1 warning in 6.76s",
+     "139 passed, 1 warning in 15.16s",
+     "110 passed, 1 warning in 68.17s (0:01:08)",
+     "105 passed, 1 skipped, 1 warning in 8.90s",
+     "79 passed, 1 warning in 33.11s",
+     "11 passed, 1 warning in 2.63s"
+    ]
+   },
+   "elapsed_seconds": 186.25,
+   "description": "full chunked pytest regression on SQLite (72 files)",
+   "hardware_dependent": false
+  },
+  "REGRESSION-PG": {
+   "status": "PASS",
+   "detail": {
+    "rc": 0,
+    "tail": "27 passed, 1 warning in 23.33s",
+    "url_host": "127.0.0.1:55432/crr_md017_test"
+   },
+   "elapsed_seconds": 26.5,
+   "description": "PostgreSQL regression (test_postgres_foundation + migrations) when CRR_PG_URL set",
+   "hardware_dependent": false
+  },
+  "FROZEN-CASES": {
+   "status": "PASS",
+   "detail": {
+    "scale_all": true,
+    "scale_passed": 200,
+    "scale_cases": 200,
+    "leak_free": true,
+    "leaks": [],
+    "base_all": true,
+    "base_cases": 2
+   },
+   "elapsed_seconds": 1.72,
+   "description": "simulation lab frozen suite (200 scale cases + 2 base) all pass, leak-free",
+   "hardware_dependent": false
+  },
+  "BENCHMARKS": {
+   "status": "PASS",
+   "detail": {
+    "statuses": {
+     "A": "EXECUTED",
+     "B": "EXECUTED",
+     "C": "BLOCKED",
+     "D": "PARTIAL",
+     "E": "EXECUTED",
+     "F": "EXECUTED",
+     "G": "EXECUTED"
+    },
+    "suite_digest": "e36f2adb65a7678570ac3495888aaefc89ddfa03ac9d1cc9c2fadeba3a3e952e"
+   },
+   "elapsed_seconds": 4.47,
+   "description": "benchmark arms A-G: executable arms EXECUTED, inference arms honestly BLOCKED",
+   "hardware_dependent": false
+  },
+  "ASSURANCE": {
+   "status": "PASS",
+   "detail": {
+    "checks": [
+     {
+      "id": "integration.imports",
+      "area": "integration",
+      "description": "G04-G13 modules import cleanly; no laya/torch/transformers",
+      "passed": true,
+      "detail": "imported 7 modules: crr.genesis_voi, crr.industrial_economics, crr.discovery_network, crr.workspace_i18n, crr.cloud_jobs, crr.simulation_lab, crr.genesis_generative"
+     },
+     {
+      "id": "reliability.frozen_cases",
+      "area": "reliability",
+      "description": "frozen evaluation cases pass (deterministic digests)",
+      "passed": true,
+      "detail": "2/2 frozen cases passed"
+     },
+     {
+      "id": "integration.voi_invariants",
+      "area": "integration",
+      "description": "VOI invariants: exact EVPI, distributions must sum to exactly 1",
+      "passed": true,
+      "detail": "EVPI=20 exact; sum!=1 rejected (no renormalization)"
+     },
+     {
+      "id": "integration.economics",
+      "area": "integration",
+      "description": "industrial economics exact + conservation invariants",
+      "passed": true,
+      "detail": "conforming=87.40; accounted=95.00 <= 100"
+     },
+     {
+      "id": "reliability.jobs_usage",
+      "area": "reliability",
+      "description": "job retry terminates; usage cap fail-closed; HUMAN_REQUIRED never auto-run",
+      "passed": true,
+      "detail": "retry terminates FAILED; HUMAN_REQUIRED never claimed; cap fail-closed"
+     },
+     {
+      "id": "integration.i18n",
+      "area": "integration",
+      "description": "i18n catalogue complete both locales; role nav fail-closed",
+      "passed": true,
+      "detail": "23 keys x 2 locales complete; roles fail closed"
+     },
+     {
+      "id": "integration.discovery_network",
+      "area": "integration",
+      "description": "learning permission gating + value-stage progression",
+      "passed": true,
+      "detail": "permission-gated learning; stage progression strict"
+     }
+    ],
+    "passed": 7,
+    "total": 7,
+    "all_passed": true,
+    "label": "assurance evidence only \u2014 never authorization"
+   },
+   "elapsed_seconds": 1.58,
+   "description": "G13 in-process assurance checks (7 checks)",
+   "hardware_dependent": false
+  },
+  "JOURNEYS": {
+   "status": "PASS",
+   "detail": {
+    "demo_md018_journey_b.py": {
+     "rc": 0,
+     "summary": "=== MD018 JOURNEY B (G05): 11/11 PASS ==="
+    },
+    "demo_md018_journey_c2.py": {
+     "rc": 0,
+     "summary": "=== MD018 JOURNEY C2 (G06): 14/14 PASS ==="
+    },
+    "demo_md018_journey_g07.py": {
+     "rc": 0,
+     "summary": "=== MD018 JOURNEY G07: 7/7 PASS ==="
+    },
+    "demo_md018_journey_g12.py": {
+     "rc": 0,
+     "summary": "=== MD018 JOURNEY G12: 9/9 PASS ==="
+    },
+    "demo_md018_journeys_final.py": {
+     "rc": 0,
+     "summary": "=== MD018-FINAL JOURNEYS (A,F,G,H,I,J,K,L): 16/16 PASS ==="
+    }
+   },
+   "elapsed_seconds": 5.24,
+   "description": "HTTP journeys against a running demo server (B, C2, G07, G12, A/F/G/H/I/J/K/L)",
+   "hardware_dependent": false
+  },
+  "LAYA-01": {
+   "status": "BLOCKED",
+   "detail": {
+    "reason": "Laya hardware gate: MemTotal 2030376 kB < 8 GB; ProviderDisabledError preserved; never retry on this host",
+    "mem_total_kb": 2030376
+   },
+   "elapsed_seconds": 0.0,
+   "description": "Laya native inference (hardware-gated)",
+   "hardware_dependent": true
+  },
+  "GEN-01": {
+   "status": "PASS",
+   "detail": {
+    "tail": "21 passed, 1 warning in 2.79s"
+   },
+   "elapsed_seconds": 3.99,
+   "description": "generative provider inference (requires approved provider allowlist)",
+   "hardware_dependent": true
+  },
+  "PERF": {
+   "status": "PASS",
+   "detail": {
+    "requests": 64,
+    "workers": 16,
+    "p50_ms": 16.9,
+    "p95_ms": 72.47,
+    "max_ms": 84.21
+   },
+   "elapsed_seconds": 0.16,
+   "description": "performance/concurrency smoke: parallel API reads within budget",
+   "hardware_dependent": false
+  },
+  "BACKUP-RESTORE": {
+   "status": "PASS",
+   "detail": {
+    "bundle_sha256": "693fefeb0615a40b61df0eed6e1c93aed3ebc533d87dcbc3db23fff1b7476467",
+    "restored_HEAD": "f4847ccd52a4bd275503a0f3c979d4c89b9c5bf7",
+    "spot_test": "5 passed in 1.29s"
+   },
+   "elapsed_seconds": 2.19,
+   "description": "recovery bundle restore into fresh clone + identity + test spot-check",
+   "hardware_dependent": false
+  }
+ },
+ "finished_at": "2026-12-13T12:18:22.162271+00:00",
+ "summary": {
+  "passed": 12,
+  "blocked": 1,
+  "failed": 0,
+  "total": 13
+ }
+}

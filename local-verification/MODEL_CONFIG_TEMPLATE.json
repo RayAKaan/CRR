@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "providers": [
+    {
+      "name": "laya-native",
+      "type": "local-inference",
+      "model_path": "/models/<approved-model>",
+      "model_sha256": "<expected sha256 — verified before load>",
+      "revision": "<pinned revision string>",
+      "hardware_gate_gb_ram": 8,
+      "enabled": false,
+      "note": "enabled only on a host with >= 8 GB RAM; VPS load is disabled by policy"
+    },
+    {
+      "name": "synthetic-reasoning",
+      "type": "synthetic-adapter",
+      "enabled": true,
+      "note": "deterministic contract-test adapter; outputs labeled synthetic; never real inference"
+    }
+  ],
+  "routing": {
+    "pin_revision": true,
+    "fallback": "deterministic-core",
+    "abstain_on_unknown": true
+  },
+  "limits": {
+    "max_context_tokens": 128000,
+    "timeout_seconds": 60,
+    "max_concurrency": 4,
+    "cache_enabled": true,
+    "max_retries": 2
+  }
+}

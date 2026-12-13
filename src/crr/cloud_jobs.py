@@ -350,3 +350,59 @@ def scan_agent_content(text: str) -> dict[str, Any]:
         "treatment": "evidence-only" if flags else "evidence-only",
         "acted_on_as_instructions": False,
     }
+
+
+# ---------------------------------------------------------------------------
+# webhook security: HMAC-SHA256 signatures (sign + verify, constant-time)
+# ---------------------------------------------------------------------------
+
+
+def sign_webhook_payload(secret: str, timestamp: str, body: bytes) -> str:
+    """Compute the webhook signature header value.
+
+    Signature = HMAC-SHA256(secret, f"{timestamp}.{body}") as hex. The
+    timestamp is included to bound replay windows; verification rejects stale
+    timestamps (see verify_webhook_signature).
+    """
+    import hashlib
+    import hmac
+
+    if not secret:
+        raise CloudError("webhook secret is required for signing.")
+    mac = hmac.new(
+        secret.encode("utf-8"), f"{timestamp}.".encode() + body, hashlib.sha256
+    )
+    return f"t={timestamp},v1={mac.hexdigest()}"
+
+
+def verify_webhook_signature(
+    secret: str, body: bytes, signature_header: str, *, max_age_seconds: int = 300
+) -> bool:
+    """Verify a webhook signature header; fail-closed (False) on any problem.
+
+    Rejects: missing/malformed header, wrong scheme, bad timestamp (stale or
+    future beyond tolerance), and signature mismatch (constant-time compare).
+    """
+    import hashlib
+    import hmac
+    import time
+
+    if not secret or not signature_header or not body:
+        return False
+    parts = dict(
+        p.split("=", 1) for p in signature_header.split(",") if "=" in p
+    )
+    ts_raw, v1 = parts.get("t"), parts.get("v1")
+    if ts_raw is None or v1 is None:
+        return False
+    try:
+        ts = int(ts_raw)
+    except ValueError:
+        return False
+    now = int(time.time())
+    if abs(now - ts) > max_age_seconds:
+        return False  # replay protection: stale or future timestamp
+    expected = hmac.new(
+        secret.encode("utf-8"), f"{ts_raw}.".encode() + body, hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(expected, v1)

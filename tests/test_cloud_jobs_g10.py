@@ -152,3 +152,33 @@ def test_agent_content_injection_scan_is_evidence_only():
     assert r["acted_on_as_instructions"] is False and r["injection_flags"]
     r2 = scan_agent_content("Here is the material test report summary.")
     assert r2["acted_on_as_instructions"] is False and r2["injection_flags"] == []
+
+
+# --- webhook HMAC security (MD018-FINAL S9) --------------------------------------
+
+
+def test_webhook_sign_verify_roundtrip_and_replay_protection():
+    import time
+
+    from crr.cloud_jobs import sign_webhook_payload, verify_webhook_signature
+
+    secret = "whsec-test-only-not-a-real-credential"
+    body = b'{"event_type":"run.completed","id":"e1"}'
+    ts = str(int(time.time()))
+    sig = sign_webhook_payload(secret, ts, body)
+    assert verify_webhook_signature(secret, body, sig) is True
+    # tampered body rejected
+    assert verify_webhook_signature(secret, body + b"x", sig) is False
+    # wrong secret rejected
+    assert verify_webhook_signature("other", body, sig) is False
+    # stale timestamp rejected (replay protection)
+    old = str(int(time.time()) - 10000)
+    stale_sig = sign_webhook_payload(secret, old, body)
+    assert verify_webhook_signature(secret, body, stale_sig) is False
+    # malformed header rejected
+    assert verify_webhook_signature(secret, body, "garbage") is False
+    assert verify_webhook_signature(secret, body, "") is False
+    assert verify_webhook_signature("", body, sig) is False
+    # missing secret on sign fails closed
+    with pytest.raises(CloudError):
+        sign_webhook_payload("", ts, body)
