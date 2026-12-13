@@ -645,6 +645,8 @@ def issue_receipt(
             **gs.GENESIS_PROVENANCE,
             "author": "human_actor",
             "actor_id": principal.actor_id,
+            "advisory_run_ids": (p.provenance or {}).get("generative_advisory_run_ids", []),
+            "advisory_synthetic_only": True,
         },
         created_at=_now(),
     )

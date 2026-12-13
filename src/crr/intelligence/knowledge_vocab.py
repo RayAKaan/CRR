@@ -66,7 +66,37 @@ _CAPABILITY_INTENT: dict[str, str] = {
     "unclear": "unclear (no capacity/permits/readiness inferred)",
 }
 
+_DISCOVERY_FOCUS: dict[str, str] = {
+    "materials": "focus discovery on candidate materials",
+    "applications": "focus discovery on candidate applications",
+    "transformations": "focus discovery on transformation routes",
+    "blockers": "focus discovery on unresolved blockers",
+    "economics": "focus discovery on economic scenarios",
+    "all": "balanced focus (advisory only)",
+    "unknown": "cannot be determined (abstain)",
+}
+
+_INVERSE_MATERIAL: dict[str, str] = {
+    "polymer": "polymer feedstock could produce the target (advisory)",
+    "metal": "metal feedstock could produce the target (advisory)",
+    "paper_cardboard": "paper/cardboard feedstock could produce the target (advisory)",
+    "agri_byproduct": "agricultural by-product feedstock could produce the target (advisory)",
+    "unknown": "cannot be determined from declared text (abstain)",
+}
+
+_BLOCKER_TYPE: dict[str, str] = {
+    "qualification": "qualification/scope gap",
+    "evidence": "missing or inapplicable evidence",
+    "economics": "economic bound or missing scenario input",
+    "capacity": "capacity/allocation constraint",
+    "scope": "out-of-scope or cross-tenant request",
+    "unknown": "unclassified (route to human review)",
+}
+
 _REGISTRY: dict[str, dict[str, dict[str, str]]] = {
+    "discovery_focus": _DISCOVERY_FOCUS,
+    "inverse_material": _INVERSE_MATERIAL,
+    "blocker_type": _BLOCKER_TYPE,
     "material_classification": _MATERIAL_CLASS,
     "origin_classification": _ORIGIN,
     "condition_classification": _CONDITION,

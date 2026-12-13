@@ -1,0 +1,14 @@
+MD018 Journey B (G05) — base=http://127.0.0.1:8390 tag=32cb4af8
+  step  1 [PASS] intent created — code=200
+  step  2 [PASS] inference budget created (explicit input) — code=200
+  step  3 [PASS] discovery run returns generative advisory summary — code=200 suggestions=3
+  step  4 [PASS] suggestions advisory+synthetic+pinned+durable run ids — runs=3
+  step  5 [PASS] deterministic statuses unchanged — statuses=['REJECTED', 'SUPPORTED', 'UNRESOLVED']
+  step  6 [PASS] G02 alternatives reviewed non-speculative only — materials=0
+  step  7 [PASS] generative state persisted on session
+  step  8 [PASS] receipt carries advisory run ids (human-only) — code=200
+  step  9 [PASS] no generative bounds -> generative None (explicit activation) — code=200
+  step 10 [PASS] no budget -> generative skipped, deterministic intact — code=200
+  step 11 [PASS] unauthenticated run refused (401) — code=401
+
+=== MD018 JOURNEY B (G05): 11/11 PASS ===

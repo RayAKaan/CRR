@@ -185,6 +185,60 @@ def build_task_registry() -> TaskRegistry:
                 "accuracy on this task: 25%)"
             ),
         ),
+        TaskSpec(
+            task_id="discovery-focus",
+            version=1,
+            lifecycle=TaskLifecycle.DRAFT,
+            description=(
+                "MD018 G05: propose a discovery focus for an objective text. Advisory "
+                "only; the deterministic loop's coverage disclosure stays authoritative."
+            ),
+            risk_class=RiskClass.LOW,
+            language="en",
+            input_fields=("state_text",),
+            output_schema={"focus": AnswerKind.CHOICE},
+            candidate_vocabulary="discovery_focus",
+            deterministic_authority=(
+                "deterministic bounded search and its coverage disclosure; "
+                "speculative never marked feasible"
+            ),
+        ),
+        TaskSpec(
+            task_id="inverse-discovery",
+            version=1,
+            lifecycle=TaskLifecycle.DRAFT,
+            description=(
+                "MD018 G05: given a desired output, name feedstock families that could "
+                "produce it. Advisory only; deterministic transformation matching is "
+                "authoritative and unknown blocks."
+            ),
+            risk_class=RiskClass.HIGH,
+            language="en",
+            input_fields=("state_text",),
+            output_schema={"feedstock": AnswerKind.CHOICE},
+            candidate_vocabulary="inverse_material",
+            deterministic_authority=(
+                "deterministic transformation feasibility; missing mandatory "
+                "information still blocks"
+            ),
+        ),
+        TaskSpec(
+            task_id="blocker-diagnosis",
+            version=1,
+            lifecycle=TaskLifecycle.DRAFT,
+            description=(
+                "MD018 G05: classify an unresolved blocker for the investigation plan. "
+                "Advisory only; gap assessments (G03) remain authoritative."
+            ),
+            risk_class=RiskClass.HIGH,
+            language="en",
+            input_fields=("state_text",),
+            output_schema={"blocker": AnswerKind.CHOICE},
+            candidate_vocabulary="blocker_type",
+            deterministic_authority=(
+                "G03 gap assessment and deterministic blocker classification"
+            ),
+        ),
     ]
     for spec in specs:
         registry.register(spec)

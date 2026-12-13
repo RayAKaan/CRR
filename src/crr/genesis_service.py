@@ -403,8 +403,27 @@ def run_discovery(
         db, org=org, session_row=session_row, programme=programme, registry=registry, now=now
     )
     db.flush()
+    # MD018 G05: generative discovery layer (explicit activation only; advisory;
+    # fails closed without an inference budget; deterministic result unchanged)
+    generative = None
+    from crr.genesis_generative import attach_generative_intelligence, generative_enabled
+
+    if generative_enabled(session_row):
+        from crr.intelligence.service import default_service
+
+        generative = attach_generative_intelligence(
+            db,
+            org=org,
+            session_row=session_row,
+            programme=programme,
+            registry=registry,
+            service=default_service(),
+            now=now,
+        )
+        db.flush()
     return {
         "qualification": qual,
+        "generative": generative,
         "session_id": session_row.id,
         "programme_id": programme.id,
         "episode_id": episode.id,
