@@ -90,6 +90,9 @@ class DiscoverySession(Base):
     bounds: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     knowledge_revision: Mapped[str] = mapped_column(String(80), nullable=False, default="")
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="ACTIVE")
+    mode: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="EXPLORE", server_default="EXPLORE"
+    )
     state: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     coverage_disclosure: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     created_by: Mapped[str] = mapped_column(String(80), nullable=False)

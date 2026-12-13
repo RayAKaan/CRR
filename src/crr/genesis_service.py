@@ -67,6 +67,50 @@ GENESIS_PROVENANCE = {
     "note": "deterministic discovery loop; no model inference claimed",
 }
 
+# MD018-FINAL-CLOSURE FC02: the eight user-facing discovery modes. A session is
+# created in exactly one mode; the mode governs which operations are permitted
+# and how results are labeled. Modes are validated fail-closed.
+SESSION_MODES = (
+    "EXPLORE",      # forward discovery: hypotheses from resources/capabilities
+    "EXPLOIT",      # forward + inverse discovery with routing/optimization emphasis
+    "INVESTIGATE",  # economically directed investigation (EVSI/VOI, justified stop)
+    "COMPARE",      # Genesis vs declared fixed policy on the SAME declared model
+    "PLAN",         # investigation/portfolio planning only; explicit STOP allowed
+    "SIMULATE",     # synthetic-labeled scenario simulation; never labeled EVSI
+    "REVIEW",       # read-only review of hypotheses/episodes; never mutates
+    "LEARN",        # permission-gated learning episode emission
+)
+
+# Persistent resumable lifecycle: ACTIVE <-> PAUSED, terminal COMPLETED/STOPPED.
+SESSION_STATUSES = ("ACTIVE", "PAUSED", "COMPLETED", "STOPPED")
+
+MODE_REQUIRES_LEARNING_PERMISSION = {"LEARN"}
+MODE_READ_ONLY = {"REVIEW"}
+MODE_SYNTHETIC_LABELED = {"SIMULATE", "COMPARE"}
+
+
+def validate_session_mode(mode: Any) -> str:
+    """Fail-closed validation of a user mode; anything else is rejected."""
+    if not isinstance(mode, str) or mode not in SESSION_MODES:
+        raise GenesisError(
+            f"Unknown session mode {mode!r}; allowed modes: {list(SESSION_MODES)}."
+        )
+    return mode
+
+
+def validate_session_status_transition(old: str, new: str) -> None:
+    """Resumable state machine: ACTIVE<->PAUSED; STOPPED/COMPLETED are terminal."""
+    allowed = {
+        ("ACTIVE", "PAUSED"),
+        ("PAUSED", "ACTIVE"),
+        ("ACTIVE", "STOPPED"),
+        ("PAUSED", "STOPPED"),
+        ("ACTIVE", "COMPLETED"),
+        ("PAUSED", "COMPLETED"),
+    }
+    if (old, new) not in allowed:
+        raise GenesisError(f"Illegal session status transition {old} -> {new}.")
+
 MAX_DEFAULT_SOURCES = 25
 MAX_DEFAULT_HYPOTHESES = 200
 

@@ -36,9 +36,14 @@ from crr.genesis_schemas import (
     ReserveInput,
     SequentialPlanInput,
     SessionInput,
+    SessionTransitionInput,
     SettleInput,
 )
-from crr.genesis_service import GenesisError
+from crr.genesis_service import (
+    GenesisError,
+    validate_session_mode,
+    validate_session_status_transition,
+)
 
 router = APIRouter()
 
@@ -228,6 +233,10 @@ def create_session(
         gs.DiscoveryBounds.from_dict(body.bounds or {})
     except GenesisError as exc:
         _fail(request, 422, "INVALID_BOUNDS", "VALIDATION", str(exc))
+    try:
+        mode = validate_session_mode(body.mode)
+    except GenesisError as exc:
+        _fail(request, 422, "INVALID_MODE", "VALIDATION", str(exc))
     row = DiscoverySession(
         id=body.id,
         organization_id=org,
@@ -236,7 +245,8 @@ def create_session(
         bounds=body.bounds or {},
         knowledge_revision=objective.get("knowledge_revision", ""),
         status="ACTIVE",
-        state={"created_from": "api", "runs": 0},
+        mode=mode,
+        state={"created_from": "api", "runs": 0, "mode": mode, "transitions": []},
         coverage_disclosure={"disclosure": "No discovery run executed yet."},
         created_by=principal.actor_id,
         provenance=gs.GENESIS_PROVENANCE,
@@ -256,6 +266,7 @@ def _session_data(row: DiscoverySession) -> dict[str, Any]:
         "bounds": row.bounds,
         "knowledge_revision": row.knowledge_revision,
         "status": row.status,
+        "mode": row.mode,
         "state": row.state,
         "coverage_disclosure": row.coverage_disclosure,
         "provenance": row.provenance,
@@ -274,6 +285,32 @@ def run_session(
     row = _get(session, DiscoverySession, principal.organization_id, session_id, request)
     if row.status not in ("ACTIVE", "PAUSED"):
         _fail(request, 409, "SESSION_NOT_RUNNABLE", "DOMAIN_CONFLICT", "Session is not runnable.")
+    mode = validate_session_mode(row.mode)
+    if mode == "REVIEW":
+        # read-only mode: report existing hypotheses/episodes; never mutates
+        hyps = session.scalars(
+            select(OpportunityHypothesis)
+            .where(
+                OpportunityHypothesis.organization_id == principal.organization_id,
+                OpportunityHypothesis.session_id == session_id,
+            )
+            .order_by(OpportunityHypothesis.id)
+        ).all()
+        session.commit()
+        return _envelope(request, {
+            "session_id": session_id,
+            "mode": mode,
+            "review_only": True,
+            "changed": False,
+            "hypotheses": [
+                {"id": h.id, "kind": h.hypothesis_kind, "status": h.status} for h in hyps
+            ],
+        })
+    if mode == "LEARN" and not (row.state or {}).get("learning_allowed", False):
+        _fail(
+            request, 409, "LEARNING_NOT_PERMITTED", "DOMAIN_CONFLICT",
+            "LEARN mode requires explicit LEARNING_ALLOWED data permission; fail-closed.",
+        )
     try:
         summary = gs.run_discovery(
             session,
@@ -284,9 +321,105 @@ def run_session(
     except GenesisError as exc:
         session.rollback()
         _fail(request, 422, "GENESIS_DOMAIN", "DOMAIN_CONFLICT", str(exc))
-    row.state = {**(row.state or {}), "runs": int((row.state or {}).get("runs", 0)) + 1}
+    summary = dict(summary)
+    summary["mode"] = mode
+    if mode in ("SIMULATE", "COMPARE"):
+        summary["synthetic_label"] = (
+            "SYNTHETIC simulation/comparison on synthetic data; not real-world evidence; "
+            "scenario-bound deltas are conservative bounds, never EVSI."
+        )
+    # re-read: run_discovery may have extended the persistent state itself
+    state = dict(row.state or {})
+    state["runs"] = int(state.get("runs", 0)) + 1
+    state["last_mode"] = mode
+    row.state = state
     session.commit()
     return _envelope(request, summary)
+
+
+def _transition(
+    session, request, principal, session_id: str, new_status: str, body: SessionTransitionInput
+):
+    row = _get(session, DiscoverySession, principal.organization_id, session_id, request)
+    if new_status == "STOPPED" and not (body.economic_justification or "").strip():
+        # explicit STOP requires an economic justification; never silent
+        _fail(request, 422, "JUSTIFICATION_REQUIRED", "VALIDATION",
+              "Stopping a session requires an explicit economic justification.")
+    try:
+        validate_session_status_transition(row.status, new_status)
+    except GenesisError as exc:
+        _fail(request, 409, "ILLEGAL_TRANSITION", "DOMAIN_CONFLICT", str(exc))
+    state = dict(row.state or {})
+    transitions = list(state.get("transitions", []))
+    transitions.append({
+        "from": row.status, "to": new_status,
+        "reason": body.reason, "economic_justification": body.economic_justification,
+        "at": _now().isoformat(),
+    })
+    state["transitions"] = transitions
+    row.state = state
+    row.status = new_status
+    row.updated_at = _now()
+    session.commit()
+    return _envelope(request, _session_data(row))
+
+
+@router.get("/v1/genesis/sessions")
+def list_sessions(
+    request: Request,
+    session: Annotated[Any, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("genesis:read"))],
+    mode: str | None = None,
+    status: str | None = None,
+):
+    q = select(DiscoverySession).where(
+        DiscoverySession.organization_id == principal.organization_id
+    )
+    if mode is not None:
+        validate_session_mode(mode)
+        q = q.where(DiscoverySession.mode == mode)
+    if status is not None:
+        q = q.where(DiscoverySession.status == status)
+    rows = session.scalars(q.order_by(DiscoverySession.id)).all()
+    return _envelope(request, [_session_data(r) for r in rows])
+
+
+@router.post("/v1/genesis/sessions/{session_id}/pause")
+def pause_session(
+    session_id: str,
+    request: Request,
+    session: Annotated[Any, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("genesis:write"))],
+    body: SessionTransitionInput | None = None,
+):
+    return _transition(
+        session, request, principal, session_id, "PAUSED", body or SessionTransitionInput()
+    )
+
+
+@router.post("/v1/genesis/sessions/{session_id}/resume")
+def resume_session(
+    session_id: str,
+    request: Request,
+    session: Annotated[Any, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("genesis:write"))],
+    body: SessionTransitionInput | None = None,
+):
+    # resume restores the persistent state verbatim — resumable by construction
+    return _transition(
+        session, request, principal, session_id, "ACTIVE", body or SessionTransitionInput()
+    )
+
+
+@router.post("/v1/genesis/sessions/{session_id}/stop")
+def stop_session(
+    session_id: str,
+    request: Request,
+    session: Annotated[Any, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("genesis:write"))],
+    body: SessionTransitionInput,
+):
+    return _transition(session, request, principal, session_id, "STOPPED", body)
 
 
 @router.get("/v1/genesis/sessions/{session_id}")

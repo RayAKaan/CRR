@@ -30,6 +30,14 @@ class SessionInput(BaseModel):
     objective: dict[str, Any] | None = None
     objective_text: str | None = Field(default=None, max_length=4000)
     bounds: dict[str, Any] = Field(default_factory=dict)
+    mode: str = Field(default="EXPLORE", max_length=24)
+
+
+class SessionTransitionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    reason: str = Field(default="", max_length=2000)
+    economic_justification: str = Field(default="", max_length=2000)
 
 
 class ScenarioInput(BaseModel):
