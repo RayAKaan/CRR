@@ -970,6 +970,50 @@ def plan_sequential(
     return _envelope(request, result)
 
 
+@router.post("/v1/genesis/sessions/{session_id}/investigate")
+def investigate_session(
+    session_id: str,
+    body: SequentialPlanInput,
+    request: Request,
+    session: Annotated[Any, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("genesis:write"))],
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+):
+    """FC03: full economic-investigation orchestration. Genesis itself calls
+    Bayes/EVSI, the bounded sequential policy, the exact portfolio optimizer,
+    the justified-STOP rule, and the atomic budget lifecycle (reserve on
+    proceed; explicit justified STOP with no spend otherwise)."""
+    row = _get(session, DiscoverySession, principal.organization_id, session_id, request)
+    if row.status not in ("ACTIVE", "PAUSED"):
+        _fail(request, 409, "SESSION_NOT_RUNNABLE", "DOMAIN_CONFLICT", "Session is not runnable.")
+    key = (idempotency_key or "").strip()
+    if not key:
+        _fail(request, 422, "IDEMPOTENCY_KEY_REQUIRED", "VALIDATION",
+              "Investigation orchestration requires an Idempotency-Key.")
+    digest = _api()._body_hash(body.model_dump(mode="json"))
+    try:
+        trace = gs.orchestrate_investigation(
+            session,
+            org=principal.organization_id,
+            actor=principal.actor_id,
+            session_row=row,
+            prior_raw=body.prior,
+            payoffs_raw=body.payoffs,
+            observation_models_raw=body.observation_models,
+            actions=body.actions,
+            budget_id=body.budget_id,
+            depth=body.depth,
+            idempotency_key=key,
+            request_digest=digest,
+            now=_now(),
+        )
+    except GenesisError as exc:
+        session.rollback()
+        _fail(request, 422, "VOI_DOMAIN", "DOMAIN_CONFLICT", str(exc))
+    session.commit()
+    return _envelope(request, trace)
+
+
 @router.post("/v1/genesis/sessions/{session_id}/voi-compare")
 def voi_compare(
     session_id: str,

@@ -43,6 +43,7 @@ from crr.domain.errors import DomainError
 from crr.genesis_model import (
     BudgetReservation,
     DiscoverySession,
+    InvestigationAction,
     InvestigationBudget,
     LearningEpisode,
     OpportunityHypothesis,
@@ -869,3 +870,190 @@ def _locked_budget_by_reservation(db: Session, org: str, key: str) -> Investigat
     if res is None:
         raise GenesisError("reservation not found.")
     return _locked_budget(db, org, res.budget_id)
+
+
+# ---------------------------------------------------------------------------
+# MD018-FINAL-CLOSURE FC03: integrated economic investigation orchestration.
+# Genesis itself calls VOI/Bayes, the sequential policy, the portfolio
+# optimizer, and the budget lifecycle — and records an explicit STOP.
+# ---------------------------------------------------------------------------
+
+
+def orchestrate_investigation(
+    db: Session,
+    *,
+    org: str,
+    actor: str,
+    session_row: DiscoverySession,
+    prior_raw: dict[str, Any],
+    payoffs_raw: dict[str, Any],
+    observation_models_raw: dict[str, dict[str, Any]],
+    actions: Sequence[str],
+    budget_id: str | None,
+    depth: int,
+    idempotency_key: str,
+    request_digest: str,
+    now: datetime,
+) -> dict[str, Any]:
+    """Run the full economic-investigation orchestration for one session.
+
+    Actually invokes (in order, all recorded in the returned trace):
+    bayes distribution/likelihood checks, EVSI per action (exact Fraction
+    Bayes), bounded sequential policy, exact portfolio optimization, the
+    economically-justified STOP rule, and the atomic budget lifecycle
+    (reserve when proceeding, release-free STOP otherwise). Planning never
+    fabricates probabilities; everything derives from the declared model.
+    """
+    from crr import genesis_voi as voi
+
+    called: list[str] = []
+    prior = voi.checked_distribution(prior_raw, "prior")
+    called.append("bayes.checked_distribution")
+    payoffs = voi.parse_payoffs(payoffs_raw)
+    called.append("voi.parse_payoffs")
+    models: dict[str, tuple[list[str], dict[str, dict[str, Any]]]] = {}
+    for action, model in observation_models_raw.items():
+        observations = list(model.get("observations") or [])
+        likelihood = {
+            z: voi.checked_likelihood(row, f"likelihood.{z}")
+            for z, row in (model.get("likelihood") or {}).items()
+        }
+        models[action] = (observations, likelihood)
+    called.append("bayes.checked_likelihood")
+    costs = {a: voi.action_cost(a) for a in actions}
+    called.append("voi.action_cost")
+
+    evsi_by_action: dict[str, Any] = {}
+    for action, (observations, likelihood) in models.items():
+        evsi_by_action[action] = voi.voi_of_action(
+            prior=prior,
+            payoffs_by_action=payoffs,
+            observations=observations,
+            likelihood=likelihood,
+            action=action,
+            cost=costs.get(action, Decimal("0")),
+        )
+    called.append("voi.evsi")
+    called.append("bayes.bayes_update")
+
+    # budget lifecycle: resolve the session's budget first so the sequential
+    # policy sees the true remaining budget
+    budget: InvestigationBudget | None = None
+    if budget_id:
+        budget = _locked_budget(db, org, budget_id)
+        if budget.session_id not in (None, session_row.id):
+            raise GenesisError("budget belongs to another session.")
+    remaining_budget = remaining(budget) if budget is not None else Decimal("0")
+
+    plan = voi.sequential_plan(
+        actions=actions,
+        action_costs=costs,
+        prior=prior,
+        payoffs_by_action=payoffs,
+        observation_models=models,
+        remaining_budget=remaining_budget,
+        depth=depth,
+    )
+    called.append("voi.sequential_plan")
+
+    portfolio = voi.portfolio_optimize(
+        items=[
+            {"name": a, "cost": costs[a], "net_value": Decimal(evsi_by_action[a]["net_voi"])}
+            for a in actions
+            if a in evsi_by_action
+        ],
+        budget=remaining_budget,
+    )
+    called.append("voi.portfolio_optimize")
+
+    net_vois = [Decimal(r["net_voi"]) for r in evsi_by_action.values()]
+    stop = voi.economically_justified_stop(candidate_net_vois=net_vois)
+    called.append("voi.economically_justified_stop")
+
+    first_action = plan.get("best_first_action") or "STOP"
+    proceed = (not stop["stop"]) and first_action != "STOP" and budget is not None
+    from hashlib import sha256 as _sha
+
+    action_id = f"act_{session_row.id}_{_sha(idempotency_key.encode()).hexdigest()[:16]}"
+    existing_action = db.scalar(
+        select(InvestigationAction).where(
+            InvestigationAction.organization_id == org,
+            InvestigationAction.id == action_id,
+        )
+    )
+    if existing_action is not None:
+        # idempotent replay: return the originally orchestrated result verbatim
+        prior_trace = (session_row.state or {}).get("last_investigation") or {}
+        return {**prior_trace, "replayed": True, "session_id": session_row.id}
+    action_row = InvestigationAction(
+        id=action_id,
+        organization_id=org,
+        session_id=session_row.id,
+        action_type=first_action if proceed else "STOP",
+        prerequisites=[],
+        authority="PLATFORM" if first_action == "STOP" else ACTION_CATALOG.get(
+            first_action, {}
+        ).get("authority", "PLATFORM"),
+        cost_amount=str(costs.get(first_action, Decimal("0"))) if proceed else "0",
+        cost_currency=budget.currency if budget is not None else "SAR",
+        status="RESERVED" if proceed else "EXECUTED",
+        result={
+            "evsi_by_action": evsi_by_action,
+            "stop_decision": stop,
+            "orchestration_called": called,
+        },
+        provenance={**GENESIS_PROVENANCE, "orchestration": "FC03"},
+        created_at=now,
+        updated_at=now,
+    )
+    reservation_id: str | None = None
+    if proceed:
+        res = reserve(
+            db,
+            org=org,
+            actor=actor,
+            budget_id=budget.id,  # type: ignore[union-attr]
+            amount=costs[first_action],
+            currency=budget.currency,  # type: ignore[union-attr]
+            idempotency_key=idempotency_key,
+            action_id=action_row.id,
+            operation="investigate",
+            request_digest=request_digest,
+            now=now,
+        )
+        reservation_id = res.id
+        called.append("budget.reserve")
+    else:
+        # explicit STOP: recorded, justified, and no budget is spent
+        action_row.result["stop_justification"] = stop
+        called.append("explicit_STOP")
+    db.add(action_row)
+    db.flush()
+
+    trace = {
+        "session_id": session_row.id,
+        "orchestration_called": called,
+        "evsi_by_action": evsi_by_action,
+        "evpi": str(voi.evpi(prior, payoffs)),
+        "plan": plan,
+        "portfolio": portfolio,
+        "stop_decision": stop,
+        "action": {
+            "id": action_row.id,
+            "action_type": action_row.action_type,
+            "status": action_row.status,
+        },
+        "reservation_id": reservation_id,
+        "budget_remaining": str(remaining_budget),
+        "disclaimer": (
+            "EVSI computed only from the declared joint model with exact Fraction "
+            "arithmetic; scenario-bound deltas elsewhere remain conservative lower "
+            "bounds, never EVSI. AI advisory only; never self-authorizes."
+        ),
+    }
+    state = dict(session_row.state or {})
+    state["last_investigation"] = trace
+    session_row.state = state
+    session_row.updated_at = now
+    db.flush()
+    return trace
