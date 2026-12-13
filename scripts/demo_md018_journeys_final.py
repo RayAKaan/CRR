@@ -67,7 +67,6 @@ def journey_a_direct_sourcing() -> None:
     data = h.get("data", h)
     hyps = data.get("hypotheses", data) if isinstance(data, dict) else data
     step("A2 hypotheses persisted and retrievable",
-    step("A2 hypotheses persisted and retrievable",
          code == 200 and isinstance(hyps, list),
          f"n={len(hyps) if isinstance(hyps, list) else '?'}")
     code, p = call("GET", f"/v1/genesis/programmes/{d.get('programme_id')}")
@@ -135,8 +134,6 @@ def journey_i_learning() -> None:
     step("I1 run emits a learning episode reference",
          code == 200 and (d.get("episode_id") or d.get("learning_episode_id")),
          f"keys={sorted(d.keys())[:8]}")
-    step("G1 multi-objective portfolio over actions returned",
-         code == 200 and "chosen" in port, f"chosen={port.get('chosen')}")
     step("I2 episode retrievable with reuse permissions", code == 200, f"code={code}")
 
 

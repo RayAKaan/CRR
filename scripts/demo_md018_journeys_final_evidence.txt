@@ -1,4 +1,4 @@
-MD018-FINAL journeys A,F,G,H,I,J,K,L — base=http://127.0.0.1:8390 tag=5e2a86e5
+MD018-FINAL journeys A,F,G,H,I,J,K,L — base=http://127.0.0.1:8390 tag=c1d93f0e
 JOURNEY A — direct sourcing
   [PASS] A1 deterministic discovery run produces a programme
   [PASS] A2 hypotheses persisted and retrievable — n=200
