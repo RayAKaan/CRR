@@ -288,3 +288,16 @@ integrated into the G01 deterministic loop as a PROPOSE-only layer:
   budget/provider surface; results are labeled SYNTHETIC evidence only.
 - **Tests:** `tests/test_simulation_lab_g11.py` = 6 passed (incl. drift detection
   via tampered digest and changed seed). Combined suites: 93 passed, 1 skipped.
+
+## G12 checkpoint (905ef5c) — Scientific Validation
+
+- **Committed:** `905ef5c` on `release/crr-v1-candidate`.
+- **Journey G12:** `scripts/demo_md018_journey_g12.py` — 9/9 PASS
+  (`scripts/demo_md018_journey_g12_evidence.txt`): frozen simulation suite byte-identical
+  across runs; Genesis-vs-fixed-policy benchmark on the same declared model; VOI invariants
+  (invalid distribution -> 422, never renormalized); exact cost-per-conforming-output;
+  replay of journeys B (11/11), C2 (14/14), G07 (7/7); 401/404 auth boundaries; advisory/
+  synthetic labeling intact.
+- **Tests:** `tests/test_scientific_validation_g12.py` = 6 passed — hand-computed EVSI/EVPI
+  oracle, frozen-suite drift detection, journey evidence integrity, cross-process
+  reproducibility. Combined suites: 99 passed, 1 skipped.
