@@ -132,16 +132,39 @@ Commit `a425ced2a3c022103c41c8d1e6fb3c5f415016c6`. Contains:
 - Evidence: `tests/test_intelligence_g04.py` 21 passed; Journey G04
   `scripts/demo_md018_journey_g04_evidence.txt` **12/12 PASS** via public HTTP.
 
+
+## Checkpoint MD018-G05 — Genesis Generative Discovery Engine (IMPLEMENTED_AND_TESTED)
+
+Commit `e630fb738a9fd32dfc632deda8c1727344544d24`. The G04 intelligence layer is
+integrated into the G01 deterministic loop as a PROPOSE-only layer:
+
+- New versioned tasks `discovery-focus`, `inverse-discovery`, `blocker-diagnosis`
+  (DRAFT→EVALUATED in synthetic scope) with versioned vocabularies; forward + inverse
+  discovery; AI-generated advisory hypotheses via the allowlisted synthetic adapter.
+- G02 alternatives (materials/applications/transformations) listed only when REVIEWED
+  and non-speculative; semantic similarity never merges entries.
+- G03 evaluator-guided refinement maps UNRESOLVED hypotheses to gap actions.
+- Intervention synthesis references only deterministic plan actions; alternative futures
+  are declared scenario bounds — lower-bound only, never EVSI.
+- Hypothesis dedup (subject fingerprint) + diversity cap (4/task); persistent state in
+  `session.state["generative"]`; advisory run ids in programme provenance and receipts.
+- Explicit activation (env `CRR_GENESIS_GENERATIVE` or session bounds `generative: true`);
+  default off; fails closed without an inference budget; deterministic statuses never
+  reclassified (verified: SUPPORTED/REJECTED/UNRESOLVED unchanged).
+- Evidence: `tests/test_genesis_g05.py` 7 passed; Journey B
+  `scripts/demo_md018_journey_b_evidence.txt` **11/11 PASS** via public HTTP (synthetic
+  generative inference; real Laya remains hardware-blocked).
+
 ## Classification snapshot (updated)
 
 - IMPLEMENTED_AND_TESTED: Package 00; G01 Genesis + hardening; G02 knowledge infrastructure;
-  G03 qualification capital; G04 Jev AI-integration + research infrastructure;
-  Journey C 12/12; Journey D 21/21; Journey G04 12/12; A/B reuse experiment.
+  G03 qualification capital; G04 Jev AI-integration + research infrastructure; G05 generative discovery engine;
+  Journey C 12/12; Journey D 21/21; Journey G04 12/12; Journey B 11/11; A/B reuse experiment.
 - BLOCKED_EXTERNAL: founder-accessible GitHub publication (connector unsupported / api 403);
   Config C real Laya inference.
 - BLOCKED_DECISION: transformed-workflow contracts B1–B6 (per-item founder approval required;
   not adopted via the knowledge registry).
-- MISSING / in progress: G05–G13 per directive (continuing without founder confirmation);
+- MISSING / in progress: G06–G13 per directive (continuing without founder confirmation);
   journeys A–L beyond C/D; full localization; Packages 02–04, 09–11, 16–17 surfaces.
 
 ## Classification snapshot (MD018)
