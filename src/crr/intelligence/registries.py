@@ -35,6 +35,11 @@ ALL_TASKS = (
     "evidence-triage",
     "exception-priority",
     "compatibility-advisory",
+    # MD018 G05 generative discovery tasks (declared on model specs so routing
+    # can admit them; they are advisory-only and always synthetic-labeled)
+    "discovery-focus",
+    "inverse-discovery",
+    "blocker-diagnosis",
 )
 
 

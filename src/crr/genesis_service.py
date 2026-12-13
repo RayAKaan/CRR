@@ -268,12 +268,16 @@ def run_discovery(
     session_row: DiscoverySession,
     registry,
     now: datetime,
+    intelligence_service: Any = None,
 ) -> dict[str, Any]:
     """Execute the deterministic discovery loop for one session.
 
     Returns the programme summary. Persists hypotheses, programme, learning
     episode and value records; updates the session state and coverage
     disclosure. Never marks a speculative pathway as physically feasible.
+
+    If ``intelligence_service`` is provided it is used for the generative
+    discovery layer; otherwise the default service (singleton) is used.
     """
     org = session_row.organization_id
     bounds = DiscoveryBounds.from_dict(session_row.bounds or {})
@@ -454,7 +458,7 @@ def run_discovery(
     from crr.genesis_generative import attach_generative_intelligence, generative_enabled
 
     if generative_enabled(session_row):
-        from crr.intelligence.service import default_service
+        from crr.genesis_generative import attach_generative_intelligence, generative_enabled
 
         generative = attach_generative_intelligence(
             db,
@@ -462,7 +466,7 @@ def run_discovery(
             session_row=session_row,
             programme=programme,
             registry=registry,
-            service=default_service(),
+            service=intelligence_service or default_service(),
             now=now,
         )
         db.flush()
