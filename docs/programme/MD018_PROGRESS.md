@@ -95,15 +95,53 @@ Commit `63d4577995630c8e3c10f39afe20cf5ca59c7a40` (tree `96ab429613a14cf22d7cdef
   `scripts/md018_evidence_reuse_experiment_evidence.txt` (synthetic improvements are not
   real savings).
 
+
+## Checkpoint MD018-G04 — Jev actual AI integration + research infrastructure (IMPLEMENTED_AND_TESTED)
+
+Commit `a425ced2a3c022103c41c8d1e6fb3c5f415016c6`. Contains:
+
+- Adapter registry with EXPLICIT allowlist (`CRR_INTELLIGENCE_PROVIDERS`): providers are
+  never silently activated; unknown keys fail closed (`PROVIDER_NOT_APPROVED`). The
+  deterministic fallback is always available.
+- `SyntheticReasoningAdapter` (G04): a real generative-style adapter producing
+  structured outputs sampled from the task's versioned candidate vocabulary; strictly
+  synthetic scope (`QUALIFIED_SYNTHETIC`, revision pinned `crr-intelligence-g04-0.1`);
+  outputs pass the existing strict schema validation; never a real-inference claim.
+- Model routing: admitted + allowlisted + task-supported + revision-pinned selection
+  with an attempted-providers audit trail.
+- Durable, isolated execution: `intelligence_inference_runs` (append-only; tenant-scoped;
+  pinned provider/model/revision; input/output digests; provenance incl. injection scan;
+  cost with explicit `cost_source` — EXPLICIT_INPUT / PROVIDER_REPORTED / NONE_RECORDED,
+  never invented), `intelligence_budgets` (one active per tenant; new supersedes old for
+  audit; call-count + optional explicit cost ceiling; fail-closed consume),
+  `intelligence_tool_calls` (provenance log). Migration `r1a2b3c4d5e6` (PG-verified head).
+  Real adapters execute in an isolated subprocess with wall-clock timeout
+  (`run_adapter_isolated`); cancellation is cooperative via per-run events.
+- Authorized research/retrieval tools: allowlist (`web_search`, `page_fetch`) +
+  `intelligence:research` scope; every call durably recorded with query digest, source
+  URLs, access date; retrieved content is EVIDENCE_ONLY and injection-scanned — never
+  instructions. No implementation in this deployment fails closed (403).
+- Prompt-injection protections: hard-block patterns (credential-exfiltration requests,
+  URL exfiltration) rejected 400 fail-closed; softer override patterns neutralized in
+  place with recorded scan actions; provenance stamps on every run.
+- Laya hardware blocker PRESERVED: `LayaAdapter.load()` refuses on hosts below 8 GB
+  (this host MemTotal 2,030,376 kB) with `ProviderDisabledError` recording the measured
+  blocker; no load configuration is retried.
+- API: `/v1/intelligence/providers`, `/advise/durable`, `/budgets`, `/runs`,
+  `/tools/call`, `/tools/calls` (scoped; tenant-isolated).
+- Evidence: `tests/test_intelligence_g04.py` 21 passed; Journey G04
+  `scripts/demo_md018_journey_g04_evidence.txt` **12/12 PASS** via public HTTP.
+
 ## Classification snapshot (updated)
 
 - IMPLEMENTED_AND_TESTED: Package 00; G01 Genesis + hardening; G02 knowledge infrastructure;
-  G03 qualification capital; Journey C 12/12; Journey D 21/21; A/B reuse experiment.
+  G03 qualification capital; G04 Jev AI-integration + research infrastructure;
+  Journey C 12/12; Journey D 21/21; Journey G04 12/12; A/B reuse experiment.
 - BLOCKED_EXTERNAL: founder-accessible GitHub publication (connector unsupported / api 403);
   Config C real Laya inference.
 - BLOCKED_DECISION: transformed-workflow contracts B1–B6 (per-item founder approval required;
   not adopted via the knowledge registry).
-- MISSING / in progress: G04–G07+ per directive (continuing without founder confirmation);
+- MISSING / in progress: G05–G13 per directive (continuing without founder confirmation);
   journeys A–L beyond C/D; full localization; Packages 02–04, 09–11, 16–17 surfaces.
 
 ## Classification snapshot (MD018)
