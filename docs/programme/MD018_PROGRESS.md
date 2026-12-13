@@ -211,3 +211,23 @@ integrated into the G01 deterministic loop as a PROPOSE-only layer:
   Genesis-vs-fixed delta, atomic reserve idempotent replay + settle, remaining=95,
   sum!=1 -> 422, 401 unauth).
 - Combined suites: genesis + intelligence = 86 passed, 1 skipped (chunked).
+
+## G07 checkpoint (f0874f3) — Advanced Core and Industrial Economic Computation
+
+- **Committed:** `f0874f3` on `release/crr-v1-candidate`.
+- **Module:** `src/crr/industrial_economics.py` — exact Decimal/Fraction only (floats/bools
+  rejected). Cost-per-conforming-output (zero conforming output -> null, never 0; mass
+  conservation enforced), qualification/quality/rejection/conversion/transition-cost model,
+  participant-specific buyer/supplier economics, uncertainty-aware scenario bounds (probability-free,
+  never labeled EVSI) + min-max-regret robust optimization with explicit optimality boundary,
+  competing-opportunity portfolio via exhaustive 2^n oracle (<=24 items, brute-force-verified),
+  shared-capacity allocation with conservation invariants, bounded capability-gap economics,
+  multi-stage transformation with exact cross-stage conservation (final+rejected+residual+
+  unaccounted == input); transformation definitions never prove execution.
+- **HTTP:** `POST /v1/industrial-economics/{stage,multi-stage,portfolio,robust}` under
+  `economic_models:read`; 401 unauth; 422 on invariant violations.
+- **Held contracts:** no contract/reservation/execution surface added — B1–B6 remain
+  BLOCKED_DECISION; held transformed contracts did not block this independent G07 work.
+- **Tests:** `tests/test_industrial_economics_g07.py` = 19 passed (incl. brute-force oracle
+  comparison, conservation invariants, HTTP surface). **Journey G07 7/7 PASS**
+  (`scripts/demo_md018_journey_g07_evidence.txt`). Combined suites: 105 passed, 1 skipped.
