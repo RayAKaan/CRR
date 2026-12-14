@@ -1,0 +1,57 @@
+{
+  "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_revision": "main",
+  "runtime": "transformers",
+  "runtime_version": "2.15.0+cpu",
+  "device": "cpu",
+  "dtype": "float16",
+  "tokenizer_load_s": 170.11,
+  "model_load_s": 3.74,
+  "results": [
+    {
+      "case": 1,
+      "input_tokens": 47,
+      "output_tokens": 10,
+      "tokenize_ms": 210.09,
+      "generate_ms": 3814.35,
+      "decode_ms": 0.94,
+      "total_ms": 4025.38,
+      "tokens_per_sec": 2.62,
+      "response": "{\"material_class\": \"HDPE bottles\"}"
+    },
+    {
+      "case": 2,
+      "input_tokens": 77,
+      "output_tokens": 60,
+      "tokenize_ms": 0.55,
+      "generate_ms": 8006.02,
+      "decode_ms": 0.12,
+      "total_ms": 8006.69,
+      "tokens_per_sec": 7.49,
+      "response": "```json\n{\n  \"investment_decision\": {\n    \"high\": -200,\n    \"low\": 500\n  },\n  \"prior_probabilities\": {\n    \"high\": 0.6,\n    \"low\": 0.4\n  }\n}\n```"
+    },
+    {
+      "case": 3,
+      "input_tokens": 50,
+      "output_tokens": 28,
+      "tokenize_ms": 0.45,
+      "generate_ms": 4109.18,
+      "decode_ms": 0.09,
+      "total_ms": 4109.72,
+      "tokens_per_sec": 6.81,
+      "response": "```json\n{\n  \"feedstock\": \"Aluminum ingot\",\n  \"process\": \"Blasting and rolling\"\n}\n```"
+    }
+  ],
+  "summary": {
+    "generate_median_ms": 4109.18,
+    "generate_range_ms": [
+      3814.35,
+      8006.02
+    ],
+    "total_median_ms": 4109.72,
+    "total_range_ms": [
+      4025.38,
+      8006.69
+    ]
+  }
+}
