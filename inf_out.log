@@ -1,6 +1,0 @@
-Loading generative model Qwen/Qwen2.5-0.5B-Instruct...
-Generative loaded in 174.5s
-Loading embedding model intfloat/multilingual-e5-small...
-Embedding loaded in 5.5s (dim=384)
-INFO:     127.0.0.1:51572 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:57760 - "GET /health HTTP/1.1" 200 OK
