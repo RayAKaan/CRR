@@ -44,6 +44,7 @@ from crr.genesis_service import (
     validate_session_mode,
     validate_session_status_transition,
 )
+from crr.discovery_coordinator import run_genesis_discovery
 
 router = APIRouter()
 
@@ -312,16 +313,66 @@ def run_session(
             "LEARN mode requires explicit LEARNING_ALLOWED data permission; fail-closed.",
         )
     try:
-        summary = gs.run_discovery(
-            session,
+        objective = row.objective or {}
+        objective_text = objective.get("objective_text", "")
+        bounds = row.bounds or {}
+        investigation_budget = objective.get("investigation_budget", {})
+        knowledge_revision = row.knowledge_revision or objective.get(
+            "knowledge_revision", ""
+        )
+
+        intent_obj = None
+        if row.intent_id:
+            intent_row = _get(
+                session, IndustrialIntent, principal.organization_id, row.intent_id,
+                request,
+            )
+            intent_obj = _intent_data(intent_row)
+
+        result = run_genesis_discovery(
+            db=session,
             session_row=row,
-            registry=request.app.state.unit_registry,
+            intent=intent_obj,
+            objective=objective,
+            bounds=bounds,
+            investigation_budget=investigation_budget,
+            knowledge_revision=knowledge_revision,
+            unit_registry=request.app.state.unit_registry,
             now=_now(),
         )
+
+        summary = {
+            "session_id": result.session_id,
+            "mode": result.mode,
+            "programme": result.opportunity_programme,
+            "programme_id": result.opportunity_programme["programme_id"],
+            "coverage": result.coverage_disclosure,
+            "generative": result.generative,
+            "qualification": result.qualification,
+            "supported": len([h for h in result.hypotheses if h.support_status == "SUPPORTED"]),
+            "supported": len([h for h in result.hypotheses if h.support_status == "SUPPORTED"]),
+            "rejected": len([h for h in result.hypotheses if h.support_status == "REJECTED"]),
+            "unresolved": len([h for h in result.hypotheses if h.support_status == "UNRESOLVED"]),
+            "stopping_reason": result.stopping_reason,
+            "investigation_plan": [
+                {
+                    "action_type": p.action_type,
+                    "cost": str(p.cost),
+                    "currency": p.currency,
+                    "authority": p.required_authority,
+                    "net_value_lower_bound": str(p.expected_value_effect)
+                    if p.expected_value_effect is not None else None,
+                }
+                for p in result.investigation_plan
+            ],
+            "episode_id": result.episode_id,
+            "value_record_id": result.value_record_id,
+        }
+
     except GenesisError as exc:
         session.rollback()
         _fail(request, 422, "GENESIS_DOMAIN", "DOMAIN_CONFLICT", str(exc))
-    summary = dict(summary)
+
     summary["mode"] = mode
     if mode in ("SIMULATE", "COMPARE"):
         summary["synthetic_label"] = (

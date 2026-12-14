@@ -89,14 +89,62 @@ MODE_REQUIRES_LEARNING_PERMISSION = {"LEARN"}
 MODE_READ_ONLY = {"REVIEW"}
 MODE_SYNTHETIC_LABELED = {"SIMULATE", "COMPARE"}
 
+# FC-L04: Mode aliases — user-facing mode names mapped to canonical internal modes.
+# ASK → EXPLORE, DISCOVER → EXPLORE, DEEP → EXPLOIT, INVESTIGATE → INVESTIGATE,
+# SIMULATE → SIMULATE, OPTIMIZE → COMPARE, MONITOR → PLAN, LEARN → LEARN.
+MODE_ALIASES = {
+    "ASK": "EXPLORE",
+    "DISCOVER": "EXPLORE",
+    "DEEP": "EXPLOIT",
+    "EXPLOIT": "EXPLOIT",
+    "INVESTIGATE": "INVESTIGATE",
+    "SIMULATE": "SIMULATE",
+    "OPTIMIZE": "COMPARE",
+    "COMPARE": "COMPARE",
+    "MONITOR": "PLAN",
+    "PLAN": "PLAN",
+    "REVIEW": "REVIEW",
+    "LEARN": "LEARN",
+}
+
+MODE_DISPLAY_NAMES = {
+    "ASK": "Ask (bounded industrial question using available evidence)",
+    "DISCOVER": "Discover (generate and evaluate new industrial possibilities)",
+    "DEEP": "Deep (additional bounded refinement and investigation planning)",
+    "INVESTIGATE": "Investigate (evaluate and advance a specific unresolved opportunity)",
+    "SIMULATE": "Simulate (compare explicitly hypothetical scenarios)",
+    "OPTIMIZE": "Optimize (defined objective subject to applicable constraints)",
+    "MONITOR": "Monitor (establish/evaluate a permitted standing objective)",
+    "LEARN": "Learn (inspect or execute authorized learning workflows)",
+}
+
+
+def normalize_session_mode(mode: Any) -> str:
+    """Normalize a user-facing mode to its canonical internal mode.
+
+    Accepts both canonical names (EXPLORE, etc.) and user-facing aliases
+    (ASK, DISCOVER, DEEP, INVESTIGATE, SIMULATE, OPTIMIZE, MONITOR, LEARN).
+    Fail-closed: anything else is rejected.
+    """
+    if not isinstance(mode, str):
+        raise GenesisError(
+            f"Unknown session mode {mode!r}; allowed modes: {sorted(SESSION_MODES)}."
+        )
+    normalized = MODE_ALIASES.get(mode.upper(), mode.upper())
+    if normalized not in SESSION_MODES:
+        raise GenesisError(
+            f"Unknown session mode {mode!r}; allowed modes: {sorted(SESSION_MODES)}."
+        )
+    return normalized
+
 
 def validate_session_mode(mode: Any) -> str:
-    """Fail-closed validation of a user mode; anything else is rejected."""
-    if not isinstance(mode, str) or mode not in SESSION_MODES:
-        raise GenesisError(
-            f"Unknown session mode {mode!r}; allowed modes: {list(SESSION_MODES)}."
-        )
-    return mode
+    """Fail-closed validation of a user mode; anything else is rejected.
+
+    Accepts both canonical names and user-facing aliases (see MODE_ALIASES).
+    Returns the canonical internal mode name.
+    """
+    return normalize_session_mode(mode)
 
 
 def validate_session_status_transition(old: str, new: str) -> None:
