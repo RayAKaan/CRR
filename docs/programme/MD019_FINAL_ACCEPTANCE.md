@@ -135,7 +135,7 @@ claimed as re-run.
 | Genesis discovery | Executed across 8 modes with Laya |
 | Economic investigation | EVSI/VOI/portfolio/STOP/budget verified as invoked |
 | Learning intelligence | Permission-gated; no real-world superiority claimed |
-| Workspace usability | Server-rendered sections tested; browser (Playwright) not installed here |
+| Workspace usability | **Real browser verified (LC14): Playwright + Edge, 9/9 PASS** — login, dashboard, sections, datasets, Arabic RTL, logout (`browser_acceptance_results.json`) |
 | Cloud execution | Durable job state machine and recovery verified by tests |
 | Scientific validation | Bounded, synthetic, honest labels |
 | Security | Existing suite green; no new defects found |
