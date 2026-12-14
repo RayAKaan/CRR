@@ -1,0 +1,43 @@
+# MD019-FINAL-EXECUTION — Targeted Final Engineering Closure
+
+Supplements MD019 and MD019-FINAL-CLOSURE; does not replace them. Work packages
+R00–R11. Standing constraints: B1–B6 BLOCKED_DECISION, no GitHub publication,
+no unauthorized providers/expenditure, synthetic environments only, AI advisory,
+UNKNOWN/FAIL block authorization, exact arithmetic, learning permission
+mandatory, no fabricated results, production authorization NOT GRANTED,
+founder acceptance is the founder's decision.
+
+## Checkpoint register (R00)
+
+| Req | Existing code | Missing behavior | Next action | Status |
+|---|---|---|---|---|
+| R00 acceptance register | this file | reconciliation vs prior registers | keep updated each commit | IMPLEMENTED |
+| R01 Docker DB tooling | scripts/db_tools.py (new), tests/test_db_tools.py (8 passed), scripts/r01_backup_restore.py | runner integration | wire demo_md016_38 + verify.py to db_tools | IMPLEMENTED_AND_TESTED (abstraction + actual Docker backup/restore: 1=1 rows, head u9v0w1x2y3z4); runner integration PENDING |
+| R01 PG full inventory | tests/test_postgres_foundation.py | full PG-compatible regression in bounded batches | run with CRR_TEST_POSTGRES_URL | PARTIALLY_IMPLEMENTED (DB-specific suites pass) |
+| R02 model replacement | laya adap^ter, inference server | second compatible checkpoint | obtain second pinned model | BLOCKED_EXTERNAL (no second checkpoint locally) |
+| R02 qualification | lc03_model_qualification.json | reasoning-quality metrics beyond JSON/schema | expand dev eval set | PARTIALLY_IMPLEMENTED |
+| R03 Genesis integrated | discovery_coordinator.py, genesis_api.py | persistent state machine + reference case | implement exact reference case (R03 §8.6) | PARTIALLY_IMPLEMENTED |
+| R03 exact reference case | genesis_voi.py | persisted two-branch execution | implement positive/negative branches | MISSING |
+| R04 learning policy | discovery_network.py (permission-gated) | dataset, training, artifact, shadow eval | train lightweight linear action-value policy | MISSING |
+| R05 monitoring/network | discovery_network.py | change-driven reassessment wiring | durable reassessment jobs | PARTIALLY_IMPLEMENTED |
+| R06 durable Cloud worker | cloud_jobs.py, cloud_api.py | actual worker process + fencing | implement worker with SKIP LOCKED claim | PARTIALLY_IMPLEMENTED |
+| R07 Workspace journeys | workspace_api.py + Playwright/Edge 9/9 | W1/W2/W3 integrated journeys | extend lc14_browser_test.py | PARTIALLY_IMPLEMENTED |
+| R08 benchmark arms C/D | benchmarks.py | real generative C, full D | integrate inference server into arms | PARTIALLY_IMPLEMENTED |
+| R09 Core/security/concurrency/restore/perf | full test suite; PG Docker | relationship-preserving restore on integrated DB; 100k perf | extend backup drill | PARTIALLY_IMPLEMENTED |
+| R10 38-stage + journeys | scripts/demo_md016_38.py | run on Docker-backed tooling | after R01 runner integration | MISSING (host tooling) |
+| R11 integrated deployment | individual scripts | one coherent CLI (start/stop/status/verify/init/backup/restore) | implement crrctl-style entry | MISSING |
+
+## Established evidence (prior sessions, re-verified)
+- SQLite regression: 636 passed / 0 failed / 3 skipped (PG-gated, Laya blocker path non-exercisable on 16 GB host, PG-CI conformance).
+- PostgreSQL 16 in Docker; pg_dump/pg_restore 16.16; backup→docker cp→restore verified with matching migration head u9v0w1x2y3z4 and row counts.
+- Laya 0.6.0 real inference on 16 GB host; adapter output equals direct SDK.
+- Qwen2.5-0.5B-Instruct via HTTPGenerativeProvider; median generation 4109 ms (3 uncached runs).
+- multilingual-e5-small embeddings (384-d) via EmbeddingProvider.
+- Journeys: B 11/11, C2 14/14, G07 7/7, G12 9/9, A/F/G/H/I/J/K/L 16/16; E BLOCKED_DECISION.
+- Browser: Playwright + Edge 9/9.
+- Benchmarks: A,B,E,F,G EXECUTED; C BLOCKED; D PARTIAL; digest byte-stable.
+
+## Session limit
+This directive's full scope (R00–R11) exceeds one session. This checkpoint is
+resumable: last completed action, pending work and exact next steps are above.
+Report status: PARTIAL.
