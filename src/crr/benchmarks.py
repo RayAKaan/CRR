@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import time
 from dataclasses import dataclass
 from decimal import Decimal
@@ -40,6 +41,144 @@ BLOCKED_REASON_INFERENCE = (
     "BLOCKED_HARDWARE: requires actual model inference on suitable local hardware "
     "with authorized model access (VPS cannot execute it; Laya hardware blocker preserved)"
 )
+
+# R08: actual generative arms. Env-gated so the default (unconfigured) behavior is
+# unchanged: CRR_BENCH_GENERATIVE_URL points at an OpenAI-compatible local server.
+GENERATIVE_PROMPT_REVISION = "r08-bench-v1"
+GENERATIVE_PROGRESS_PATH = "benchmarks/results/r08_generative_progress.json"
+
+
+def _bench_generative_provider():
+    base = os.getenv("CRR_BENCH_GENERATIVE_URL")
+    if not base:
+        return None
+    from crr.intelligence.adapters.http_generative import (
+        HTTPGenerativeConfig,
+        HTTPGenerativeProvider,
+    )
+
+    os.environ.setdefault(os.getenv("CRR_BENCH_API_KEY_ENV", "CRR_BENCH_API_KEY"), "local")
+    cfg = HTTPGenerativeConfig(
+        provider_id="bench-generative",
+        model_id=os.getenv("CRR_BENCH_MODEL_ID", "Qwen/Qwen2.5-0.5B-Instruct"),
+        model_revision=os.getenv("CRR_BENCH_MODEL_REVISION", "main"),
+        base_url=base,
+        api_key_env=os.getenv("CRR_BENCH_API_KEY_ENV", "CRR_BENCH_API_KEY"),
+        allow_insecure_loopback=True,
+        enabled=True,
+        timeout_seconds=float(os.getenv("CRR_BENCH_TIMEOUT", "120")),
+        max_retries=0,
+    )
+    return HTTPGenerativeProvider(cfg)
+
+
+def _progress_path() -> str:
+    return os.getenv("CRR_BENCH_PROGRESS", GENERATIVE_PROGRESS_PATH)
+
+
+def _load_generative_progress() -> dict[str, Any]:
+    import json
+
+    try:
+        with open(_progress_path(), encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {"cases": {}}
+
+
+def _save_generative_progress(progress: dict[str, Any]) -> None:
+    """Atomically persist progress after every case (resumable execution)."""
+    import json
+
+    path = _progress_path()
+    if os.path.dirname(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(progress, fh, indent=1, sort_keys=True)
+    os.replace(tmp, path)
+
+
+def _extract_choice(answers: dict[str, Any], allowed: list[str]) -> str | None:
+    for value in answers.values():
+        if isinstance(value, dict):
+            choice = value.get("choice")
+            if isinstance(choice, str) and choice in allowed:
+                return choice
+    return None
+
+
+def _run_generative_matching(pop: SyntheticPopulation, arm: str) -> tuple[str, dict[str, Any]]:
+    """Actual generative inference over frozen cases with per-case persistence.
+
+    Returns (status, metrics). Each completed case is saved immediately so an
+    interrupted run resumes without repeating valid work.
+    """
+    provider = _bench_generative_provider()
+    if provider is None:
+        return "BLOCKED", {}
+    from crr.intelligence.provider import AdvisoryRequest, ModelInput
+
+    families = sorted({d["material_family"] for d in pop.demands})
+    criteria = {f: f"material family {f}" for f in families}
+    progress = _load_generative_progress()
+    cases = progress.setdefault("cases", {})
+    prefix = (f"{arm}:{GENERATIVE_PROMPT_REVISION}:{provider.model_id}:"
+              f"{provider.model_revision}:{pop.digest}")
+    limit = int(os.getenv("CRR_BENCH_MAX_CASES", "0")) or len(pop.demands)
+    t0 = time.perf_counter()
+    for d in pop.demands[:limit]:
+        ck = f"{prefix}:{d['id']}"
+        if ck in cases:
+            continue
+        text = (f"Demand {d['id']}: material family {d['material_family']}, "
+                f"quantity {d['quantity']}, max price {d['max_price']}. "
+                "Choose the matching material family.")
+        try:
+            raw = provider.advise(AdvisoryRequest(
+                request_id=f"bench-{arm}-{d['id']}", task_id="bench-match", task_version=1,
+                model_input=ModelInput(
+                    state=text, original_text=text, language="en", source_label="SYNTHETIC",
+                    questions={"match": {"type": "choice",
+                                         "instructions": "Choose the matching material family.",
+                                         "criteria": criteria}},
+                ),
+                tenant_id="bench",
+                timeout_seconds=float(os.getenv("CRR_BENCH_TIMEOUT", "120")),
+            ))
+            choice = _extract_choice(raw.answers, families)
+            cases[ck] = {
+                "case": d["id"],
+                "choice": choice,
+                "correct": choice == d["material_family"],
+                "output_tokens": raw.diagnostics.get("usage", {}).get("completion_tokens", "UNKNOWN"),
+                "latency_ms": raw.latency_ms,
+            }
+        except Exception as exc:  # noqa: BLE001 - record and continue; never fabricate
+            cases[ck] = {"case": d["id"], "error": type(exc).__name__}
+        _save_generative_progress(progress)  # persist immediately
+    elapsed = time.perf_counter() - t0
+    completed = {k: v for k, v in cases.items() if k.startswith(prefix)}
+    judged = [v for v in completed.values() if "correct" in v]
+    errored = [v for v in completed.values() if "error" in v]
+    correct = sum(1 for v in judged if v["correct"])
+    metrics = {
+        "cases_total": len(pop.demands),
+        "cases_completed": len(completed),
+        "cases_judged": len(judged),
+        "cases_errored": len(errored),
+        "error_categories": sorted({v["error"] for v in errored}),
+        "correct": correct,
+        "match_rate": str(Decimal(correct) / len(judged)) if judged else "0",
+        "model_id": provider.model_id,
+        "model_revision": provider.model_revision,
+        "prompt_revision": GENERATIVE_PROMPT_REVISION,
+        "population_digest": pop.digest,
+        "resumable": True,
+        "elapsed_seconds_this_run": round(elapsed, 2),
+    }
+    status = "EXECUTED" if len(judged) == len(pop.demands) else "PARTIAL"
+    return status, metrics
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,10 +266,21 @@ def arm_b_deterministic_core(pop: SyntheticPopulation) -> BenchmarkResult:
 # ---------------------------------------------------------------------------
 
 
-def arm_c_general_purpose_ai() -> BenchmarkResult:
+def arm_c_general_purpose_ai(pop: SyntheticPopulation) -> BenchmarkResult:
+    status, metrics = _run_generative_matching(pop, "C")
+    if status == "BLOCKED":
+        return BenchmarkResult(
+            "C", "BLOCKED", {}, blocked_stage=BLOCKED_REASON_INFERENCE,
+            digest=_digest({"arm": "C", "status": "BLOCKED"}),
+        )
     return BenchmarkResult(
-        "C", "BLOCKED", {}, blocked_stage=BLOCKED_REASON_INFERENCE,
-        digest=_digest({"arm": "C", "status": "BLOCKED"}),
+        "C", status, metrics,
+        blocked_stage=(
+            "" if status == "EXECUTED"
+            else f"{metrics['cases_judged']}/{metrics['cases_total']} frozen cases "
+                 "executed so far (resumable)"
+        ),
+        digest=_digest({"arm": "C", **metrics}),
     )
 
 
@@ -155,16 +305,26 @@ def arm_d_generative_fixed_policy(pop: SyntheticPopulation) -> BenchmarkResult:
         "z2": {"good": Fraction(1, 5), "bad": Fraction(7, 10)},
     }
     evsi_val, _ = evsi(prior, payoffs, ["z1", "z2"], lik)
+    gen_status, gen_metrics = _run_generative_matching(pop, "D")
     metrics = {
         "fixed_policy": "RETRIEVAL-then-decide",
         "evsi_exact": str(evsi_val),
         "investigation_cost": "5",
         "net_voi": str(evsi_val - 5),
-        "generative_layer": "BLOCKED on VPS (advisory-only when active)",
+        "generative_layer": gen_status,
+        "generative_cases_completed": gen_metrics.get("cases_completed", 0),
+        "generative_match_rate": gen_metrics.get("match_rate", "N/A"),
     }
+    status = "EXECUTED" if gen_status == "EXECUTED" else "PARTIAL"
+    blocked_stage = (
+        "" if status == "EXECUTED"
+        else ("generative hypothesis inference " + BLOCKED_REASON_INFERENCE
+              if gen_status == "BLOCKED"
+              else f"{gen_metrics.get('cases_judged')}/{gen_metrics.get('cases_total')} "
+                   "generative cases executed (resumable)")
+    )
     return BenchmarkResult(
-        "D", "PARTIAL", metrics,
-        blocked_stage="generative hypothesis inference " + BLOCKED_REASON_INFERENCE,
+        "D", status, metrics, blocked_stage=blocked_stage,
         digest=_digest({"arm": "D", **metrics}),
     )
 
@@ -290,7 +450,7 @@ def run_benchmark_suite(seed: str = FROZEN_SEED) -> dict[str, Any]:
     results = [
         arm_a_conventional_matching(pop),
         arm_b_deterministic_core(pop),
-        arm_c_general_purpose_ai(),
+        arm_c_general_purpose_ai(pop),
         arm_d_generative_fixed_policy(pop),
         arm_e_genesis_economic(pop),
         arm_f_qualification_reuse(),

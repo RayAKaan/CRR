@@ -1,0 +1,44 @@
+{
+ "cases": {
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-0": {
+   "case": "dem-org-000-0",
+   "error": "ProviderProtocolError"
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-1": {
+   "case": "dem-org-000-1",
+   "error": "ProviderProtocolError"
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-2": {
+   "case": "dem-org-000-2",
+   "error": "ProviderProtocolError"
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-3": {
+   "case": "dem-org-000-3",
+   "error": "ProviderProtocolError"
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-001-0": {
+   "case": "dem-org-001-0",
+   "error": "ProviderProtocolError"
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-0": {
+   "case": "dem-org-000-0",
+   "error": "ProviderProtocolError"
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-1": {
+   "case": "dem-org-000-1",
+   "error": "ProviderProtocolError"
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-2": {
+   "case": "dem-org-000-2",
+   "error": "ProviderProtocolError"
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-3": {
+   "case": "dem-org-000-3",
+   "error": "ProviderProtocolError"
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-001-0": {
+   "case": "dem-org-001-0",
+   "error": "ProviderProtocolError"
+  }
+ }
+}
