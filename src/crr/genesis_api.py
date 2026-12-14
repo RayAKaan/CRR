@@ -1107,3 +1107,51 @@ def voi_compare(
         _fail(request, 422, "VOI_DOMAIN", "DOMAIN_CONFLICT", str(exc))
     comparison["session_id"] = session_id
     return _envelope(request, comparison)
+
+@router.post("/v1/genesis/sessions/{session_id}/policy-shadow")
+def policy_shadow(
+    session_id: str,
+    body: dict,
+    request: Request,
+    session: Annotated[Any, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("genesis:read"))],
+):
+    """R04: shadow comparison of the learned research policy vs the admitted action.
+
+    Advisory only; the admitted policy stays authoritative. The artifact is loaded
+    from CRR_POLICY_ARTIFACT (fail closed if unset/invalid). Actions outside the
+    deterministic eligible set are never proposed.
+    """
+    import json as _json
+    import os as _os
+
+    from crr.learning_policy import load_model, shadow_compare, validate_artifact
+
+    row = _get(session, DiscoverySession, principal.organization_id, session_id, request)
+    path = _os.getenv("CRR_POLICY_ARTIFACT", "")
+    if not path or not _os.path.exists(path):
+        _fail(request, 409, "POLICY_NOT_CONFIGURED", "DOMAIN_CONFLICT",
+              "No policy artifact configured (CRR_POLICY_ARTIFACT).")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            artifact = _json.load(fh)
+        validate_artifact(artifact)
+        model = load_model(artifact)
+    except (ValueError, KeyError, OSError) as exc:
+        _fail(request, 422, "POLICY_INVALID", "VALIDATION", f"Policy artifact rejected: {exc}")
+    actions = body.get("actions") or []
+    admitted = body.get("admitted_action") or ""
+    if not actions or not admitted:
+        _fail(request, 422, "SHADOW_INPUT_REQUIRED", "VALIDATION",
+              "actions and admitted_action are required.")
+    comparison = shadow_compare(model, actions, admitted_action=admitted,
+                                eligible=body.get("eligible"))
+    comparison.update({"session_id": session_id,
+                       "artifact_status": artifact.get("admission_status"),
+                       "at": _now().isoformat()})
+    state = dict(row.state or {})
+    state["policy_shadow"] = comparison
+    row.state = state
+    row.updated_at = _now()
+    session.commit()
+    return _envelope(request, comparison)
