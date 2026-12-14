@@ -41,3 +41,9 @@ founder acceptance is the founder's decision.
 This directive's full scope (R00–R11) exceeds one session. This checkpoint is
 resumable: last completed action, pending work and exact next steps are above.
 Report status: PARTIAL.
+
+## Resume update
+- R03 exact reference experiment: COMPLETE (`scripts/r03_reference_experiment.py`) - oracle 8000/6400/8150/1350, posteriors 19/25 and 1/15, persisted branches consumed 2100 (ADOPT) and 100 (STOP), balances 7900/9900.
+- R04 learning policy: COMPLETE (`src/crr/learning_policy.py`, `scripts/r04_train_policy.py`, `learning/policy_artifact_v1.json`) - 200 groups, held-out learned regret 7.91 vs fixed 31.21 vs lowest-cost 5.84 vs oracle 0; artifact RESEARCH_ONLY; shadow endpoint `/v1/genesis/sessions/{id}/policy-shadow` integrated and tested.
+- R01 abstraction + actual Docker backup/restore: COMPLETE. Runner integration into demo_md016_38/verify.py: PENDING.
+- Next: R01 runner integration; R08 arms C/D; R06 worker; R07 journeys W1-W3; R05 monitoring; R09 integrated restore + scaling; R10 38-stage via db_tools; R11 deployment CLI.
