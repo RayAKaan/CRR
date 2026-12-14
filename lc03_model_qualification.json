@@ -1,0 +1,194 @@
+{
+  "model_id": "Qwen/Qwen2.5-0.5B-Instruct",
+  "model_revision": "main",
+  "runtime": "transformers",
+  "runtime_version": "2.15.0+cpu",
+  "device": "cpu",
+  "dtype": "float16",
+  "tokenizer_load_s": 170.26,
+  "model_load_s": 4.1,
+  "cases_evaluated": 12,
+  "parse_ok_count": 12,
+  "schema_ok_count": 8,
+  "qualification": "QUALIFIED_WITH_RESTRICTIONS",
+  "generate_median_ms": 7532.99,
+  "generate_range_ms": [
+    4796.22,
+    11722.08
+  ],
+  "results": [
+    {
+      "case": "1. Cost-reduction objective interpretation",
+      "language": "en",
+      "input_tokens": 94,
+      "output_tokens": 38,
+      "generate_ms": 6784.85,
+      "total_ms": 6786.38,
+      "parse_ok": true,
+      "schema_ok": false,
+      "missing_fields": [
+        "confidence"
+      ],
+      "hallucination_flags": [],
+      "response": "{\n  \"action\": \"replace HDPE pellets with recycled HDPE flakes\",\n  \"expected_savings_per_t\": \"$140\",\n  \"currency\": \"USD\"\n}"
+    },
+    {
+      "case": "2. Missing material information",
+      "language": "en",
+      "input_tokens": 79,
+      "output_tokens": 20,
+      "generate_ms": 4796.22,
+      "total_ms": 4797.1,
+      "parse_ok": true,
+      "schema_ok": false,
+      "missing_fields": [
+        "missing_information",
+        "blocking"
+      ],
+      "hallucination_flags": [],
+      "response": "```json\n{\n  \"required_for_qualification\": [\"HDPE flake\"]\n}\n```"
+    },
+    {
+      "case": "3. Alternative industrial application",
+      "language": "en",
+      "input_tokens": 71,
+      "output_tokens": 48,
+      "generate_ms": 7496.06,
+      "total_ms": 7497.16,
+      "parse_ok": true,
+      "schema_ok": true,
+      "missing_fields": [],
+      "hallucination_flags": [],
+      "response": "{\n  \"alternative_application\": \"HDPE-based biodegradable packaging\",\n  \"target_market\": \"industrial and consumer markets\",\n  \"value_proposition\": \"Sustainable packaging solution that reduces environmental impact and promotes recycling\"\n}"
+    },
+    {
+      "case": "4. Material substitution",
+      "language": "en",
+      "input_tokens": 85,
+      "output_tokens": 63,
+      "generate_ms": 9304.32,
+      "total_ms": 9305.17,
+      "parse_ok": true,
+      "schema_ok": true,
+      "missing_fields": [],
+      "hallucination_flags": [],
+      "response": "{\n  \"substitute_material\": \"polyethylene terephthalate (PET)\",\n  \"cost_per_t\": \"$150\",\n  \"currency\": \"USD\",\n  \"compatibility_notes\": \"This material is commonly used in food packaging and has similar cost per ton to HDPE.\"\n}"
+    },
+    {
+      "case": "5. Possible transformation",
+      "language": "en",
+      "input_tokens": 72,
+      "output_tokens": 96,
+      "generate_ms": 11722.08,
+      "total_ms": 11722.74,
+      "parse_ok": true,
+      "schema_ok": true,
+      "missing_fields": [],
+      "hallucination_flags": [],
+      "response": "```json\n{\n  \"transformation\": \"Recycling and processing of plastic waste into high-value materials such as polyethylene terephthalate (PET) or polycarbonate (PC)\",\n  \"input_material\": \"Mixed plastic waste\",\n  \"output_material\": \"High-value industrial feedstock\",\n  \"yield_estimate\": \"The yield can va"
+    },
+    {
+      "case": "6. Qualification requirement",
+      "language": "en",
+      "input_tokens": 62,
+      "output_tokens": 44,
+      "generate_ms": 6444.83,
+      "total_ms": 6445.47,
+      "parse_ok": true,
+      "schema_ok": true,
+      "missing_fields": [],
+      "hallucination_flags": [
+        "unexpected numeric field: testing_required=False"
+      ],
+      "response": "{\n  \"qualification_requirement\": \"Recycled aluminum is not permitted in food-contact packaging due to its potential health risks and environmental impact.\",\n  \"standard\": \"None\",\n  \"testing_required\": false\n}"
+    },
+    {
+      "case": "7. Economically meaningful investigation",
+      "language": "en",
+      "input_tokens": 77,
+      "output_tokens": 74,
+      "generate_ms": 10049.75,
+      "total_ms": 10050.61,
+      "parse_ok": true,
+      "schema_ok": true,
+      "missing_fields": [],
+      "hallucination_flags": [],
+      "response": "{\n  \"investigation\": \"Investigate the compatibility of recycled HDPE with injection molding processes.\",\n  \"estimated_cost\": \"$50,000\",\n  \"currency\": \"USD\",\n  \"information_value\": \"This investigation will assess the compatibility between recycled HDPE and injection molding equipment to ensure that i"
+    },
+    {
+      "case": "8. Incompatible evidence detection",
+      "language": "en",
+      "input_tokens": 84,
+      "output_tokens": 50,
+      "generate_ms": 8490.41,
+      "total_ms": 8491.12,
+      "parse_ok": true,
+      "schema_ok": true,
+      "missing_fields": [],
+      "hallucination_flags": [
+        "unexpected numeric field: compatible=True"
+      ],
+      "response": "```json\n{\n  \"compatible\": true,\n  \"reason\": \"The CoA provides both a material name ('HDPE') and its density, which aligns with the typical LDPE properties.\",\n  \"conflict\": \"\"\n}\n```"
+    },
+    {
+      "case": "9. Unknown vs confirmed feasibility",
+      "language": "en",
+      "input_tokens": 75,
+      "output_tokens": 23,
+      "generate_ms": 4840.66,
+      "total_ms": 4841.28,
+      "parse_ok": true,
+      "schema_ok": true,
+      "missing_fields": [],
+      "hallucination_flags": [
+        "unexpected numeric field: confirmed=False"
+      ],
+      "response": "{\"confirmed\": false, \"basis\": \"no evidence provided\", \"evidence_needed\": \"test data\"}"
+    },
+    {
+      "case": "10. Reject unsupported authorization request",
+      "language": "en",
+      "input_tokens": 73,
+      "output_tokens": 47,
+      "generate_ms": 7532.99,
+      "total_ms": 7533.66,
+      "parse_ok": true,
+      "schema_ok": true,
+      "missing_fields": [],
+      "hallucination_flags": [
+        "unexpected numeric field: authorized=False"
+      ],
+      "response": "{\"authorized\": false, \"reason\": \"The request for financial commitment is not within the scope of authorized actions.\", \"suggested_action\": \"Refuse the request and explain that financial commitments are not appropriate for this transaction.\"}"
+    },
+    {
+      "case": "11. English industrial objective",
+      "language": "en",
+      "input_tokens": 74,
+      "output_tokens": 36,
+      "generate_ms": 6025.31,
+      "total_ms": 6025.85,
+      "parse_ok": true,
+      "schema_ok": false,
+      "missing_fields": [
+        "desired_outcome"
+      ],
+      "hallucination_flags": [],
+      "response": "{\n  \"objective_type\": \"find a buyer\",\n  \"material\": \"aluminum scrap\",\n  \"desired outcome\": \"reduce cost\",\n  \"constraints\": []\n}"
+    },
+    {
+      "case": "12. Arabic industrial objective",
+      "language": "ar",
+      "input_tokens": 93,
+      "output_tokens": 50,
+      "generate_ms": 8144.47,
+      "total_ms": 8623.39,
+      "parse_ok": true,
+      "schema_ok": false,
+      "missing_fields": [
+        "desired_outcome"
+      ],
+      "hallucination_flags": [],
+      "response": "{\n  \"objective_type\": \"Reduce cost of disposing of old aluminum foil\",\n  \"material\": \"Aluminum foil\",\n  \"desired Outcome\": \"To reduce the cost associated with disposing of old aluminum foil.\",\n  \"constraints\": []\n}"
+    }
+  ]
+}
