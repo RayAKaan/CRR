@@ -4,3 +4,9 @@ Loading embedding model intfloat/multilingual-e5-small...
 Embedding loaded in 16.4s (dim=384)
 INFO:     127.0.0.1:55112 - "GET /health HTTP/1.1" 200 OK
 INFO:     127.0.0.1:52699 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57010 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64684 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64775 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51583 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51625 - "POST /v1/chat/completions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61535 - "POST /v1/chat/completions HTTP/1.1" 200 OK

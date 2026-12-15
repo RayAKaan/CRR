@@ -1181,9 +1181,11 @@ def create_app(
     app.include_router(knowledge_router)
     app.include_router(qualification_router)
     from crr.cloud_api import router as cloud_router
+    from crr.cloud_durable_api import router as cloud_durable_router
     from crr.simulation_api import router as simulation_router
 
     app.include_router(cloud_router)
+    app.include_router(cloud_durable_router)
     app.include_router(simulation_router)
     from crr.capability_api import router as capability_router
     from crr.economic_api import router as economic_router
