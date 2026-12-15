@@ -93,9 +93,16 @@ def _dispatch_evsi(payload: dict[str, Any]) -> dict[str, Any]:
     return {"evsi": str(value)}
 
 
+def _dispatch_monitoring(payload: dict[str, Any]) -> dict[str, Any]:
+    from crr.monitoring_reassessment import reassess
+
+    return reassess(payload)
+
+
 DISPATCH: dict[str, Any] = {
     "PORTFOLIO_OPTIMIZE": _dispatch_portfolio,
     "EVSI": _dispatch_evsi,
+    "MONITORING_REASSESSMENT": _dispatch_monitoring,
 }
 
 
