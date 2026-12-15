@@ -61,3 +61,8 @@ registry for disconnected controls (P20-02).
 - Tests: 26 affected tests pass; ruff clean.
 - Pending: process-level worker experiments (needs Docker PostgreSQL), Workspace W1-W6, scientific evaluation, performance scaling, deployment integration.
 - Next operation: restart Docker PostgreSQL and run scripts/cloud_worker.py multi-process experiments (two workers compete, kill/lease recovery, stale rejection, restart persistence).
+
+## Update (environment-constrained checkpoint)
+- W1 browser flow extension added to scripts/lc14_browser_test.py (dataset load via UI, real assessment run, reload persistence) - NOT YET RUN: the local machine is under heavy load from unrelated processes and SQLite seeding hangs on the first migration (observed >10 min vs ~90 s previously).
+- Cloud authority closure committed at 1bdf121; checkpoint doc at 4125dbf.
+- Next operation when the environment is responsive: re-seed a demo SQLite DB (`CRR_DATABASE_URL=sqlite:///H:/CRR/br.env.db python scripts/demo_seed.py`), start `uvicorn crr.api:app --port 8390`, run `python scripts/lc14_browser_test.py`, then continue W2-W6.

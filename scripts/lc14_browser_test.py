@@ -40,6 +40,26 @@ with sync_playwright() as p:
         page.goto(f"{BASE}/workspace/datasets", timeout=30000)
         check("datasets page loads", page.locator("table").count() >= 1)
 
+        # 4b. W1: load a dataset through the UI and run a real assessment
+        page.click("form[action='/workspace/datasets/A_hdpe_pellet/load'] button")
+        page.wait_for_load_state("domcontentloaded")
+        check("dataset A loaded via UI", "Loaded A_hdpe_pellet" in page.content())
+
+        page.goto(f"{BASE}/workspace/run", timeout=30000)
+        page.select_option("select[name='resource_state_id']", index=0)
+        page.select_option("select[name='demand_id']", index=0)
+        page.click("form button[type='submit']")
+        page.wait_for_load_state("domcontentloaded")
+        run_html = page.content()
+        check(
+            "assessment produces candidate results",
+            "FEASIBLE" in run_html or "INFEASIBLE" in run_html or "candidate" in run_html.lower(),
+        )
+
+        # persistence: the records survive a reload of the dashboard
+        page.goto(f"{BASE}/workspace", timeout=30000)
+        check("workspace data persisted after reload", "Resource states" in page.content())
+
         # 5. Arabic / RTL workspace
         page.goto(f"{BASE}/workspace/i18n/ar", timeout=30000)
         html = page.content()
