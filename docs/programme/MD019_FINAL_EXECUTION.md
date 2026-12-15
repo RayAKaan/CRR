@@ -70,3 +70,9 @@ Report status: PARTIAL.
 - R10: 38/38 PASS, 0 FAIL, 0 BLOCKED (stage 8 actual Laya; stage 33 actual specialist replacement English->multilingual->restored; stage 37 Docker restore). Commit 8601a73.
 - R09: integrated restoration verified - 12 non-empty tables via app paths, restored MD5 digests match exactly, continuation workflow (durable job claim+execute evsi=-1/2) on the restored DB. Commit 7ab1526.
 - Remaining: R07 browser journeys W1-W3; R08 frozen benchmark batches (resumable); R05 trigger integration through normal app changes; final full regression + acceptance doc.
+
+## Checkpoint (post-R05 trigger, post-publication)
+- Published to RayAKaan/CRR: branch eng/opencode-lc00-lc04-baseline at 18cdd98 (founder-authorized); later commits remain local pending separate authorization.
+- R05 trigger integration complete: resource transition schedules deduplicated durable reassessment (commit be0e32f); 8 monitoring tests pass.
+- Full SQLite regression: 667 passed, 0 failed, 9 skipped (all PG-gated or hardware-path skips).
+- Remaining: R07 browser journeys W1-W3; R08 frozen benchmark batches (resumable).
