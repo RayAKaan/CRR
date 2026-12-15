@@ -72,14 +72,14 @@ GENESIS_PROVENANCE = {
 # created in exactly one mode; the mode governs which operations are permitted
 # and how results are labeled. Modes are validated fail-closed.
 SESSION_MODES = (
-    "EXPLORE",      # forward discovery: hypotheses from resources/capabilities
-    "EXPLOIT",      # forward + inverse discovery with routing/optimization emphasis
+    "EXPLORE",  # forward discovery: hypotheses from resources/capabilities
+    "EXPLOIT",  # forward + inverse discovery with routing/optimization emphasis
     "INVESTIGATE",  # economically directed investigation (EVSI/VOI, justified stop)
-    "COMPARE",      # Genesis vs declared fixed policy on the SAME declared model
-    "PLAN",         # investigation/portfolio planning only; explicit STOP allowed
-    "SIMULATE",     # synthetic-labeled scenario simulation; never labeled EVSI
-    "REVIEW",       # read-only review of hypotheses/episodes; never mutates
-    "LEARN",        # permission-gated learning episode emission
+    "COMPARE",  # Genesis vs declared fixed policy on the SAME declared model
+    "PLAN",  # investigation/portfolio planning only; explicit STOP allowed
+    "SIMULATE",  # synthetic-labeled scenario simulation; never labeled EVSI
+    "REVIEW",  # read-only review of hypotheses/episodes; never mutates
+    "LEARN",  # permission-gated learning episode emission
 )
 
 # Persistent resumable lifecycle: ACTIVE <-> PAUSED, terminal COMPLETED/STOPPED.
@@ -159,6 +159,7 @@ def validate_session_status_transition(old: str, new: str) -> None:
     }
     if (old, new) not in allowed:
         raise GenesisError(f"Illegal session status transition {old} -> {new}.")
+
 
 MAX_DEFAULT_SOURCES = 25
 MAX_DEFAULT_HYPOTHESES = 200
@@ -1043,9 +1044,9 @@ def orchestrate_investigation(
         session_id=session_row.id,
         action_type=first_action if proceed else "STOP",
         prerequisites=[],
-        authority="PLATFORM" if first_action == "STOP" else ACTION_CATALOG.get(
-            first_action, {}
-        ).get("authority", "PLATFORM"),
+        authority="PLATFORM"
+        if first_action == "STOP"
+        else ACTION_CATALOG.get(first_action, {}).get("authority", "PLATFORM"),
         cost_amount=str(costs.get(first_action, Decimal("0"))) if proceed else "0",
         cost_currency=budget.currency if budget is not None else "SAR",
         status="RESERVED" if proceed else "EXECUTED",

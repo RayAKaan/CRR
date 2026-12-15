@@ -116,9 +116,12 @@ def _refinement_suggestions(
     suggestions: list[dict[str, Any]] = []
     unresolved = (programme.unresolved or [])[:max_unresolved]
     for entry in unresolved:
-        blocker_text = "; ".join(
-            f"{b.get('code', '')}: {b.get('message', '')}" for b in entry.get("blockers", [])
-        ) or "unresolved mandatory information"
+        blocker_text = (
+            "; ".join(
+                f"{b.get('code', '')}: {b.get('message', '')}" for b in entry.get("blockers", [])
+            )
+            or "unresolved mandatory information"
+        )
         try:
             gap = assess_gap(
                 db,
@@ -126,8 +129,14 @@ def _refinement_suggestions(
                 session_id=session_row.id,
                 proposed_scope={"source": "genesis", "hypothesis_id": entry.get("hypothesis_id")},
                 requirements=[
-                    {"requirement_id": "mandatory_unknowns", "property": "unknowns",
-                     "mandatory": True, "kind": "categorical", "allowed": ["resolved"], "unit": "-"}
+                    {
+                        "requirement_id": "mandatory_unknowns",
+                        "property": "unknowns",
+                        "mandatory": True,
+                        "kind": "categorical",
+                        "allowed": ["resolved"],
+                        "unit": "-",
+                    }
                 ],
                 evidence=[],
                 registry=registry,
@@ -140,8 +149,11 @@ def _refinement_suggestions(
                     "hypothesis_id": entry.get("hypothesis_id"),
                     "blocker_text": blocker_text[:500],
                     "actions": [
-                        {"requirement_id": a.get("requirement_id"), "action": a.get("action"),
-                         "prerequisites": a.get("prerequisites", [])}
+                        {
+                            "requirement_id": a.get("requirement_id"),
+                            "action": a.get("action"),
+                            "prerequisites": a.get("prerequisites", []),
+                        }
                         for a in gap.investigation_actions
                     ],
                     "suppressed_redundant": len(gap.suppressed_redundant),
@@ -235,9 +247,11 @@ def attach_generative_intelligence(
             )
         if task_id == "blocker-diagnosis":
             blocks = [b for e in (programme.unresolved or []) for b in e.get("blockers", [])]
-            payload["state_text"] = "Blockers: " + "; ".join(
-                f"{b.get('code')}: {b.get('message')}" for b in blocks[:5]
-            )[:3000] or "no blockers declared"
+            payload["state_text"] = (
+                "Blockers: "
+                + "; ".join(f"{b.get('code')}: {b.get('message')}" for b in blocks[:5])[:3000]
+                or "no blockers declared"
+            )
         try:
             envelope = service.advise_durable(
                 tenant_id=org,
@@ -287,9 +301,7 @@ def attach_generative_intelligence(
     alternatives = _alternatives_from_knowledge(
         db, org, kinds=("MATERIAL", "APPLICATION", "TRANSFORMATION_SPEC")
     )
-    refinement = _refinement_suggestions(
-        db, org, session_row, programme, registry, now
-    )
+    refinement = _refinement_suggestions(db, org, session_row, programme, registry, now)
     interventions = _interventions_and_futures(programme, session_row)
 
     summary = {

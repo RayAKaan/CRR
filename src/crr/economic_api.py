@@ -471,7 +471,8 @@ def industrial_multi_stage(
             for s in body["stages"]
         ]
         ms = multi_stage_transformation(
-            input_amount=body["input_amount"], stages=stages,
+            input_amount=body["input_amount"],
+            stages=stages,
             input_unit=body.get("input_unit", "t"),
         )
     except (IndustrialEconomicsError, KeyError) as exc:
@@ -495,9 +496,7 @@ def industrial_portfolio(
 
     try:
         items = [
-            OpportunityItem(
-                id=i["id"], value=i["value"], capacity_required=i["capacity_required"]
-            )
+            OpportunityItem(id=i["id"], value=i["value"], capacity_required=i["capacity_required"])
             for i in body["items"]
         ]
         res = select_opportunity_portfolio(

@@ -1,17 +1,18 @@
 """R01 tests - database-tool abstraction (native + docker modes)."""
+
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
-import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from db_tools import (
     DatabaseToolError,
     DatabaseTools,
-    require_disposable,
     _is_disposable,
+    require_disposable,
 )
 
 
@@ -47,8 +48,7 @@ def test_native_command_construction(tmp_path, monkeypatch):
 
 
 def test_docker_command_construction():
-    tools = DatabaseTools(mode="docker", container="crr-pg-verify",
-                          password="secret")
+    tools = DatabaseTools(mode="docker", container="crr-pg-verify", password="secret")
     cmd = tools.build_command("pg_dump", ["-Fc", "-f", "/tmp/x.dump", "db_test"])
     assert cmd[0] == "docker"
     assert cmd[1] == "exec"
@@ -62,8 +62,7 @@ def test_subprocess_failure_propagates(monkeypatch):
     tools = DatabaseTools(mode="native", bin_dir=None)
 
     def fake_run(cmd, **kwargs):
-        return subprocess.CompletedProcess(cmd, returncode=2,
-                                           stdout="", stderr="boom")
+        return subprocess.CompletedProcess(cmd, returncode=2, stdout="", stderr="boom")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     # patch _exe to avoid PATH lookup
@@ -85,7 +84,7 @@ def test_credential_redaction(monkeypatch):
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     monkeypatch.setattr(DatabaseTools, "_exe", lambda self, name: name)
-    proc = tools.run("psql", ["-c", "select 1"], check=False)
+    tools.run("psql", ["-c", "select 1"], check=False)
     assert seen_env.get("PGPASSWORD") == "supersecret"
     # the error path must not leak the password into the message
     try:

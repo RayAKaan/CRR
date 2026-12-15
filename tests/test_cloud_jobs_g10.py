@@ -30,31 +30,62 @@ NOW = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
 
 def test_job_submission_idempotent_and_kind_checked():
     jobs = []
-    j1 = submit_job(jobs, id="j1", organization_id="o1", kind="GENESIS_DISCOVERY",
-                    payload={}, idempotency_key="k1")
-    j2 = submit_job(jobs, id="j2", organization_id="o1", kind="GENESIS_DISCOVERY",
-                    payload={}, idempotency_key="k1")
+    j1 = submit_job(
+        jobs,
+        id="j1",
+        organization_id="o1",
+        kind="GENESIS_DISCOVERY",
+        payload={},
+        idempotency_key="k1",
+    )
+    j2 = submit_job(
+        jobs,
+        id="j2",
+        organization_id="o1",
+        kind="GENESIS_DISCOVERY",
+        payload={},
+        idempotency_key="k1",
+    )
     assert j1 is j2 and len(jobs) == 1  # replay, no duplicate
     with pytest.raises(CloudError):
-        submit_job(jobs, id="jx", organization_id="o1", kind="DELETE_EVERYTHING",
-                   payload={}, idempotency_key="kx")  # UNKNOWN kind fails closed
+        submit_job(
+            jobs,
+            id="jx",
+            organization_id="o1",
+            kind="DELETE_EVERYTHING",
+            payload={},
+            idempotency_key="kx",
+        )  # UNKNOWN kind fails closed
     # cross-tenant same key is a distinct job (tenant-scoped idempotency)
-    j3 = submit_job(jobs, id="j3", organization_id="o2", kind="REPORT_EXPORT",
-                    payload={}, idempotency_key="k1")
+    j3 = submit_job(
+        jobs, id="j3", organization_id="o2", kind="REPORT_EXPORT", payload={}, idempotency_key="k1"
+    )
     assert j3 is not j1
 
 
 def test_human_required_jobs_never_auto_claimed():
     jobs = []
-    submit_job(jobs, id="h1", organization_id="o1", kind="CONTRACT_EXECUTION",
-               payload={}, idempotency_key="kh")
+    submit_job(
+        jobs,
+        id="h1",
+        organization_id="o1",
+        kind="CONTRACT_EXECUTION",
+        payload={},
+        idempotency_key="kh",
+    )
     assert claim_next_job(jobs, organization_id="o1", allowed_scopes=["admin:*"]) is None
 
 
 def test_claim_requires_scope_and_transitions():
     jobs = []
-    submit_job(jobs, id="j1", organization_id="o1", kind="GENESIS_DISCOVERY",
-               payload={}, idempotency_key="k1")
+    submit_job(
+        jobs,
+        id="j1",
+        organization_id="o1",
+        kind="GENESIS_DISCOVERY",
+        payload={},
+        idempotency_key="k1",
+    )
     assert claim_next_job(jobs, organization_id="o1", allowed_scopes=["other:read"]) is None
     job = claim_next_job(jobs, organization_id="o1", allowed_scopes=["genesis:write"])
     assert job is not None and job.status == JobStatus.RUNNING and job.attempts == 1
@@ -66,8 +97,9 @@ def test_claim_requires_scope_and_transitions():
 
 def test_failed_job_retries_then_fails_closed():
     jobs = []
-    j = submit_job(jobs, id="j1", organization_id="o1", kind="EVALUATION",
-                   payload={}, idempotency_key="k1")
+    j = submit_job(
+        jobs, id="j1", organization_id="o1", kind="EVALUATION", payload={}, idempotency_key="k1"
+    )
     j.transition(JobStatus.RUNNING)
     j.attempts = 1
     complete_job(j, result=None, error="boom")
@@ -79,8 +111,9 @@ def test_failed_job_retries_then_fails_closed():
     j.attempts = 3
     complete_job(j, result=None, error="boom")
     assert j.status == JobStatus.FAILED and j.error == "boom"
-    j2 = submit_job(jobs, id="j2", organization_id="o1", kind="REPORT_EXPORT",
-                    payload={}, idempotency_key="k2")
+    j2 = submit_job(
+        jobs, id="j2", organization_id="o1", kind="REPORT_EXPORT", payload={}, idempotency_key="k2"
+    )
     cancel_job(j2)
     assert j2.status == JobStatus.CANCELLED
 
@@ -121,8 +154,9 @@ def test_delivery_https_only_and_idempotent():
     plan_deliveries(ds, organization_id="o1", event=ev, endpoints=[ep])  # no duplicate
     assert len(ds) == 1 and ds[0].status == "PENDING"
     # unsubscribed event type -> no delivery
-    plan_deliveries(ds, organization_id="o1",
-                    event={"id": "e2", "event_type": "other"}, endpoints=[ep])
+    plan_deliveries(
+        ds, organization_id="o1", event={"id": "e2", "event_type": "other"}, endpoints=[ep]
+    )
     assert len(ds) == 1
     record_delivery_attempt(ds[0], delivered=False)
     assert ds[0].status == "FAILED_RETRYABLE" and ds[0].attempts == 1

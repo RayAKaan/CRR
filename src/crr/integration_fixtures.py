@@ -33,11 +33,18 @@ def fixture(system: str) -> dict[str, Any]:
             **base,
             "fixture_version": 1,
             "records": [
-                {"document": "PURCHASE_ORDER", "id": "PO-SYN-0001",
-                 "lines": [{"material": "HDPE_SCRAP", "quantity": "10.000", "unit": "t"}],
-                 "status": "SYNTHETIC_DRAFT"},
-                {"document": "GOODS_RECEIPT", "id": "GR-SYN-0001",
-                 "reference_po": "PO-SYN-0001", "posted": False},
+                {
+                    "document": "PURCHASE_ORDER",
+                    "id": "PO-SYN-0001",
+                    "lines": [{"material": "HDPE_SCRAP", "quantity": "10.000", "unit": "t"}],
+                    "status": "SYNTHETIC_DRAFT",
+                },
+                {
+                    "document": "GOODS_RECEIPT",
+                    "id": "GR-SYN-0001",
+                    "reference_po": "PO-SYN-0001",
+                    "posted": False,
+                },
             ],
             "note": "material master + order/receipt shapes; posting requires human authority",
         }
@@ -46,9 +53,15 @@ def fixture(system: str) -> dict[str, Any]:
             **base,
             "fixture_version": 1,
             "records": [
-                {"work_order": "WO-SYN-0001", "operation": "EXTRUDE",
-                 "machine": "SYN-LINE-1", "planned_quantity": "8.000", "unit": "t",
-                 "actual_quantity": "UNKNOWN", "status": "SYNTHETIC_PLANNED"},
+                {
+                    "work_order": "WO-SYN-0001",
+                    "operation": "EXTRUDE",
+                    "machine": "SYN-LINE-1",
+                    "planned_quantity": "8.000",
+                    "unit": "t",
+                    "actual_quantity": "UNKNOWN",
+                    "status": "SYNTHETIC_PLANNED",
+                },
             ],
             "note": "actuals arrive from machines; UNKNOWN is never zero-filled",
         }
@@ -57,9 +70,12 @@ def fixture(system: str) -> dict[str, Any]:
             **base,
             "fixture_version": 1,
             "records": [
-                {"inspection_lot": "IL-SYN-0001", "material": "HDPE_SCRAP",
-                 "tests": [{"test": "MFI", "result": "UNKNOWN", "unit": "g/10min"}],
-                 "disposition": "SYNTHETIC_PENDING"},
+                {
+                    "inspection_lot": "IL-SYN-0001",
+                    "material": "HDPE_SCRAP",
+                    "tests": [{"test": "MFI", "result": "UNKNOWN", "unit": "g/10min"}],
+                    "disposition": "SYNTHETIC_PENDING",
+                },
             ],
             "note": "disposition is human/QA-authority only; AI never dispositions",
         }
@@ -67,9 +83,12 @@ def fixture(system: str) -> dict[str, Any]:
         **base,  # LIMS
         "fixture_version": 1,
         "records": [
-            {"sample": "SMP-SYN-0001", "matrix": "recycled_polymer",
-             "analyses": [{"analyte": "ash_content", "result": "UNKNOWN", "unit": "%"}],
-             "status": "SYNTHETIC_REGISTERED"},
+            {
+                "sample": "SMP-SYN-0001",
+                "matrix": "recycled_polymer",
+                "analyses": [{"analyte": "ash_content", "result": "UNKNOWN", "unit": "%"}],
+                "status": "SYNTHETIC_REGISTERED",
+            },
         ],
         "note": "lab results are evidence inputs; admission is review-gated",
     }

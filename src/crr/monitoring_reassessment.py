@@ -7,6 +7,7 @@ and executes the reassessment attributably while preserving history.
 The reassessment job runs through the durable Cloud layer
 (kind MONITORING_REASSESSMENT in crr.cloud_durable.DISPATCH).
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -17,9 +18,14 @@ from typing import Any
 from crr.discovery_network import WatchItem, evaluate_watch
 
 CHANGE_TYPES = (
-    "RESOURCE_AVAILABILITY", "DEMAND_REVISION", "PRICE_REVISION",
-    "CAPABILITY_AVAILABILITY", "EVIDENCE_CORRECTION", "QUALIFICATION_EXPIRY",
-    "SPECIFICATION_REVISION", "KNOWLEDGE_UPDATE",
+    "RESOURCE_AVAILABILITY",
+    "DEMAND_REVISION",
+    "PRICE_REVISION",
+    "CAPABILITY_AVAILABILITY",
+    "EVIDENCE_CORRECTION",
+    "QUALIFICATION_EXPIRY",
+    "SPECIFICATION_REVISION",
+    "KNOWLEDGE_UPDATE",
 )
 
 
@@ -42,10 +48,13 @@ class ChangeEvent:
             raise ValueError("dependency_revision must be positive")
 
 
-def reassessment_key(change: ChangeEvent, intent_id: str, intent_revision: int,
-                     operation: str = "REASSESS") -> str:
-    raw = (f"{change.organization_id}|{intent_id}|{intent_revision}|"
-           f"{change.dependency_id}|{change.dependency_revision}|{operation}")
+def reassessment_key(
+    change: ChangeEvent, intent_id: str, intent_revision: int, operation: str = "REASSESS"
+) -> str:
+    raw = (
+        f"{change.organization_id}|{intent_id}|{intent_revision}|"
+        f"{change.dependency_id}|{change.dependency_revision}|{operation}"
+    )
     return hashlib.sha256(raw.encode()).hexdigest()[:24]
 
 
@@ -82,27 +91,29 @@ def plan_reassessments(
             if key in seen:
                 continue  # deduplicated
             seen.add(key)
-            jobs.append({
-                "kind": "MONITORING_REASSESSMENT",
-                "organization_id": ch.organization_id,
-                "intent_id": intent_id,
-                "intent_revision": intent_revision,
-                "dedupe_key": key,
-                "payload": {
+            jobs.append(
+                {
+                    "kind": "MONITORING_REASSESSMENT",
+                    "organization_id": ch.organization_id,
                     "intent_id": intent_id,
                     "intent_revision": intent_revision,
-                    "intent_state": intent.get("state", {}),
-                    "previous_state": intent.get("previous_state", {}),
-                    "watches": intent.get("watches", []),
-                    "previous_assessment": intent.get("assessment"),
-                    "change": {
-                        "id": ch.id,
-                        "type": ch.change_type,
-                        "dependency_id": ch.dependency_id,
-                        "dependency_revision": ch.dependency_revision,
+                    "dedupe_key": key,
+                    "payload": {
+                        "intent_id": intent_id,
+                        "intent_revision": intent_revision,
+                        "intent_state": intent.get("state", {}),
+                        "previous_state": intent.get("previous_state", {}),
+                        "watches": intent.get("watches", []),
+                        "previous_assessment": intent.get("assessment"),
+                        "change": {
+                            "id": ch.id,
+                            "type": ch.change_type,
+                            "dependency_id": ch.dependency_id,
+                            "dependency_revision": ch.dependency_revision,
+                        },
                     },
-                },
-            })
+                }
+            )
     return jobs
 
 
@@ -113,8 +124,9 @@ def reassess(payload: dict[str, Any]) -> dict[str, Any]:
     (fail closed). The previous assessment is preserved alongside the new one.
     """
     watches = [
-        WatchItem(id=w["id"], intent_id=w.get("intent_id", ""), field=w["field"],
-                  condition=w["condition"])
+        WatchItem(
+            id=w["id"], intent_id=w.get("intent_id", ""), field=w["field"], condition=w["condition"]
+        )
         for w in payload.get("watches", [])
     ]
     intent_state = payload.get("intent_state", {}) or {}

@@ -26,14 +26,25 @@ def _client(org="org_fc08", scopes=None, token="tok-fc08"):
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory.begin() as session:
         session.add(Organization(id=org, name="T", status="ACTIVE", created_at=NOW))
-        session.add(Actor(id=f"a_{org}", organization_id=org, name="A", role="ORG_ADMIN",
-                          active=True, created_at=NOW))
+        session.add(
+            Actor(
+                id=f"a_{org}",
+                organization_id=org,
+                name="A",
+                role="ORG_ADMIN",
+                active=True,
+                created_at=NOW,
+            )
+        )
         session.add(
             APIKey(
-                id=f"k_{org}", organization_id=org, actor_id=f"a_{org}",
+                id=f"k_{org}",
+                organization_id=org,
+                actor_id=f"a_{org}",
                 secret_hash=sha256(token.encode()).hexdigest(),
                 scopes=scopes if scopes is not None else SCOPES,
-                revoked=False, created_at=NOW,
+                revoked=False,
+                created_at=NOW,
             )
         )
     return TestClient(create_app(factory)), token

@@ -26,23 +26,63 @@ def _client(org_id: str, scopes: list[str], token: str) -> TestClient:
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory.begin() as session:
         session.add(Organization(id=org_id, name="T", status="ACTIVE", created_at=NOW))
-        session.add(Actor(id=f"a_{org_id}", organization_id=org_id, name="A",
-                          role="ORG_ADMIN", active=True, created_at=NOW))
-        session.add(Location(id=f"l_{org_id}", organization_id=org_id, name="Y", address=None,
-                             latitude=None, longitude=None, jurisdiction="SA-RYD",
-                             provenance={"source_type": "TEST"}, created_at=NOW))
-        session.add(APIKey(id=f"k_{org_id}", organization_id=org_id, actor_id=f"a_{org_id}",
-                           secret_hash=sha256(token.encode()).hexdigest(), scopes=scopes,
-                           revoked=False, created_at=NOW))
+        session.add(
+            Actor(
+                id=f"a_{org_id}",
+                organization_id=org_id,
+                name="A",
+                role="ORG_ADMIN",
+                active=True,
+                created_at=NOW,
+            )
+        )
+        session.add(
+            Location(
+                id=f"l_{org_id}",
+                organization_id=org_id,
+                name="Y",
+                address=None,
+                latitude=None,
+                longitude=None,
+                jurisdiction="SA-RYD",
+                provenance={"source_type": "TEST"},
+                created_at=NOW,
+            )
+        )
+        session.add(
+            APIKey(
+                id=f"k_{org_id}",
+                organization_id=org_id,
+                actor_id=f"a_{org_id}",
+                secret_hash=sha256(token.encode()).hexdigest(),
+                scopes=scopes,
+                revoked=False,
+                created_at=NOW,
+            )
+        )
     return TestClient(create_app(factory))
 
 
 def test_all_17_sections_declared():
     assert len(WORKSPACE_SECTIONS) == 17
     assert set(WORKSPACE_SECTIONS) == {
-        "today", "genesis", "objectives", "resources", "demand", "capabilities",
-        "possibilities", "investigations", "qualifications", "decisions", "commercial",
-        "execution", "evidence", "value", "developer", "administration", "monitoring",
+        "today",
+        "genesis",
+        "objectives",
+        "resources",
+        "demand",
+        "capabilities",
+        "possibilities",
+        "investigations",
+        "qualifications",
+        "decisions",
+        "commercial",
+        "execution",
+        "evidence",
+        "value",
+        "developer",
+        "administration",
+        "monitoring",
     }
 
 
@@ -58,7 +98,7 @@ def test_http_sections_admin_sees_all_analyst_blocked():
     admin.post("/workspace/login", data={"api_key": "tok-admin"}, follow_redirects=False)
     r = admin.get("/workspace/sections")
     assert r.status_code == 200
-    for name, title in WORKSPACE_SECTIONS.items():
+    for name, _title in WORKSPACE_SECTIONS.items():
         assert f"/workspace/section/{name}" in r.text, f"admin missing {name}"
     # each section page renders for admin
     for name in WORKSPACE_SECTIONS:

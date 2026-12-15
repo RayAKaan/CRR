@@ -196,7 +196,6 @@ def seed_tenant(engine, org_id="org_a"):
         )
 
 
-
 GENESIS_SCOPES = ["genesis:read", "genesis:write", "budgets:write", "genesis:decide"]
 
 
@@ -214,13 +213,15 @@ def test_eight_modes_accepted_unknown_rejected():
     client, token = _mk()
     for i, mode in enumerate(SESSION_MODES):
         r = client.post(
-            "/v1/genesis/sessions", headers=auth(token),
+            "/v1/genesis/sessions",
+            headers=auth(token),
             json={"id": f"ses_{i}", "objective_text": "x", "mode": mode},
         )
         assert r.status_code == 200, r.text
         assert r.json()["data"]["mode"] == mode
     bad = client.post(
-        "/v1/genesis/sessions", headers=auth(token),
+        "/v1/genesis/sessions",
+        headers=auth(token),
         json={"id": "ses_bad", "objective_text": "x", "mode": "MAGIC"},
     )
     assert bad.status_code == 422 and bad.json()["error"]["code"] == "INVALID_MODE"
@@ -233,15 +234,17 @@ def test_eight_modes_accepted_unknown_rejected():
 def test_pause_resume_stop_lifecycle():
     client, token = _mk()
     client.post(
-        "/v1/genesis/sessions", headers=auth(token),
+        "/v1/genesis/sessions",
+        headers=auth(token),
         json={"id": "s1", "objective_text": "x", "mode": "EXPLORE"},
     )
     p = client.post("/v1/genesis/sessions/s1/pause", headers=auth(token), json={"reason": "break"})
     assert p.status_code == 200 and p.json()["data"]["status"] == "PAUSED"
     # illegal: PAUSED -> PAUSED
-    assert client.post(
-        "/v1/genesis/sessions/s1/pause", headers=auth(token), json={}
-    ).status_code == 409
+    assert (
+        client.post("/v1/genesis/sessions/s1/pause", headers=auth(token), json={}).status_code
+        == 409
+    )
     r = client.post("/v1/genesis/sessions/s1/resume", headers=auth(token), json={})
     assert r.status_code == 200 and r.json()["data"]["status"] == "ACTIVE"
     # STOP requires economic justification — explicit STOP, never silent
@@ -250,7 +253,8 @@ def test_pause_resume_stop_lifecycle():
     )
     assert no_just.status_code == 422
     st = client.post(
-        "/v1/genesis/sessions/s1/stop", headers=auth(token),
+        "/v1/genesis/sessions/s1/stop",
+        headers=auth(token),
         json={
             "reason": "budget exhausted",
             "economic_justification": "no remaining action has positive net VOI",
@@ -260,9 +264,10 @@ def test_pause_resume_stop_lifecycle():
     tr = st.json()["data"]["state"]["transitions"]
     assert tr[-1]["to"] == "STOPPED" and tr[-1]["economic_justification"]
     # terminal: resume after STOP is illegal
-    assert client.post(
-        "/v1/genesis/sessions/s1/resume", headers=auth(token), json={}
-    ).status_code == 409
+    assert (
+        client.post("/v1/genesis/sessions/s1/resume", headers=auth(token), json={}).status_code
+        == 409
+    )
     # run on STOPPED is rejected fail-closed
     assert client.post("/v1/genesis/sessions/s1/run", headers=auth(token)).status_code == 409
 
@@ -270,7 +275,8 @@ def test_pause_resume_stop_lifecycle():
 def test_resume_preserves_persistent_state():
     client, token = _mk()
     client.post(
-        "/v1/genesis/sessions", headers=auth(token),
+        "/v1/genesis/sessions",
+        headers=auth(token),
         json={"id": "s2", "objective_text": "x", "mode": "EXPLORE"},
     )
     client.post("/v1/genesis/sessions/s2/pause", headers=auth(token), json={"reason": "halt"})
@@ -285,7 +291,8 @@ def test_resume_preserves_persistent_state():
 def test_review_mode_is_read_only_and_learn_fails_closed():
     client, token = _mk()
     client.post(
-        "/v1/genesis/sessions", headers=auth(token),
+        "/v1/genesis/sessions",
+        headers=auth(token),
         json={"id": "s3", "objective_text": "x", "mode": "REVIEW"},
     )
     r = client.post("/v1/genesis/sessions/s3/run", headers=auth(token))
@@ -294,7 +301,8 @@ def test_review_mode_is_read_only_and_learn_fails_closed():
     assert d["review_only"] is True and d["changed"] is False and d["mode"] == "REVIEW"
     # LEARN without permission -> 409 fail-closed
     client.post(
-        "/v1/genesis/sessions", headers=auth(token),
+        "/v1/genesis/sessions",
+        headers=auth(token),
         json={"id": "s4", "objective_text": "x", "mode": "LEARN"},
     )
     r2 = client.post("/v1/genesis/sessions/s4/run", headers=auth(token))
@@ -304,7 +312,8 @@ def test_review_mode_is_read_only_and_learn_fails_closed():
 def test_simulate_run_carries_synthetic_label():
     client, token = _mk()
     client.post(
-        "/v1/genesis/sessions", headers=auth(token),
+        "/v1/genesis/sessions",
+        headers=auth(token),
         json={"id": "s5", "objective_text": "x", "mode": "SIMULATE", "bounds": {"max_depth": 2}},
     )
     r = client.post("/v1/genesis/sessions/s5/run", headers=auth(token))
@@ -319,13 +328,17 @@ def test_tenant_isolation_on_modes_and_transitions():
     client_a, token_a = _mk("org_a")
     client_b, token_b = _mk("org_b")
     client_a.post(
-        "/v1/genesis/sessions", headers=auth(token_a),
+        "/v1/genesis/sessions",
+        headers=auth(token_a),
         json={"id": "shared", "objective_text": "x", "mode": "PLAN"},
     )
     # org_b cannot see or transition org_a's session (404, no existence leak)
     assert client_b.get("/v1/genesis/sessions/shared", headers=auth(token_b)).status_code == 404
-    assert client_b.post(
-        "/v1/genesis/sessions/shared/pause", headers=auth(token_b), json={}
-    ).status_code == 404
+    assert (
+        client_b.post(
+            "/v1/genesis/sessions/shared/pause", headers=auth(token_b), json={}
+        ).status_code
+        == 404
+    )
     listed_b = client_b.get("/v1/genesis/sessions", headers=auth(token_b)).json()["data"]
     assert all(s["id"] != "shared" for s in listed_b)

@@ -35,14 +35,40 @@ def _client(org_id: str, scopes: list[str], token: str):
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory.begin() as session:
         session.add(Organization(id=org_id, name="T", status="ACTIVE", created_at=NOW))
-        session.add(Actor(id=f"a_{org_id}", organization_id=org_id, name="A",
-                          role="ORG_ADMIN", active=True, created_at=NOW))
-        session.add(Location(id=f"l_{org_id}", organization_id=org_id, name="Y", address=None,
-                             latitude=None, longitude=None, jurisdiction="SA-RYD",
-                             provenance={"source_type": "TEST"}, created_at=NOW))
-        session.add(APIKey(id=f"k_{org_id}", organization_id=org_id, actor_id=f"a_{org_id}",
-                           secret_hash=sha256(token.encode()).hexdigest(), scopes=scopes,
-                           revoked=False, created_at=NOW))
+        session.add(
+            Actor(
+                id=f"a_{org_id}",
+                organization_id=org_id,
+                name="A",
+                role="ORG_ADMIN",
+                active=True,
+                created_at=NOW,
+            )
+        )
+        session.add(
+            Location(
+                id=f"l_{org_id}",
+                organization_id=org_id,
+                name="Y",
+                address=None,
+                latitude=None,
+                longitude=None,
+                jurisdiction="SA-RYD",
+                provenance={"source_type": "TEST"},
+                created_at=NOW,
+            )
+        )
+        session.add(
+            APIKey(
+                id=f"k_{org_id}",
+                organization_id=org_id,
+                actor_id=f"a_{org_id}",
+                secret_hash=sha256(token.encode()).hexdigest(),
+                scopes=scopes,
+                revoked=False,
+                created_at=NOW,
+            )
+        )
     return TestClient(create_app(factory))
 
 
@@ -102,19 +128,22 @@ def test_nav_links_role_scoped_and_never_leak():
 
 
 def test_page_shell_accessibility_features():
-    html_en = page_shell(title_key="workspace.dashboard.title", body="<p>x</p>",
-                         locale="en", role="ANALYST")
+    html_en = page_shell(
+        title_key="workspace.dashboard.title", body="<p>x</p>", locale="en", role="ANALYST"
+    )
     assert 'lang="en"' in html_en and 'dir="ltr"' in html_en
     assert 'class="skip"' in html_en and 'href="#main"' in html_en
     assert '<main id="main"' in html_en and "aria-label" in html_en
     assert "<nav" in html_en and "aria-label" in html_en
-    html_ar = page_shell(title_key="workspace.dashboard.title", body="<p>x</p>",
-                         locale="ar", role="VIEWER")
+    html_ar = page_shell(
+        title_key="workspace.dashboard.title", body="<p>x</p>", locale="ar", role="VIEWER"
+    )
     assert 'lang="ar"' in html_ar and 'dir="rtl"' in html_ar
     # role filter: viewer shell must not contain the genesis link
     assert "/v1/genesis/sessions" not in html_ar
-    html_admin = page_shell(title_key="workspace.dashboard.title", body="<p>x</p>",
-                            locale="en", role="ORG_ADMIN")
+    html_admin = page_shell(
+        title_key="workspace.dashboard.title", body="<p>x</p>", locale="en", role="ORG_ADMIN"
+    )
     assert "/v1/genesis/sessions" in html_admin
 
 

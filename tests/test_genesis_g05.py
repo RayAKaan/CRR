@@ -47,22 +47,36 @@ def make_client(org_id: str = "org_g05", scopes: list[str] | None = None):
         session.add(Organization(id=org_id, name="Tenant", status="ACTIVE", created_at=NOW))
         session.add(
             Actor(
-                id=f"act_{org_id}", organization_id=org_id, name="Admin",
-                role="ORG_ADMIN", active=True, created_at=NOW,
+                id=f"act_{org_id}",
+                organization_id=org_id,
+                name="Admin",
+                role="ORG_ADMIN",
+                active=True,
+                created_at=NOW,
             )
         )
         session.add(
             Location(
-                id=f"loc_{org_id}", organization_id=org_id, name="Yard", address=None,
-                latitude=None, longitude=None, jurisdiction="SA-RYD",
-                provenance={"source_type": "TEST"}, created_at=NOW,
+                id=f"loc_{org_id}",
+                organization_id=org_id,
+                name="Yard",
+                address=None,
+                latitude=None,
+                longitude=None,
+                jurisdiction="SA-RYD",
+                provenance={"source_type": "TEST"},
+                created_at=NOW,
             )
         )
         session.add(
             APIKey(
-                id=f"key_{org_id}", organization_id=org_id, actor_id=f"act_{org_id}",
+                id=f"key_{org_id}",
+                organization_id=org_id,
+                actor_id=f"act_{org_id}",
                 secret_hash=sha256(token.encode()).hexdigest(),
-                scopes=scopes or SCOPES, revoked=False, created_at=NOW,
+                scopes=scopes or SCOPES,
+                revoked=False,
+                created_at=NOW,
             )
         )
     return TestClient(create_app(factory)), token, factory
@@ -76,30 +90,62 @@ def seed_tenant(factory, org_id="org_g05"):
     with factory.begin() as session:
         session.add(
             Resource(
-                id="res_a", organization_id=org_id, resource_type="HDPE_OFFCUT",
-                description=None, version=1, created_by=f"act_{org_id}",
-                provenance={"source_type": "TEST"}, created_at=NOW,
+                id="res_a",
+                organization_id=org_id,
+                resource_type="HDPE_OFFCUT",
+                description=None,
+                version=1,
+                created_by=f"act_{org_id}",
+                provenance={"source_type": "TEST"},
+                created_at=NOW,
             )
         )
         session.add(
             ResourceState(
-                id="rst_a", organization_id=org_id, resource_id="res_a", resource_version=1,
-                state_type="HDPE_OFFCUT", quantity_value="100.000", unit="t",
-                unit_registry_version=REG, location_id=f"loc_{org_id}", effective_at=NOW,
-                recorded_at=NOW, created_by=f"act_{org_id}", provenance={"source_type": "TEST"},
-                quality={}, physical_properties={}, predecessor_state_ids=[],
+                id="rst_a",
+                organization_id=org_id,
+                resource_id="res_a",
+                resource_version=1,
+                state_type="HDPE_OFFCUT",
+                quantity_value="100.000",
+                unit="t",
+                unit_registry_version=REG,
+                location_id=f"loc_{org_id}",
+                effective_at=NOW,
+                recorded_at=NOW,
+                created_by=f"act_{org_id}",
+                provenance={"source_type": "TEST"},
+                quality={},
+                physical_properties={},
+                predecessor_state_ids=[],
             )
         )
         session.add(
             Demand(
-                id="dem_pellet", organization_id=org_id, required_state="HDPE_PELLET",
-                quantity_min_value=Decimal("10.000"), quantity_target_value=Decimal("20.000"),
-                quantity_max_value=Decimal("30.000"), remaining_quantity_value=Decimal("20.000"),
-                unit="t", unit_registry_version=REG, status="ACTIVE", location_constraints={},
-                timing_start=NOW - timedelta(hours=1), timing_end=LATER, quality_requirements={},
-                pricing_constraints={}, certifications=[], regulatory_constraints={},
-                substitutions=[], recurrence=None, version=1, created_by=f"act_{org_id}",
-                provenance={"source_type": "TEST"}, created_at=NOW, updated_at=NOW,
+                id="dem_pellet",
+                organization_id=org_id,
+                required_state="HDPE_PELLET",
+                quantity_min_value=Decimal("10.000"),
+                quantity_target_value=Decimal("20.000"),
+                quantity_max_value=Decimal("30.000"),
+                remaining_quantity_value=Decimal("20.000"),
+                unit="t",
+                unit_registry_version=REG,
+                status="ACTIVE",
+                location_constraints={},
+                timing_start=NOW - timedelta(hours=1),
+                timing_end=LATER,
+                quality_requirements={},
+                pricing_constraints={},
+                certifications=[],
+                regulatory_constraints={},
+                substitutions=[],
+                recurrence=None,
+                version=1,
+                created_by=f"act_{org_id}",
+                provenance={"source_type": "TEST"},
+                created_at=NOW,
+                updated_at=NOW,
             )
         )
         # G02 knowledge: one reviewed material, one speculative (must be excluded),
@@ -111,12 +157,22 @@ def seed_tenant(factory, org_id="org_g05"):
         ):
             session.add(
                 KnowledgeEntry(
-                    record_id=rid, organization_id=org_id, kind="MATERIAL",
-                    entry_id=f"hdpe-synth-{rid}", revision=1, state=state,
-                    review_status=review, family="polymer", grade="HDPE-SYNTH-DEMO",
-                    content={"note": "synthetic fixture"}, applicability={},
-                    provenance=prov, created_by=f"act_{org_id}",
-                    effective_from=NOW, created_at=NOW, updated_at=NOW,
+                    record_id=rid,
+                    organization_id=org_id,
+                    kind="MATERIAL",
+                    entry_id=f"hdpe-synth-{rid}",
+                    revision=1,
+                    state=state,
+                    review_status=review,
+                    family="polymer",
+                    grade="HDPE-SYNTH-DEMO",
+                    content={"note": "synthetic fixture"},
+                    applicability={},
+                    provenance=prov,
+                    created_by=f"act_{org_id}",
+                    effective_from=NOW,
+                    created_at=NOW,
+                    updated_at=NOW,
                 )
             )
 
@@ -131,7 +187,8 @@ def make_run(client, token, org_id="org_g05", generative_bounds=True):
     if generative_bounds:
         bounds["generative"] = True
     s = client.post(
-        "/v1/genesis/sessions", headers=auth(token),
+        "/v1/genesis/sessions",
+        headers=auth(token),
         json={"id": "ses_1", "intent_id": "int_1", "bounds": bounds},
     )
     assert s.status_code == 200, s.text

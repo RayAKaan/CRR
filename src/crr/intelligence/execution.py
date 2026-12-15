@@ -235,8 +235,9 @@ def digest_of(payload: Any) -> str:
     ).hexdigest()
 
 
-def run_adapter_isolated(adapter_spec: dict[str, Any], payload: dict[str, Any], 
-    timeout_s: float) -> dict[str, Any]:
+def run_adapter_isolated(
+    adapter_spec: dict[str, Any], payload: dict[str, Any], timeout_s: float
+) -> dict[str, Any]:
     """Execute a real model adapter in an isolated subprocess with a wall-clock
     timeout. Used for real (non-synthetic) adapters only. The child imports
     the adapter module fresh — no shared mutable state with the server process.

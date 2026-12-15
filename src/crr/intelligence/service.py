@@ -138,17 +138,18 @@ class IntelligenceService:
             payload=payload,
             source_label=source_label,
         )
-        route = self.adapters.route(
-            task.task_id, task.version, prefer=provider_key
-        )
+        route = self.adapters.route(task.task_id, task.version, prefer=provider_key)
         adapter = self.adapters.build(route.provider_key)
         self.runtime.register_provider(route.provider_key, adapter)
         envelope = self.runtime.advise(request, route.provider_key, task)
         if cancel_event.is_set():
             envelope.diagnostics["cancelled"] = True
         declared = payload.get("declared_cost")
-        cost = Decimal(str(declared["amount"])) if isinstance(declared, 
-            dict) and "amount" in declared else None
+        cost = (
+            Decimal(str(declared["amount"]))
+            if isinstance(declared, dict) and "amount" in declared
+            else None
+        )
         currency = str(declared.get("currency", "")) if isinstance(declared, dict) else ""
         cost_source = "EXPLICIT_INPUT" if cost is not None else "NONE_RECORDED"
         if cost is None and isinstance(envelope.diagnostics.get("cost"), (int, float, str)):
@@ -191,11 +192,25 @@ class IntelligenceService:
         envelope.diagnostics["cost_source"] = cost_source
         return envelope
 
-    def create_budget(self, db, *, org: str, actor: str, max_calls: int,
-                      max_cost=None, currency: str = "", label: str = ""):
+    def create_budget(
+        self,
+        db,
+        *,
+        org: str,
+        actor: str,
+        max_calls: int,
+        max_cost=None,
+        currency: str = "",
+        label: str = "",
+    ):
         return self.recorder.create_budget(
-            db, org=org, actor=actor, max_calls=max_calls, max_cost=max_cost,
-            currency=currency, label=label,
+            db,
+            org=org,
+            actor=actor,
+            max_calls=max_calls,
+            max_cost=max_cost,
+            currency=currency,
+            label=label,
         )
 
     def list_runs(self, db, *, org: str, limit: int = 50):

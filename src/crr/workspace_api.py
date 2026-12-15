@@ -1937,19 +1937,17 @@ def localized_dashboard(
         {"VIEWER": "role.viewer", "ANALYST": "role.analyst", "ORG_ADMIN": "role.admin"}[role], loc
     )
     body = f"""
-<div class="card"><h2>{_esc(translate('app.name', loc))} — {_esc(principal.organization_id)}</h2>
-<p class="muted">{_esc(role_label)} · lang={loc} · dir={'rtl' if loc == 'ar' else 'ltr'}</p>
-<p class="muted">{_esc(translate('app.banner', loc))}</p></div>
-<div class="card"><h2>{_esc(translate('nav.dashboard', loc))}</h2>
-<table><caption>{_esc(translate('nav.dashboard', loc))}</caption>
+<div class="card"><h2>{_esc(translate("app.name", loc))} — {_esc(principal.organization_id)}</h2>
+<p class="muted">{_esc(role_label)} · lang={loc} · dir={"rtl" if loc == "ar" else "ltr"}</p>
+<p class="muted">{_esc(translate("app.banner", loc))}</p></div>
+<div class="card"><h2>{_esc(translate("nav.dashboard", loc))}</h2>
+<table><caption>{_esc(translate("nav.dashboard", loc))}</caption>
 <tr><th scope="col">tenant</th><th scope="col">role</th><th scope="col">locale</th></tr>
 <tr><td>{_esc(principal.organization_id)}</td><td>{_esc(role_label)}</td><td>{loc}</td></tr></table></div>
-<p><a href="/workspace/i18n/{'ar' if loc == 'en' else 'en'}">
-{'English' if loc == 'ar' else 'العربية'}</a></p>"""
+<p><a href="/workspace/i18n/{"ar" if loc == "en" else "en"}">
+{"English" if loc == "ar" else "العربية"}</a></p>"""
     return HTMLResponse(
-        page_shell(
-            title_key="workspace.dashboard.title", body=body, locale=loc, role=role
-        ),
+        page_shell(title_key="workspace.dashboard.title", body=body, locale=loc, role=role),
         status_code=200,
     )
 
@@ -1988,11 +1986,26 @@ WORKSPACE_SECTIONS: dict[str, str] = {
 
 # role -> allowed sections (role-specific navigation; fail-closed)
 SECTION_ROLES: dict[str, frozenset[str]] = {
-    "VIEWER": frozenset({"today", "resources", "demand", "capabilities", "possibilities",
-                         "evidence", "monitoring"}),
-    "ANALYST": frozenset({"today", "genesis", "objectives", "resources", "demand",
-                          "capabilities", "possibilities", "investigations", "qualifications",
-                          "decisions", "evidence", "value", "monitoring"}),
+    "VIEWER": frozenset(
+        {"today", "resources", "demand", "capabilities", "possibilities", "evidence", "monitoring"}
+    ),
+    "ANALYST": frozenset(
+        {
+            "today",
+            "genesis",
+            "objectives",
+            "resources",
+            "demand",
+            "capabilities",
+            "possibilities",
+            "investigations",
+            "qualifications",
+            "decisions",
+            "evidence",
+            "value",
+            "monitoring",
+        }
+    ),
     "ORG_ADMIN": frozenset(WORKSPACE_SECTIONS),
 }
 
@@ -2013,7 +2026,8 @@ def workspace_sections(
     rows = "".join(
         f'<tr><td><a href="/workspace/section/{name}">{_esc(title)}</a></td>'
         f"<td>{_esc(role)}</td></tr>"
-        for name, title in WORKSPACE_SECTIONS.items() if name in allowed
+        for name, title in WORKSPACE_SECTIONS.items()
+        if name in allowed
     )
     body = f"""
 <div class="card"><h2>Workspace sections</h2>
@@ -2059,58 +2073,67 @@ def workspace_section(
         sess = session.scalars(
             select(DiscoverySession).where(DiscoverySession.organization_id == org)
         ).all()
-        rows = "".join(
-            f"<tr><td>{_esc(s.id)}</td><td>{_esc(s.status)}</td></tr>" for s in sess
-        ) or '<tr><td colspan="2">none yet</td></tr>'
+        rows = (
+            "".join(f"<tr><td>{_esc(s.id)}</td><td>{_esc(s.status)}</td></tr>" for s in sess)
+            or '<tr><td colspan="2">none yet</td></tr>'
+        )
         body = (
             '<div class="card"><h2>Genesis</h2><table><caption>Discovery sessions</caption>'
-            f"<tr><th scope=\"col\">session</th><th scope=\"col\">status</th></tr>{rows}</table>"
+            f'<tr><th scope="col">session</th><th scope="col">status</th></tr>{rows}</table>'
             '<p><a href="/v1/genesis/sessions">API list</a></p></div>'
         )
     elif section == "objectives":
         intents = session.scalars(
             select(IndustrialIntent).where(IndustrialIntent.organization_id == org)
         ).all()
-        rows = "".join(
-            f"<tr><td>{_esc(i.id)}</td><td>{_esc(i.status)}</td></tr>" for i in intents
-        ) or '<tr><td colspan="2">none yet</td></tr>'
+        rows = (
+            "".join(f"<tr><td>{_esc(i.id)}</td><td>{_esc(i.status)}</td></tr>" for i in intents)
+            or '<tr><td colspan="2">none yet</td></tr>'
+        )
         body = (
             '<div class="card"><h2>Objectives</h2><table><caption>Industrial intents</caption>'
             f'<tr><th scope="col">id</th><th scope="col">status</th></tr>{rows}</table></div>'
         )
     elif section == "resources":
-        rows = "".join(
-            f"<tr><td>{_esc(s.id)}</td><td>{_esc(s.state_type)}</td>"
-            f"<td>{_esc(s.quantity_value)} {_esc(s.unit)}</td></tr>"
-            for s in session.scalars(
-                select(ResourceState).where(ResourceState.organization_id == org)
-            ).all()
-        ) or '<tr><td colspan="3">none yet</td></tr>'
+        rows = (
+            "".join(
+                f"<tr><td>{_esc(s.id)}</td><td>{_esc(s.state_type)}</td>"
+                f"<td>{_esc(s.quantity_value)} {_esc(s.unit)}</td></tr>"
+                for s in session.scalars(
+                    select(ResourceState).where(ResourceState.organization_id == org)
+                ).all()
+            )
+            or '<tr><td colspan="3">none yet</td></tr>'
+        )
         body = (
             '<div class="card"><h2>Resources</h2><table><caption>Resource states</caption>'
             '<tr><th scope="col">id</th><th scope="col">type</th><th scope="col">qty</th></tr>'
             f"{rows}</table></div>"
         )
     elif section == "demand":
-        rows = "".join(
-            f"<tr><td>{_esc(d.id)}</td><td>{_esc(d.required_state)}</td>"
-            f"<td>{_esc(d.quantity_target_value)} {_esc(d.unit)}</td><td>{_esc(d.status)}</td></tr>"
-            for d in session.scalars(
-                select(Demand).where(Demand.organization_id == org)
-            ).all()
-        ) or '<tr><td colspan="4">none yet</td></tr>'
+        rows = (
+            "".join(
+                f"<tr><td>{_esc(d.id)}</td><td>{_esc(d.required_state)}</td>"
+                f"<td>{_esc(d.quantity_target_value)} {_esc(d.unit)}</td><td>{_esc(d.status)}</td></tr>"
+                for d in session.scalars(select(Demand).where(Demand.organization_id == org)).all()
+            )
+            or '<tr><td colspan="4">none yet</td></tr>'
+        )
         body = (
             '<div class="card"><h2>Demand</h2><table><caption>Demands</caption>'
             '<tr><th scope="col">id</th><th scope="col">state</th><th scope="col">target</th>'
             f'<th scope="col">status</th></tr>{rows}</table></div>'
         )
     elif section == "capabilities":
-        rows = "".join(
-            f"<tr><td>{_esc(c.id)}</td><td>{_esc(c.status)}</td></tr>"
-            for c in session.scalars(
-                select(Capability).where(Capability.organization_id == org)
-            ).all()
-        ) or '<tr><td colspan="2">none yet</td></tr>'
+        rows = (
+            "".join(
+                f"<tr><td>{_esc(c.id)}</td><td>{_esc(c.status)}</td></tr>"
+                for c in session.scalars(
+                    select(Capability).where(Capability.organization_id == org)
+                ).all()
+            )
+            or '<tr><td colspan="2">none yet</td></tr>'
+        )
         body = (
             '<div class="card"><h2>Capabilities</h2><table><caption>Capabilities</caption>'
             f'<tr><th scope="col">id</th><th scope="col">status</th></tr>{rows}</table></div>'
@@ -2119,9 +2142,10 @@ def workspace_section(
         hyps = session.scalars(
             select(OpportunityHypothesis).where(OpportunityHypothesis.organization_id == org)
         ).all()
-        rows = "".join(
-            f"<tr><td>{_esc(h.id)}</td><td>{_esc(h.status)}</td></tr>" for h in hyps
-        ) or '<tr><td colspan="2">none yet</td></tr>'
+        rows = (
+            "".join(f"<tr><td>{_esc(h.id)}</td><td>{_esc(h.status)}</td></tr>" for h in hyps)
+            or '<tr><td colspan="2">none yet</td></tr>'
+        )
         body = (
             '<div class="card"><h2>Possibilities</h2><table><caption>Hypotheses</caption>'
             f'<tr><th scope="col">id</th><th scope="col">status</th></tr>{rows}</table></div>'
@@ -2130,10 +2154,14 @@ def workspace_section(
         buds = session.scalars(
             select(InvestigationBudget).where(InvestigationBudget.organization_id == org)
         ).all()
-        rows = "".join(
-            f"<tr><td>{_esc(b.id)}</td><td>{_esc(b.status)}</td>"
-            f"<td>{_esc(b.total_amount)}</td></tr>" for b in buds
-        ) or '<tr><td colspan="3">none yet</td></tr>'
+        rows = (
+            "".join(
+                f"<tr><td>{_esc(b.id)}</td><td>{_esc(b.status)}</td>"
+                f"<td>{_esc(b.total_amount)}</td></tr>"
+                for b in buds
+            )
+            or '<tr><td colspan="3">none yet</td></tr>'
+        )
         body = (
             '<div class="card"><h2>Investigations</h2><table><caption>Budgets</caption>'
             '<tr><th scope="col">id</th><th scope="col">status</th><th scope="col">total</th></tr>'
@@ -2143,9 +2171,10 @@ def workspace_section(
         quals = session.scalars(
             select(Qualification).where(Qualification.organization_id == org)
         ).all()
-        rows = "".join(
-            f"<tr><td>{_esc(q.id)}</td><td>{_esc(q.status)}</td></tr>" for q in quals
-        ) or '<tr><td colspan="2">none yet</td></tr>'
+        rows = (
+            "".join(f"<tr><td>{_esc(q.id)}</td><td>{_esc(q.status)}</td></tr>" for q in quals)
+            or '<tr><td colspan="2">none yet</td></tr>'
+        )
         body = (
             '<div class="card"><h2>Qualifications</h2><table><caption>Qualifications</caption>'
             f'<tr><th scope="col">id</th><th scope="col">status</th></tr>{rows}</table></div>'
@@ -2154,9 +2183,10 @@ def workspace_section(
         receipts = session.scalars(
             select(DecisionReceipt).where(DecisionReceipt.organization_id == org)
         ).all()
-        rows = "".join(
-            f"<tr><td>{_esc(x.id)}</td><td>{_esc(x.decision)}</td></tr>" for x in receipts
-        ) or '<tr><td colspan="2">none yet</td></tr>'
+        rows = (
+            "".join(f"<tr><td>{_esc(x.id)}</td><td>{_esc(x.decision)}</td></tr>" for x in receipts)
+            or '<tr><td colspan="2">none yet</td></tr>'
+        )
         body = (
             '<div class="card"><h2>Decisions</h2><table><caption>Receipts</caption>'
             f'<tr><th scope="col">id</th><th scope="col">decision</th></tr>{rows}</table></div>'
@@ -2172,21 +2202,25 @@ def workspace_section(
         entries = session.scalars(
             select(KnowledgeEntry).where(KnowledgeEntry.organization_id == org)
         ).all()
-        rows = "".join(
-            f"<tr><td>{_esc(e.record_id)}</td><td>{_esc(e.state)}</td></tr>" for e in entries
-        ) or '<tr><td colspan="2">none yet</td></tr>'
+        rows = (
+            "".join(
+                f"<tr><td>{_esc(e.record_id)}</td><td>{_esc(e.state)}</td></tr>" for e in entries
+            )
+            or '<tr><td colspan="2">none yet</td></tr>'
+        )
         body = (
             '<div class="card"><h2>Evidence</h2><table><caption>Knowledge entries</caption>'
             f'<tr><th scope="col">record</th><th scope="col">state</th></tr>{rows}</table></div>'
         )
     elif section == "value":
-        vals = session.scalars(
-            select(ValueRecord).where(ValueRecord.organization_id == org)
-        ).all()
-        rows = "".join(
-            f"<tr><td>{_esc(v.id)}</td><td>{_esc(v.stage)}</td><td>{_esc(v.amount)}</td></tr>"
-            for v in vals
-        ) or '<tr><td colspan="3">none yet</td></tr>'
+        vals = session.scalars(select(ValueRecord).where(ValueRecord.organization_id == org)).all()
+        rows = (
+            "".join(
+                f"<tr><td>{_esc(v.id)}</td><td>{_esc(v.stage)}</td><td>{_esc(v.amount)}</td></tr>"
+                for v in vals
+            )
+            or '<tr><td colspan="3">none yet</td></tr>'
+        )
         body = (
             '<div class="card"><h2>Value</h2><p class="muted">Stages are distinct and never '
             "merged.</p><table><caption>Value ledger</caption>"
@@ -2197,13 +2231,16 @@ def workspace_section(
         eps = session.scalars(
             select(LearningEpisode).where(LearningEpisode.organization_id == org)
         ).all()
-        rows = "".join(
-            f"<tr><td>{_esc(e.id)}</td><td>{_esc(e.stopping_reason)}</td></tr>" for e in eps
-        ) or '<tr><td colspan="2">none yet</td></tr>'
+        rows = (
+            "".join(
+                f"<tr><td>{_esc(e.id)}</td><td>{_esc(e.stopping_reason)}</td></tr>" for e in eps
+            )
+            or '<tr><td colspan="2">none yet</td></tr>'
+        )
         body = (
             '<div class="card"><h2>Monitoring</h2><p class="muted">Event-driven monitoring '
             "over persisted episodes; UNKNOWN never triggers (fail-closed).</p>"
-            '<table><caption>Learning episodes</caption>'
+            "<table><caption>Learning episodes</caption>"
             f'<tr><th scope="col">episode</th><th scope="col">stopping reason</th></tr>{rows}'
             "</table></div>"
         )
@@ -2212,16 +2249,18 @@ def workspace_section(
             '<div class="card"><h2>Developer</h2><p>OpenAPI schema: '
             '<a href="/openapi.json">/openapi.json</a> · docs: <a href="/docs">/docs</a> · '
             'i18n catalogue: <a href="/v1/i18n/catalogue">/v1/i18n/catalogue</a> · '
-            'verification package: <code>local-verification/</code></p></div>'
+            "verification package: <code>local-verification/</code></p></div>"
         )
     else:  # administration
-        keys = session.scalars(
-            select(APIKey).where(APIKey.organization_id == org)
-        ).all()
-        rows = "".join(
-            f"<tr><td>{_esc(k.id)}</td><td>{_esc(','.join(k.scopes))}</td>"
-            f"<td>{'revoked' if k.revoked else 'active'}</td></tr>" for k in keys
-        ) or '<tr><td colspan="3">none</td></tr>'
+        keys = session.scalars(select(APIKey).where(APIKey.organization_id == org)).all()
+        rows = (
+            "".join(
+                f"<tr><td>{_esc(k.id)}</td><td>{_esc(','.join(k.scopes))}</td>"
+                f"<td>{'revoked' if k.revoked else 'active'}</td></tr>"
+                for k in keys
+            )
+            or '<tr><td colspan="3">none</td></tr>'
+        )
         body = (
             '<div class="card"><h2>Administration</h2><table><caption>API keys</caption>'
             '<tr><th scope="col">id</th><th scope="col">scopes</th><th scope="col">state</th></tr>'
@@ -2233,7 +2272,10 @@ def workspace_section(
         body = f'<div class="card"><p>{_esc(ok)}</p></div>' + body
     return HTMLResponse(
         page_shell(
-            title_key="nav.dashboard", body=body, locale=loc, role=role,
+            title_key="nav.dashboard",
+            body=body,
+            locale=loc,
+            role=role,
         ),
         status_code=200,
     )
@@ -2252,93 +2294,184 @@ ROLE_LEVEL = {"VIEWER": 0, "ANALYST": 1, "ORG_ADMIN": 2}
 
 SECTION_ACTIONS: dict[str, list[dict]] = {
     "today": [
-        {"action": "run_latest", "label": "Run discovery on latest active session",
-         "min_role": "ANALYST", "fields": []},
+        {
+            "action": "run_latest",
+            "label": "Run discovery on latest active session",
+            "min_role": "ANALYST",
+            "fields": [],
+        },
     ],
     "genesis": [
-        {"action": "create_session", "label": "Create discovery session",
-         "min_role": "ANALYST",
-         "fields": [("session_id", "Session id"), ("objective_text", "Objective text"),
-                    ("mode", "Mode (8 allowed)")]},
-        {"action": "run_session", "label": "Run session",
-         "min_role": "ANALYST", "fields": [("session_id", "Session id")]},
+        {
+            "action": "create_session",
+            "label": "Create discovery session",
+            "min_role": "ANALYST",
+            "fields": [
+                ("session_id", "Session id"),
+                ("objective_text", "Objective text"),
+                ("mode", "Mode (8 allowed)"),
+            ],
+        },
+        {
+            "action": "run_session",
+            "label": "Run session",
+            "min_role": "ANALYST",
+            "fields": [("session_id", "Session id")],
+        },
     ],
     "objectives": [
-        {"action": "create_intent", "label": "Create industrial intent",
-         "min_role": "ANALYST",
-         "fields": [("intent_id", "Intent id"), ("objective_text", "Objective"),
-                    ("currency", "Currency")]},
+        {
+            "action": "create_intent",
+            "label": "Create industrial intent",
+            "min_role": "ANALYST",
+            "fields": [
+                ("intent_id", "Intent id"),
+                ("objective_text", "Objective"),
+                ("currency", "Currency"),
+            ],
+        },
     ],
     "resources": [
-        {"action": "enter_state", "label": "Enter resource state",
-         "min_role": "ANALYST",
-         "fields": [("state_id", "State id"), ("resource_id", "Resource id"),
-                    ("state_type", "State type"), ("quantity", "Quantity"),
-                    ("unit", "Unit")]},
+        {
+            "action": "enter_state",
+            "label": "Enter resource state",
+            "min_role": "ANALYST",
+            "fields": [
+                ("state_id", "State id"),
+                ("resource_id", "Resource id"),
+                ("state_type", "State type"),
+                ("quantity", "Quantity"),
+                ("unit", "Unit"),
+            ],
+        },
     ],
     "demand": [
-        {"action": "enter_demand", "label": "Enter demand",
-         "min_role": "ANALYST",
-         "fields": [("demand_id", "Demand id"), ("required_state", "Required state"),
-                    ("quantity", "Target quantity"), ("unit", "Unit")]},
+        {
+            "action": "enter_demand",
+            "label": "Enter demand",
+            "min_role": "ANALYST",
+            "fields": [
+                ("demand_id", "Demand id"),
+                ("required_state", "Required state"),
+                ("quantity", "Target quantity"),
+                ("unit", "Unit"),
+            ],
+        },
     ],
     "capabilities": [
-        {"action": "enter_capability", "label": "Register processing capability",
-         "min_role": "ANALYST",
-         "fields": [("capability_id", "Capability id"),
-                    ("accepted_input", "Accepted input state"),
-                    ("output_state", "Output state"), ("capacity", "Capacity"),
-                    ("unit", "Unit")]},
+        {
+            "action": "enter_capability",
+            "label": "Register processing capability",
+            "min_role": "ANALYST",
+            "fields": [
+                ("capability_id", "Capability id"),
+                ("accepted_input", "Accepted input state"),
+                ("output_state", "Output state"),
+                ("capacity", "Capacity"),
+                ("unit", "Unit"),
+            ],
+        },
     ],
     "possibilities": [
-        {"action": "run_latest", "label": "Evaluate hypotheses (run latest session)",
-         "min_role": "ANALYST", "fields": []},
+        {
+            "action": "run_latest",
+            "label": "Evaluate hypotheses (run latest session)",
+            "min_role": "ANALYST",
+            "fields": [],
+        },
     ],
     "investigations": [
-        {"action": "create_budget", "label": "Open investigation budget",
-         "min_role": "ANALYST",
-         "fields": [("budget_id", "Budget id"), ("total_amount", "Total amount"),
-                    ("currency", "Currency")]},
-        {"action": "reserve", "label": "Reserve budget",
-         "min_role": "ANALYST",
-         "fields": [("budget_id", "Budget id"), ("amount", "Amount"),
-                    ("idempotency_key", "Idempotency key")]},
+        {
+            "action": "create_budget",
+            "label": "Open investigation budget",
+            "min_role": "ANALYST",
+            "fields": [
+                ("budget_id", "Budget id"),
+                ("total_amount", "Total amount"),
+                ("currency", "Currency"),
+            ],
+        },
+        {
+            "action": "reserve",
+            "label": "Reserve budget",
+            "min_role": "ANALYST",
+            "fields": [
+                ("budget_id", "Budget id"),
+                ("amount", "Amount"),
+                ("idempotency_key", "Idempotency key"),
+            ],
+        },
     ],
     "monitoring": [
-        {"action": "add_watch", "label": "Declare monitoring watch on intent",
-         "min_role": "ANALYST",
-         "fields": [("intent_id", "Intent id"), ("field", "Field"),
-                    ("condition", "Condition (> < =)"), ("threshold", "Threshold")]},
+        {
+            "action": "add_watch",
+            "label": "Declare monitoring watch on intent",
+            "min_role": "ANALYST",
+            "fields": [
+                ("intent_id", "Intent id"),
+                ("field", "Field"),
+                ("condition", "Condition (> < =)"),
+                ("threshold", "Threshold"),
+            ],
+        },
     ],
     "qualifications": [
-        {"action": "open", "label": "Open qualification (DRAFT, human review required)",
-         "min_role": "ANALYST",
-         "fields": [("qualification_id", "Qualification id"),
-                    ("scope", "Scope (JSON)")]},
+        {
+            "action": "open",
+            "label": "Open qualification (DRAFT, human review required)",
+            "min_role": "ANALYST",
+            "fields": [("qualification_id", "Qualification id"), ("scope", "Scope (JSON)")],
+        },
     ],
     "decisions": [
-        {"action": "issue_receipt", "label": "Issue human decision receipt",
-         "min_role": "ORG_ADMIN",
-         "fields": [("programme_id", "Programme id"), ("decision", "Decision"),
-                    ("rationale", "Rationale")]},
+        {
+            "action": "issue_receipt",
+            "label": "Issue human decision receipt",
+            "min_role": "ORG_ADMIN",
+            "fields": [
+                ("programme_id", "Programme id"),
+                ("decision", "Decision"),
+                ("rationale", "Rationale"),
+            ],
+        },
     ],
     "evidence": [
-        {"action": "add_entry", "label": "Add knowledge entry (DRAFT)",
-         "min_role": "ANALYST",
-         "fields": [("entry_id", "Entry id"), ("kind", "Kind"),
-                    ("title", "Title"), ("claim", "Claim")]},
+        {
+            "action": "add_entry",
+            "label": "Add knowledge entry (DRAFT)",
+            "min_role": "ANALYST",
+            "fields": [
+                ("entry_id", "Entry id"),
+                ("kind", "Kind"),
+                ("title", "Title"),
+                ("claim", "Claim"),
+            ],
+        },
     ],
     "value": [
-        {"action": "export_csv", "label": "Export value ledger CSV",
-         "min_role": "VIEWER", "fields": [], "export": "csv"},
+        {
+            "action": "export_csv",
+            "label": "Export value ledger CSV",
+            "min_role": "VIEWER",
+            "fields": [],
+            "export": "csv",
+        },
     ],
     "developer": [
-        {"action": "check_api", "label": "Check OpenAPI surface server-side",
-         "min_role": "VIEWER", "fields": []},
+        {
+            "action": "check_api",
+            "label": "Check OpenAPI surface server-side",
+            "min_role": "VIEWER",
+            "fields": [],
+        },
     ],
     "administration": [
-        {"action": "revoke_key", "label": "Revoke API key",
-         "min_role": "ORG_ADMIN", "fields": [("key_id", "Key id")]},
+        {
+            "action": "revoke_key",
+            "label": "Revoke API key",
+            "min_role": "ORG_ADMIN",
+            "fields": [("key_id", "Key id")],
+        },
     ],
     # commercial / execution: held decisions B1–B6 — no fake controls, the
     # BLOCKED_DECISION notice in the page IS the correct control surface.
@@ -2362,7 +2495,7 @@ def _controls_html(section: str, role: str) -> str:
         out.append(
             f'<form method="post" '
             f'action="/workspace/section/{_esc(section)}/do/{_esc(a["action"])}">'
-            f"{fields}<button type=\"submit\">{_esc(a['label'])}</button></form>"
+            f'{fields}<button type="submit">{_esc(a["label"])}</button></form>'
         )
     out.append("</div>")
     return "".join(out)
@@ -2400,16 +2533,13 @@ async def workspace_section_action(
     role = role_for_scopes(principal.scopes)
     if section not in SECTION_ROLES.get(role, SECTION_ROLES["VIEWER"]):
         return HTMLResponse("not found", status_code=404)  # no existence leak
-    spec = next(
-        (a for a in SECTION_ACTIONS.get(section, []) if a["action"] == action), None
-    )
+    spec = next((a for a in SECTION_ACTIONS.get(section, []) if a["action"] == action), None)
     if spec is None:
         return HTMLResponse("not found", status_code=404)
     if ROLE_LEVEL.get(role, 0) < ROLE_LEVEL.get(spec["min_role"], 2):
         return _page(
             "Forbidden",
-            "<p>Role may not perform this action (server-side authorization, "
-            "not navigation).</p>",
+            "<p>Role may not perform this action (server-side authorization, not navigation).</p>",
             status_code=403,
         )
     org = principal.organization_id
@@ -2422,48 +2552,79 @@ async def workspace_section_action(
             row = _latest_active_session(session, org)
             if row is None:
                 raise DomainError("no active session; create one in Genesis first.")
-            gs.run_discovery(session, session_row=row,
-                             registry=request.app.state.unit_registry, now=now)
+            gs.run_discovery(
+                session, session_row=row, registry=request.app.state.unit_registry, now=now
+            )
             msg = f"ran session {row.id}"
         elif section == "genesis" and action == "create_session":
             sid = form.get("session_id", "").strip()
             mode = gs.validate_session_mode(form.get("mode", "EXPLORE") or "EXPLORE")
             objective = gs.compile_objective(
                 objective_text=form.get("objective_text", "").strip(),
-                economic_perspective="BUYER", currency="SAR", time_horizon_days=90,
-                scope={}, hard_constraints={}, bounds={}, investigation_budget={},
+                economic_perspective="BUYER",
+                currency="SAR",
+                time_horizon_days=90,
+                scope={},
+                hard_constraints={},
+                bounds={},
+                investigation_budget={},
             )
-            session.add(DiscoverySession(
-                id=sid, organization_id=org, intent_id=None, objective=objective,
-                bounds={}, knowledge_revision=objective.get("knowledge_revision", ""),
-                status="ACTIVE", mode=mode,
-                state={"created_from": "workspace", "runs": 0},
-                coverage_disclosure={"disclosure": "No run executed yet."},
-                created_by=actor, provenance=gs.GENESIS_PROVENANCE,
-                created_at=now, updated_at=now,
-            ))
+            session.add(
+                DiscoverySession(
+                    id=sid,
+                    organization_id=org,
+                    intent_id=None,
+                    objective=objective,
+                    bounds={},
+                    knowledge_revision=objective.get("knowledge_revision", ""),
+                    status="ACTIVE",
+                    mode=mode,
+                    state={"created_from": "workspace", "runs": 0},
+                    coverage_disclosure={"disclosure": "No run executed yet."},
+                    created_by=actor,
+                    provenance=gs.GENESIS_PROVENANCE,
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
             msg = f"created session {sid} (mode {mode})"
         elif section == "genesis" and action == "run_session":
-            row = session.scalar(select(DiscoverySession).where(
-                DiscoverySession.organization_id == org,
-                DiscoverySession.id == form.get("session_id", "").strip()))
+            row = session.scalar(
+                select(DiscoverySession).where(
+                    DiscoverySession.organization_id == org,
+                    DiscoverySession.id == form.get("session_id", "").strip(),
+                )
+            )
             if row is None or row.status not in ("ACTIVE", "PAUSED"):
                 raise DomainError("session not found or not runnable.")
-            gs.run_discovery(session, session_row=row,
-                             registry=request.app.state.unit_registry, now=now)
+            gs.run_discovery(
+                session, session_row=row, registry=request.app.state.unit_registry, now=now
+            )
             msg = f"ran session {row.id}"
         elif section == "objectives" and action == "create_intent":
             iid = form.get("intent_id", "").strip()
-            session.add(IndustrialIntent(
-                id=iid, organization_id=org,
-                objective_text=form.get("objective_text", "").strip(),
-                economic_perspective="BUYER",
-                currency=(form.get("currency", "SAR") or "SAR")[:3],
-                time_horizon_days=90, scope={}, hard_constraints={},
-                investigation_budget={}, data_permissions={},
-                status="ACTIVE", version=1, valid_from=now, valid_until=None,
-                created_by=actor, provenance=_prov(), created_at=now, updated_at=now,
-            ))
+            session.add(
+                IndustrialIntent(
+                    id=iid,
+                    organization_id=org,
+                    objective_text=form.get("objective_text", "").strip(),
+                    economic_perspective="BUYER",
+                    currency=(form.get("currency", "SAR") or "SAR")[:3],
+                    time_horizon_days=90,
+                    scope={},
+                    hard_constraints={},
+                    investigation_budget={},
+                    data_permissions={},
+                    status="ACTIVE",
+                    version=1,
+                    valid_from=now,
+                    valid_until=None,
+                    created_by=actor,
+                    provenance=_prov(),
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
             msg = f"created intent {iid}"
         elif section == "resources" and action == "enter_state":
             value = _decimal(form.get("quantity", ""), "quantity")
@@ -2472,153 +2633,250 @@ async def workspace_section_action(
             rid = form.get("resource_id", "").strip()
             stype = form.get("state_type", "").strip()
             loc = _demo_location(session, org, actor)
-            if session.scalar(select(Resource).where(
-                    Resource.organization_id == org, Resource.id == rid)) is None:
-                session.add(Resource(id=rid, organization_id=org, resource_type=stype,
-                                     description="synthetic workspace resource", version=1,
-                                     created_by=actor, provenance=_prov(), created_at=now))
-            session.add(ResourceState(
-                id=form.get("state_id", "").strip(), organization_id=org,
-                resource_id=rid, resource_version=1, state_type=stype,
-                quantity_value=str(value), unit=form.get("unit", "t") or "t",
-                unit_registry_version=request.app.state.unit_registry.version,
-                location_id=loc, effective_at=now, recorded_at=now, created_by=actor,
-                provenance=_prov(), quality={}, physical_properties={},
-                predecessor_state_ids=[],
-            ))
+            if (
+                session.scalar(
+                    select(Resource).where(Resource.organization_id == org, Resource.id == rid)
+                )
+                is None
+            ):
+                session.add(
+                    Resource(
+                        id=rid,
+                        organization_id=org,
+                        resource_type=stype,
+                        description="synthetic workspace resource",
+                        version=1,
+                        created_by=actor,
+                        provenance=_prov(),
+                        created_at=now,
+                    )
+                )
+            session.add(
+                ResourceState(
+                    id=form.get("state_id", "").strip(),
+                    organization_id=org,
+                    resource_id=rid,
+                    resource_version=1,
+                    state_type=stype,
+                    quantity_value=str(value),
+                    unit=form.get("unit", "t") or "t",
+                    unit_registry_version=request.app.state.unit_registry.version,
+                    location_id=loc,
+                    effective_at=now,
+                    recorded_at=now,
+                    created_by=actor,
+                    provenance=_prov(),
+                    quality={},
+                    physical_properties={},
+                    predecessor_state_ids=[],
+                )
+            )
             msg = "resource state recorded"
         elif section == "demand" and action == "enter_demand":
             value = _decimal(form.get("quantity", ""), "quantity")
             if value <= 0:
                 raise DomainError("quantity must be positive.")
-            session.add(Demand(
-                id=form.get("demand_id", "").strip(), organization_id=org,
-                required_state=form.get("required_state", "").strip(),
-                quantity_min_value=value, quantity_target_value=value,
-                quantity_max_value=value, remaining_quantity_value=value,
-                unit=form.get("unit", "t") or "t",
-                unit_registry_version=request.app.state.unit_registry.version,
-                status="ACTIVE", location_constraints={}, timing_start=now,
-                timing_end=now + timedelta(days=90), quality_requirements={},
-                pricing_constraints={}, certifications=[], regulatory_constraints={},
-                substitutions=[], recurrence={}, version=1, created_by=actor,
-                provenance=_prov(), created_at=now, updated_at=now,
-            ))
+            session.add(
+                Demand(
+                    id=form.get("demand_id", "").strip(),
+                    organization_id=org,
+                    required_state=form.get("required_state", "").strip(),
+                    quantity_min_value=value,
+                    quantity_target_value=value,
+                    quantity_max_value=value,
+                    remaining_quantity_value=value,
+                    unit=form.get("unit", "t") or "t",
+                    unit_registry_version=request.app.state.unit_registry.version,
+                    status="ACTIVE",
+                    location_constraints={},
+                    timing_start=now,
+                    timing_end=now + timedelta(days=90),
+                    quality_requirements={},
+                    pricing_constraints={},
+                    certifications=[],
+                    regulatory_constraints={},
+                    substitutions=[],
+                    recurrence={},
+                    version=1,
+                    created_by=actor,
+                    provenance=_prov(),
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
             msg = "demand recorded"
         elif section == "capabilities" and action == "enter_capability":
             cap = _decimal(form.get("capacity", ""), "capacity")
             if cap <= 0:
                 raise DomainError("capacity must be positive.")
-            session.add(Capability(
-                id=form.get("capability_id", "").strip(), organization_id=org,
-                accepted_inputs=[{"state_type": form.get("accepted_input", "").strip()}],
-                output_specifications={"state_type": form.get("output_state", "").strip()},
-                transformation_ids=[], capacity_value=cap,
-                unit=form.get("unit", "t") or "t",
-                unit_registry_version=request.app.state.unit_registry.version,
-                minimum_batch_value=None, status="ACTIVE", created_by=actor,
-                provenance=_prov(), created_at=now, updated_at=now,
-            ))
+            session.add(
+                Capability(
+                    id=form.get("capability_id", "").strip(),
+                    organization_id=org,
+                    accepted_inputs=[{"state_type": form.get("accepted_input", "").strip()}],
+                    output_specifications={"state_type": form.get("output_state", "").strip()},
+                    transformation_ids=[],
+                    capacity_value=cap,
+                    unit=form.get("unit", "t") or "t",
+                    unit_registry_version=request.app.state.unit_registry.version,
+                    minimum_batch_value=None,
+                    status="ACTIVE",
+                    created_by=actor,
+                    provenance=_prov(),
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
             msg = "capability registered"
         elif section == "possibilities" and action == "run_latest":
             row = _latest_active_session(session, org)
             if row is None:
                 raise DomainError("no active session; create one in Genesis first.")
-            gs.run_discovery(session, session_row=row,
-                             registry=request.app.state.unit_registry, now=now)
+            gs.run_discovery(
+                session, session_row=row, registry=request.app.state.unit_registry, now=now
+            )
             msg = f"hypotheses evaluated for {row.id}"
         elif section == "investigations" and action == "create_budget":
-            gs.open_budget(session, org=org, actor=actor,
-                           budget_id=form.get("budget_id", "").strip(),
-                           currency=(form.get("currency", "SAR") or "SAR")[:3],
-                           total_amount=form.get("total_amount", "0"), session_id=None, now=now)
+            gs.open_budget(
+                session,
+                org=org,
+                actor=actor,
+                budget_id=form.get("budget_id", "").strip(),
+                currency=(form.get("currency", "SAR") or "SAR")[:3],
+                total_amount=form.get("total_amount", "0"),
+                session_id=None,
+                now=now,
+            )
             msg = "budget opened"
         elif section == "investigations" and action == "reserve":
             bid = form.get("budget_id", "").strip()
-            b = session.scalar(select(InvestigationBudget).where(
-                InvestigationBudget.organization_id == org, InvestigationBudget.id == bid))
+            b = session.scalar(
+                select(InvestigationBudget).where(
+                    InvestigationBudget.organization_id == org, InvestigationBudget.id == bid
+                )
+            )
             if b is None:
                 raise DomainError("budget not found.")
-            gs.reserve(session, org=org, actor=actor, budget_id=bid,
-                       amount=form.get("amount", ""), currency=b.currency,
-                       idempotency_key=form.get("idempotency_key", "").strip() or "",
-                       action_id=None, operation="workspace_reserve",
-                       request_digest="workspace-form", now=now)
+            gs.reserve(
+                session,
+                org=org,
+                actor=actor,
+                budget_id=bid,
+                amount=form.get("amount", ""),
+                currency=b.currency,
+                idempotency_key=form.get("idempotency_key", "").strip() or "",
+                action_id=None,
+                operation="workspace_reserve",
+                request_digest="workspace-form",
+                now=now,
+            )
             msg = f"reserved on {bid}"
         elif section == "monitoring" and action == "add_watch":
-            intent = session.scalar(select(IndustrialIntent).where(
-                IndustrialIntent.organization_id == org,
-                IndustrialIntent.id == form.get("intent_id", "").strip()))
+            intent = session.scalar(
+                select(IndustrialIntent).where(
+                    IndustrialIntent.organization_id == org,
+                    IndustrialIntent.id == form.get("intent_id", "").strip(),
+                )
+            )
             if intent is None:
                 raise DomainError("intent not found.")
             scope = dict(intent.scope or {})
             watches = list(scope.get("monitoring_watches", []))
-            watches.append({
-                "field": form.get("field", "").strip(),
-                "condition": form.get("condition", ">").strip() or ">",
-                "threshold": form.get("threshold", "").strip(),
-                "declared_by": actor, "declared_at": now.isoformat(),
-            })
+            watches.append(
+                {
+                    "field": form.get("field", "").strip(),
+                    "condition": form.get("condition", ">").strip() or ">",
+                    "threshold": form.get("threshold", "").strip(),
+                    "declared_by": actor,
+                    "declared_at": now.isoformat(),
+                }
+            )
             scope["monitoring_watches"] = watches
             intent.scope = scope
             intent.updated_at = now
             msg = "declared watch persisted (fail-closed on UNKNOWN fields)"
         elif section == "qualifications" and action == "open":
             import json as _json
+
             scope = _json.loads(form.get("scope", "{}") or "{}")
             qualification_service.create_qualification(
-                session, org=org, actor=actor,
-                id_=form.get("qualification_id", "").strip(), scope=scope, now=now)
+                session,
+                org=org,
+                actor=actor,
+                id_=form.get("qualification_id", "").strip(),
+                scope=scope,
+                now=now,
+            )
             msg = "qualification opened as DRAFT (human review required)"
         elif section == "decisions" and action == "issue_receipt":
-            prog = session.scalar(select(OpportunityProgramme).where(
-                OpportunityProgramme.organization_id == org,
-                OpportunityProgramme.id == form.get("programme_id", "").strip()))
+            prog = session.scalar(
+                select(OpportunityProgramme).where(
+                    OpportunityProgramme.organization_id == org,
+                    OpportunityProgramme.id == form.get("programme_id", "").strip(),
+                )
+            )
             if prog is None:
                 raise DomainError("programme not found.")
-            session.add(DecisionReceipt(
-                id=f"rcpt_{form.get('programme_id', '').strip()}_{actor}",
-                organization_id=org, session_id=prog.session_id,
-                programme_id=prog.id,
-                decision=(form.get("decision", "").strip() or "REJECTED")[:24],
-                applicable_knowledge_revision=prog.knowledge_revision or "",
-                approver_actor_id=actor,  # human actor only; AI never approves
-                rationale=form.get("rationale", "").strip(),
-                provenance={**_prov(), "human_receipt": True},
-                created_at=now, updated_at=now,
-            ))
+            session.add(
+                DecisionReceipt(
+                    id=f"rcpt_{form.get('programme_id', '').strip()}_{actor}",
+                    organization_id=org,
+                    session_id=prog.session_id,
+                    programme_id=prog.id,
+                    decision=(form.get("decision", "").strip() or "REJECTED")[:24],
+                    applicable_knowledge_revision=prog.knowledge_revision or "",
+                    approver_actor_id=actor,  # human actor only; AI never approves
+                    rationale=form.get("rationale", "").strip(),
+                    provenance={**_prov(), "human_receipt": True},
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
             msg = "human decision receipt issued"
         elif section == "evidence" and action == "add_entry":
             kind = (form.get("kind", "PROPERTY") or "PROPERTY").strip()
             knowledge_service.create_entry(
-                session, org=org, actor=actor,
-                entry_id=form.get("entry_id", "").strip(), kind=kind,
+                session,
+                org=org,
+                actor=actor,
+                entry_id=form.get("entry_id", "").strip(),
+                kind=kind,
                 state="SYNTHETIC",  # workspace evidence is always synthetic-labeled
                 title=form.get("title", "").strip(),
-                content={"claim": form.get("claim", "").strip(),
-                         "synthetic": True, "source_type": "WORKSPACE_FORM"},
-                now=now)
+                content={
+                    "claim": form.get("claim", "").strip(),
+                    "synthetic": True,
+                    "source_type": "WORKSPACE_FORM",
+                },
+                now=now,
+            )
             msg = "knowledge entry added as SYNTHETIC (review-gated)"
         elif section == "value" and action == "export_csv":
             import csv as _csv
             import io as _io
+
             buf = _io.StringIO()
             w = _csv.writer(buf)
             w.writerow(["id", "stage", "amount", "currency", "created_at"])
-            for v in session.scalars(select(ValueRecord).where(
-                    ValueRecord.organization_id == org)).all():
+            for v in session.scalars(
+                select(ValueRecord).where(ValueRecord.organization_id == org)
+            ).all():
                 w.writerow([v.id, v.stage, v.amount, v.currency, v.created_at.isoformat()])
             session.commit()
             return Response(
-                buf.getvalue(), media_type="text/csv",
+                buf.getvalue(),
+                media_type="text/csv",
                 headers={"Content-Disposition": "attachment; filename=value-ledger.csv"},
             )
         elif section == "developer" and action == "check_api":
             schema = request.app.openapi()
             msg = f"OpenAPI OK: {len(schema.get('paths', {}))} paths"
         elif section == "administration" and action == "revoke_key":
-            key = session.scalar(select(APIKey).where(
-                APIKey.organization_id == org, APIKey.id == form.get("key_id", "").strip()))
+            key = session.scalar(
+                select(APIKey).where(
+                    APIKey.organization_id == org, APIKey.id == form.get("key_id", "").strip()
+                )
+            )
             if key is None:
                 raise DomainError("key not found.")
             key.revoked = True

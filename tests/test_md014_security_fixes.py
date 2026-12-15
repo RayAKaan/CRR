@@ -234,8 +234,12 @@ def _req(tenant="org_a"):
         task_id="material-classification",
         task_version=1,
         model_input=ModelInput(
-            state="HDPE", original_text="HDPE", questions={}, language="en",
-            source_label="SYNTHETIC", claims_vs_verified="UNVERIFIED",
+            state="HDPE",
+            original_text="HDPE",
+            questions={},
+            language="en",
+            source_label="SYNTHETIC",
+            claims_vs_verified="UNVERIFIED",
         ),
         tenant_id=tenant,
     )
@@ -270,8 +274,11 @@ def test_cache_cross_tenant_never_shared():
     env_a = rt.advise(_req("org_a"), "det", _task())
     env_b = rt.advise(_req("org_b"), "det", _task())
     assert env_a.tenant_id if hasattr(env_a, "tenant_id") else True
-    assert env_b.status in (AdvisoryStatus.PROVIDED.value, AdvisoryStatus.ABSTAINED.value,
-                            AdvisoryStatus.FALLBACK_DETERMINISTIC.value)
+    assert env_b.status in (
+        AdvisoryStatus.PROVIDED.value,
+        AdvisoryStatus.ABSTAINED.value,
+        AdvisoryStatus.FALLBACK_DETERMINISTIC.value,
+    )
     assert rt.metrics.cache_hits == 0  # same payload, different tenant -> no hit
     rt.advise(_req("org_a"), "det", _task())
     assert rt.metrics.cache_hits == 1  # same tenant+input -> hit

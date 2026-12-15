@@ -8,6 +8,7 @@ execution with transactional claiming and ownership fencing.
 Workers claim with a short transaction, execute outside it, then publish results
 with the fencing token so a stale worker can never overwrite a newer attempt.
 """
+
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -18,9 +19,17 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
 from crr.cloud_durable import (
-    DISPATCH, DurableJobError, StaleOwnershipError, CloudJobRow,
-    cancel_job, claim_next_job, complete_job, dispatch, fail_job,
-    recover_expired_leases, submit_job_durable,
+    DISPATCH,
+    CloudJobRow,
+    DurableJobError,
+    StaleOwnershipError,
+    cancel_job,
+    claim_next_job,
+    complete_job,
+    dispatch,
+    fail_job,
+    recover_expired_leases,
+    submit_job_durable,
 )
 
 router = APIRouter()
@@ -28,6 +37,7 @@ router = APIRouter()
 
 def _api():
     from crr import api
+
     return api
 
 
@@ -41,8 +51,10 @@ def _scope_dependency(scope: str):
 
 def _fail(request: Request, status: int, code: str, category: str, message: str):
     from fastapi.responses import JSONResponse
-    return JSONResponse({"error": {"code": code, "category": category, "message": message}},
-                        status_code=status)
+
+    return JSONResponse(
+        {"error": {"code": code, "category": category, "message": message}}, status_code=status
+    )
 
 
 def _envelope(request: Request, data: Any):
@@ -55,13 +67,20 @@ def _now() -> datetime:
 
 def _row_data(row: CloudJobRow) -> dict[str, Any]:
     return {
-        "id": row.id, "organization_id": row.organization_id, "kind": row.kind,
-        "status": row.status, "attempts": row.attempts, "max_attempts": row.max_attempts,
-        "result": row.result, "error": row.error,
+        "id": row.id,
+        "organization_id": row.organization_id,
+        "kind": row.kind,
+        "status": row.status,
+        "attempts": row.attempts,
+        "max_attempts": row.max_attempts,
+        "result": row.result,
+        "error": row.error,
         "lease_owner": row.lease_owner,
         "lease_expires_at": row.lease_expires_at.isoformat() if row.lease_expires_at else None,
-        "fencing_token": row.fencing_token, "idempotency_key": row.idempotency_key,
-        "created_at": row.created_at.isoformat(), "updated_at": row.updated_at.isoformat(),
+        "fencing_token": row.fencing_token,
+        "idempotency_key": row.idempotency_key,
+        "created_at": row.created_at.isoformat(),
+        "updated_at": row.updated_at.isoformat(),
     }
 
 
@@ -96,13 +115,23 @@ def submit(
 ):
     key = (idempotency_key or "").strip()
     if not key:
-        return _fail(request, 422, "IDEMPOTENCY_KEY_REQUIRED", "VALIDATION",
-                     "Durable submission requires an Idempotency-Key.")
+        return _fail(
+            request,
+            422,
+            "IDEMPOTENCY_KEY_REQUIRED",
+            "VALIDATION",
+            "Durable submission requires an Idempotency-Key.",
+        )
     try:
         row = submit_job_durable(
-            session, id=body.id, organization_id=principal.organization_id,
-            kind=body.kind, payload=body.payload, idempotency_key=key,
-            max_attempts=body.max_attempts, now=_now(),
+            session,
+            id=body.id,
+            organization_id=principal.organization_id,
+            kind=body.kind,
+            payload=body.payload,
+            idempotency_key=key,
+            max_attempts=body.max_attempts,
+            now=_now(),
         )
     except DurableJobError as exc:
         session.rollback()
@@ -133,8 +162,9 @@ def get_job(
     principal: Annotated[Any, Depends(_scope_dependency("cloud:read"))],
 ):
     row = session.scalar(
-        select(CloudJobRow).where(CloudJobRow.organization_id == principal.organization_id,
-                                  CloudJobRow.id == job_id)
+        select(CloudJobRow).where(
+            CloudJobRow.organization_id == principal.organization_id, CloudJobRow.id == job_id
+        )
     )
     if row is None:
         return _fail(request, 404, "NOT_FOUND", "NOT_FOUND", "job not found.")
@@ -152,8 +182,11 @@ def claim(
 ):
     supported = [k.strip() for k in kinds.split(",") if k.strip()]
     claimed = claim_next_job(
-        session, worker_id=worker_id, supported_kinds=supported,
-        lease_seconds=lease_seconds, now=_now(),
+        session,
+        worker_id=worker_id,
+        supported_kinds=supported,
+        lease_seconds=lease_seconds,
+        now=_now(),
     )
     session.commit()  # release the row lock before executing
     return _envelope(request, {"claimed": claimed})
@@ -173,22 +206,33 @@ def execute_claimed(
     fencing token only if this worker still owns the attempt.
     """
     row = session.scalar(
-        select(CloudJobRow).where(CloudJobRow.organization_id == principal.organization_id,
-                                  CloudJobRow.id == job_id)
+        select(CloudJobRow).where(
+            CloudJobRow.organization_id == principal.organization_id, CloudJobRow.id == job_id
+        )
     )
     if row is None:
         return _fail(request, 404, "NOT_FOUND", "NOT_FOUND", "job not found.")
     if row.status != "RUNNING":
-        return _fail(request, 409, "NOT_RUNNING", "DOMAIN_CONFLICT",
-                     "job must be claimed (RUNNING) before execution.")
+        return _fail(
+            request,
+            409,
+            "NOT_RUNNING",
+            "DOMAIN_CONFLICT",
+            "job must be claimed (RUNNING) before execution.",
+        )
     token = row.fencing_token
     kind, payload = row.kind, row.payload
     session.commit()  # do not hold a transaction across computation
     try:
         result = dispatch(kind, payload)
     except Exception as exc:  # noqa: BLE001
-        fail_job(session, job_id=job_id, fencing_token=token,
-                 error=f"{type(exc).__name__}: {exc}", retryable=True)
+        fail_job(
+            session,
+            job_id=job_id,
+            fencing_token=token,
+            error=f"{type(exc).__name__}: {exc}",
+            retryable=True,
+        )
         session.commit()
         return _fail(request, 502, "EXECUTION_FAILED", "EXECUTION", "job execution failed.")
     try:
@@ -196,8 +240,13 @@ def execute_claimed(
         session.commit()
     except StaleOwnershipError:
         session.rollback()
-        return _fail(request, 409, "STALE_OWNER", "DOMAIN_CONFLICT",
-                     "result rejected: worker no longer owns this attempt.")
+        return _fail(
+            request,
+            409,
+            "STALE_OWNER",
+            "DOMAIN_CONFLICT",
+            "result rejected: worker no longer owns this attempt.",
+        )
     return _envelope(request, {"id": job_id, "result": result})
 
 
@@ -210,8 +259,9 @@ def complete(
     principal: Annotated[Any, Depends(_scope_dependency("cloud:work"))],
 ):
     try:
-        complete_job(session, job_id=job_id, fencing_token=body.fencing_token,
-                     result=body.result, now=_now())
+        complete_job(
+            session, job_id=job_id, fencing_token=body.fencing_token, result=body.result, now=_now()
+        )
     except StaleOwnershipError as exc:
         session.rollback()
         return _fail(request, 409, "STALE_OWNER", "DOMAIN_CONFLICT", str(exc))
@@ -228,8 +278,14 @@ def fail(
     principal: Annotated[Any, Depends(_scope_dependency("cloud:work"))],
 ):
     try:
-        status = fail_job(session, job_id=job_id, fencing_token=body.fencing_token,
-                          error=body.error, retryable=body.retryable, now=_now())
+        status = fail_job(
+            session,
+            job_id=job_id,
+            fencing_token=body.fencing_token,
+            error=body.error,
+            retryable=body.retryable,
+            now=_now(),
+        )
     except StaleOwnershipError as exc:
         session.rollback()
         return _fail(request, 409, "STALE_OWNER", "DOMAIN_CONFLICT", str(exc))
@@ -245,8 +301,9 @@ def cancel(
     principal: Annotated[Any, Depends(_scope_dependency("cloud:write"))],
 ):
     row = session.scalar(
-        select(CloudJobRow).where(CloudJobRow.organization_id == principal.organization_id,
-                                  CloudJobRow.id == job_id)
+        select(CloudJobRow).where(
+            CloudJobRow.organization_id == principal.organization_id, CloudJobRow.id == job_id
+        )
     )
     if row is None:
         return _fail(request, 404, "NOT_FOUND", "NOT_FOUND", "job not found.")

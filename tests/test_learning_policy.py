@@ -1,4 +1,5 @@
 """R04 tests - learning policy artifact, split integrity, shadow evaluation."""
+
 import sys
 from pathlib import Path
 
@@ -7,8 +8,14 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from crr.learning_policy import (
-    FEATURE_NAMES, RidgeModel, build_artifact, evaluate, fit_ridge,
-    generate_scenario_groups, grouped_split, load_model, shadow_compare,
+    FEATURE_NAMES,
+    build_artifact,
+    evaluate,
+    fit_ridge,
+    generate_scenario_groups,
+    grouped_split,
+    load_model,
+    shadow_compare,
     validate_artifact,
 )
 
@@ -82,8 +89,7 @@ def test_shadow_never_proposes_ineligible(trained):
         {"action": "CHEAP", "features": [1.0, 100.0, 0.01, 2, 1, 0.5, 100, 1, 1]},
     ]
     # EXPENSIVE excluded by deterministic mandatory filter
-    result = shadow_compare(model, actions, admitted_action="CHEAP",
-                            eligible=["CHEAP"])
+    result = shadow_compare(model, actions, admitted_action="CHEAP", eligible=["CHEAP"])
     assert result["learned_proposal"] == "CHEAP"
     assert result["agreement"] is True
     assert "NONE" in result["authority"]

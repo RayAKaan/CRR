@@ -240,9 +240,7 @@ def build_task_registry() -> TaskRegistry:
             input_fields=("state_text",),
             output_schema={"blocker": AnswerKind.CHOICE},
             candidate_vocabulary="blocker_type",
-            deterministic_authority=(
-                "G03 gap assessment and deterministic blocker classification"
-            ),
+            deterministic_authority=("G03 gap assessment and deterministic blocker classification"),
         ),
     ]
     for spec in specs:

@@ -38,7 +38,8 @@ def _request(rid: str = "req-1") -> AdvisoryRequest:
         task_id="discovery-focus",
         task_version=1,
         model_input=ModelInput(
-            state="synthetic state", original_text="synthetic state",
+            state="synthetic state",
+            original_text="synthetic state",
             questions={"q1": {"type": "choice"}},
         ),
         tenant_id="tenant-local-only",
@@ -58,8 +59,9 @@ class _FixtureHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         body = json.loads(self._body())
-        _FixtureHandler.received.append({"path": self.path, "body": body,
-                                         "auth": self.headers.get("Authorization")})
+        _FixtureHandler.received.append(
+            {"path": self.path, "body": body, "auth": self.headers.get("Authorization")}
+        )
         if self.path == "/v1/chat/completions":
             if self.headers.get("Authorization") != "Bearer test-key":
                 self.send_response(401)
@@ -76,8 +78,10 @@ class _FixtureHandler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps(resp).encode())
         elif self.path == "/v1/embeddings":
             n = len(body["input"])
-            resp = {"data": [{"embedding": [0.1] * 8} for _ in range(n)],
-                    "usage": {"total_tokens": n * 3}}
+            resp = {
+                "data": [{"embedding": [0.1] * 8} for _ in range(n)],
+                "usage": {"total_tokens": n * 3},
+            }
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
@@ -103,19 +107,33 @@ def fixture_server():
 def _cfg(base: str, **kw) -> HTTPGenerativeConfig:
     kw.setdefault("enabled", True)
     return HTTPGenerativeConfig(
-        provider_id="ext-gen-test", model_id="fixture-model", model_revision="rev-1",
-        base_url=base, api_key_env="CRR_TEST_GEN_KEY",
-        allow_insecure_loopback=True, **kw,
+        provider_id="ext-gen-test",
+        model_id="fixture-model",
+        model_revision="rev-1",
+        base_url=base,
+        api_key_env="CRR_TEST_GEN_KEY",
+        allow_insecure_loopback=True,
+        **kw,
     )
 
 
 def test_config_validation_fails_closed():
     with pytest.raises(ProviderConfigError):
-        HTTPGenerativeConfig(provider_id="x", model_id="m", model_revision="r",
-                             base_url="http://evil.example.com", api_key_env="K")
+        HTTPGenerativeConfig(
+            provider_id="x",
+            model_id="m",
+            model_revision="r",
+            base_url="http://evil.example.com",
+            api_key_env="K",
+        )
     with pytest.raises(ProviderConfigError):
-        HTTPGenerativeConfig(provider_id="x", model_id="m", model_revision="r",
-                             base_url="https://ok.example.com", api_key_env="lower")
+        HTTPGenerativeConfig(
+            provider_id="x",
+            model_id="m",
+            model_revision="r",
+            base_url="https://ok.example.com",
+            api_key_env="lower",
+        )
     c = _cfg("http://127.0.0.1:1")
     assert c.model_revision == "rev-1"
 
@@ -186,30 +204,50 @@ def test_context_limit_enforced(fixture_server, monkeypatch):
 
 def test_embedding_adapter(fixture_server, monkeypatch):
     monkeypatch.setenv("CRR_TEST_EMBED_KEY", "test-key")
-    cfg = EmbeddingConfig(provider_id="emb-test", model_id="emb-model", model_revision="r1",
-                          base_url=fixture_server, api_key_env="CRR_TEST_EMBED_KEY",
-                          dimensions=8, allow_insecure_loopback=True, enabled=True)
+    cfg = EmbeddingConfig(
+        provider_id="emb-test",
+        model_id="emb-model",
+        model_revision="r1",
+        base_url=fixture_server,
+        api_key_env="CRR_TEST_EMBED_KEY",
+        dimensions=8,
+        allow_insecure_loopback=True,
+        enabled=True,
+    )
     prov = EmbeddingProvider(cfg)
     out = prov.embed(["alpha", "beta"])
     assert len(out["vectors"]) == 2 and len(out["vectors"][0]) == 8
     assert out["usage"]["total_tokens"] == 6
     assert prov.health()["healthy"] is True
     from crr.intelligence.adapters.embedding import EmbeddingProviderError
+
     with pytest.raises(EmbeddingProviderError):
         prov.embed([])  # empty rejected
-    dis = EmbeddingProvider(EmbeddingConfig(
-        provider_id="e", model_id="m", model_revision="r", base_url=fixture_server,
-        api_key_env="CRR_TEST_EMBED_KEY", dimensions=8,
-        allow_insecure_loopback=True, enabled=False))
+    dis = EmbeddingProvider(
+        EmbeddingConfig(
+            provider_id="e",
+            model_id="m",
+            model_revision="r",
+            base_url=fixture_server,
+            api_key_env="CRR_TEST_EMBED_KEY",
+            dimensions=8,
+            allow_insecure_loopback=True,
+            enabled=False,
+        )
+    )
     with pytest.raises(EmbeddingProviderError, match="disabled"):
         dis.embed(["x"])
 
 
 def _local_cfg() -> LocalInferenceConfig:
     return LocalInferenceConfig(
-        provider_id="local-test", model_id="fixture-worker", model_revision="fixture-1",
+        provider_id="local-test",
+        model_id="fixture-worker",
+        model_revision="fixture-1",
         command=(sys.executable, "-m", "crr.intelligence.adapters.local_inference"),
-        enabled=True, timeout_seconds=10, max_concurrency=2,
+        enabled=True,
+        timeout_seconds=10,
+        max_concurrency=2,
     )
 
 
@@ -246,20 +284,28 @@ def test_local_worker_crash_detected_and_restarted():
 def test_local_worker_timeout_terminates_worker():
     # a worker that never answers: use a python -c that sleeps
     cfg = LocalInferenceConfig(
-        provider_id="slow", model_id="m", model_revision="r",
-        command=(sys.executable, "-c", "import time,sys\n"
-                 "sys.stdin.readline()\ntime.sleep(30)\n"),
-        enabled=True, timeout_seconds=1.0,
+        provider_id="slow",
+        model_id="m",
+        model_revision="r",
+        command=(sys.executable, "-c", "import time,sys\nsys.stdin.readline()\ntime.sleep(30)\n"),
+        enabled=True,
+        timeout_seconds=1.0,
     )
     p = LocalInferenceProvider(cfg)
     try:
         from crr.intelligence.adapters.local_inference import LocalInferenceError
+
         with pytest.raises(LocalInferenceError, match="deadline|terminated|SIGTERM"):
-            p.advise(AdvisoryRequest(
-                request_id="slow-1", task_id="t", task_version=1,
-                model_input=ModelInput(state="s", original_text="s", questions={}),
-                tenant_id="t",
-                timeout_seconds=1.0))
+            p.advise(
+                AdvisoryRequest(
+                    request_id="slow-1",
+                    task_id="t",
+                    task_version=1,
+                    model_input=ModelInput(state="s", original_text="s", questions={}),
+                    tenant_id="t",
+                    timeout_seconds=1.0,
+                )
+            )
         with p._lock:
             proc = p._proc
         assert proc is None or proc.poll() is not None  # worker was terminated

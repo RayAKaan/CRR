@@ -83,6 +83,7 @@ class LayaAdapter:
         system = platform.system()
         if system == "Windows":
             try:
+
                 class _MEMORYSTATUSEX(ctypes.Structure):
                     _fields_ = [
                         ("dwLength", wintypes.DWORD),
@@ -160,9 +161,7 @@ class LayaAdapter:
         try:
             # Pin the exact revision; never float on upstream main.
             # Laya SDK takes revision as a separate keyword argument, not as @suffix.
-            self._agent = laya.load(
-                artifact.source_repo, revision=artifact.revision
-            )
+            self._agent = laya.load(artifact.source_repo, revision=artifact.revision)
         except Exception as exc:
             raise ModelUnavailableError(f"Failed to load pinned Laya artifact: {exc}") from exc
 

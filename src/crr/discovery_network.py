@@ -62,7 +62,7 @@ def learn_from_episodes(episodes: Sequence[dict[str, Any]]) -> dict[str, Any]:
     for ep in permitted:
         for action in ep.get("actions") or []:
             name = action.get("action") if isinstance(action, dict) else str(action)
-            outcome = (ep.get("outcome") or {})
+            outcome = ep.get("outcome") or {}
             success = 1 if outcome.get("status") == "SUPPORTED" else 0
             stats = action_stats.setdefault(name, {"supported": 0, "total": 0})
             stats["total"] += 1
@@ -108,10 +108,10 @@ def evaluate_watch(
     if cond == "CHANGED":
         triggered = cur != prev
     elif cond.startswith("EQUALS:"):
-        triggered = str(cur) == cond[len("EQUALS:"):]
+        triggered = str(cur) == cond[len("EQUALS:") :]
     elif cond.startswith("GREATER_THAN:"):
         try:
-            triggered = exact_decimal(str(cur)) > exact_decimal(cond[len("GREATER_THAN:"):])
+            triggered = exact_decimal(str(cur)) > exact_decimal(cond[len("GREATER_THAN:") :])
         except Exception:
             return {"watch_id": watch.id, "triggered": False, "reason": "non-numeric — fail-closed"}
     else:

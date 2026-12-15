@@ -102,8 +102,10 @@ class LocalInferenceProvider:
         with self._lock:
             alive = self._proc is not None and self._proc.poll() is None
         return {
-            "provider": self.provider_id, "healthy": alive and not self._disabled_reason,
-            "model": self.config.model_id, "revision": self.config.model_revision,
+            "provider": self.provider_id,
+            "healthy": alive and not self._disabled_reason,
+            "model": self.config.model_id,
+            "revision": self.config.model_revision,
             "restarts": self._restarts,
             **({"reason": self._disabled_reason} if self._disabled_reason else {}),
         }
@@ -137,18 +139,18 @@ class LocalInferenceProvider:
         payload = request.model_payload()
         approx_tokens = len(json.dumps(payload)) // 4
         if approx_tokens > self.config.max_context_tokens:
-            raise LocalInferenceError(
-                f"payload ~{approx_tokens} tokens exceeds max_context_tokens"
-            )
+            raise LocalInferenceError(f"payload ~{approx_tokens} tokens exceeds max_context_tokens")
         with self._sem:  # bounded concurrency
             proc = self._ensure_worker()
-            line = json.dumps({
-                "request_id": request.request_id,
-                "model_id": self.config.model_id,
-                "payload": payload,
-                "max_tokens": 4096,
-                "timeout_seconds": request.timeout_seconds,
-            })
+            line = json.dumps(
+                {
+                    "request_id": request.request_id,
+                    "model_id": self.config.model_id,
+                    "payload": payload,
+                    "max_tokens": 4096,
+                    "timeout_seconds": request.timeout_seconds,
+                }
+            )
             started = time.perf_counter()
             try:
                 proc.stdin.write(line + "\n")
@@ -179,8 +181,11 @@ class LocalInferenceProvider:
                 terminated = self._terminate_worker()
                 raise LocalInferenceError(
                     "worker deadline exceeded; "
-                    + ("worker SIGTERM confirmed (process exited)" if terminated
-                       else "worker termination UNCONFIRMED")
+                    + (
+                        "worker SIGTERM confirmed (process exited)"
+                        if terminated
+                        else "worker termination UNCONFIRMED"
+                    )
                 ) from None
             if isinstance(item, Exception):
                 self._restart_after_crash()
@@ -255,13 +260,26 @@ if __name__ == "__main__":
         try:
             req = json.loads(line)
             answers = {"echo": req.get("payload", {}), "note": "FIXTURE — not a model"}
-            print(json.dumps({
-                "request_id": req.get("request_id"),
-                "ok": True,
-                "answers": answers,
-                "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
-                "model_revision": "fixture-1",
-            }), flush=True)
+            print(
+                json.dumps(
+                    {
+                        "request_id": req.get("request_id"),
+                        "ok": True,
+                        "answers": answers,
+                        "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+                        "model_revision": "fixture-1",
+                    }
+                ),
+                flush=True,
+            )
         except Exception as exc:  # noqa: BLE001
-            print(json.dumps({"request_id": None, "ok": False,
-                              "error": {"kind": "PROTOCOL", "message": str(exc)}}), flush=True)
+            print(
+                json.dumps(
+                    {
+                        "request_id": None,
+                        "ok": False,
+                        "error": {"kind": "PROTOCOL", "message": str(exc)},
+                    }
+                ),
+                flush=True,
+            )

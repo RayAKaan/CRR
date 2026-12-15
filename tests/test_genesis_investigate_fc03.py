@@ -196,7 +196,6 @@ def seed_tenant(engine, org_id="org_a"):
         )
 
 
-
 GENESIS_SCOPES = ["genesis:read", "genesis:write", "budgets:write", "genesis:decide"]
 
 MODEL = {
@@ -227,7 +226,8 @@ def _mk(org: str = "org_a"):
 
 def _session(client, token, sid="s1"):
     r = client.post(
-        "/v1/genesis/sessions", headers=auth(token),
+        "/v1/genesis/sessions",
+        headers=auth(token),
         json={"id": sid, "objective_text": "x", "mode": "INVESTIGATE"},
     )
     assert r.status_code == 200, r.text
@@ -235,7 +235,8 @@ def _session(client, token, sid="s1"):
 
 def _budget(client, token, sid="s1", bid="bud_1", total="1000"):
     r = client.post(
-        "/v1/genesis/budgets", headers=auth(token),
+        "/v1/genesis/budgets",
+        headers=auth(token),
         json={"id": bid, "currency": "SAR", "total_amount": total, "session_id": sid},
     )
     assert r.status_code == 200, r.text
@@ -254,10 +255,12 @@ def test_orchestration_actually_calls_subsystems(monkeypatch):
         "port": voi.portfolio_optimize,
         "stop": voi.economically_justified_stop,
     }
+
     def _spy(name, fn):
         def wrapper(*a, **k):
             calls.append(name)
             return fn(*a, **k)
+
         return wrapper
 
     monkeypatch.setattr(voi, "evsi", _spy("evsi", orig["evsi"]))
@@ -274,20 +277,30 @@ def test_orchestration_actually_calls_subsystems(monkeypatch):
     for name in ("evsi", "seq", "port", "stop"):
         assert name in calls, f"{name} was NOT called"
     called = trace["orchestration_called"]
-    for expected in ("voi.evsi", "bayes.bayes_update", "voi.sequential_plan",
-                     "voi.portfolio_optimize", "voi.economically_justified_stop"):
+    for expected in (
+        "voi.evsi",
+        "bayes.bayes_update",
+        "voi.sequential_plan",
+        "voi.portfolio_optimize",
+        "voi.economically_justified_stop",
+    ):
         assert expected in called
     assert "budget.reserve" in called  # positive net VOI -> reservation made
     assert trace["action"]["status"] == "RESERVED"
     assert trace["reservation_id"]
     # exact EVSI semantics: EVSI for the declared model, hand-computed
     from fractions import Fraction
+
     prior = {"high": Fraction(1, 2), "low": Fraction(1, 2)}
-    pay = {"ship": {"high": Fraction(100), "low": Fraction(-20)},
-           "wait": {"high": Fraction(40), "low": Fraction(40)}}
+    pay = {
+        "ship": {"high": Fraction(100), "low": Fraction(-20)},
+        "wait": {"high": Fraction(40), "low": Fraction(40)},
+    }
     obs = ["pos", "neg"]
-    lik = {"pos": {"high": Fraction(4, 5), "low": Fraction(1, 5)},
-           "neg": {"high": Fraction(1, 5), "low": Fraction(4, 5)}}
+    lik = {
+        "pos": {"high": Fraction(4, 5), "low": Fraction(1, 5)},
+        "neg": {"high": Fraction(1, 5), "low": Fraction(4, 5)},
+    }
     evsi_val, _ = orig["evsi"](prior, pay, obs, lik)
     assert trace["evsi_by_action"]["RETRIEVAL"]["evsi"] == str(evsi_val)
     assert trace["evsi_by_action"]["RETRIEVAL"]["evsi"] != "0"
@@ -335,15 +348,18 @@ def test_investigate_requires_idempotency_key_and_replays():
     _session(client, token)
     _budget(client, token)
     no_key = client.post(
-        "/v1/genesis/sessions/s1/investigate", headers=auth(token),
+        "/v1/genesis/sessions/s1/investigate",
+        headers=auth(token),
         json={**MODEL, "budget_id": "bud_1"},
     )
     assert no_key.status_code == 422
     h = {**auth(token), "Idempotency-Key": "ik-dup"}
-    r1 = client.post("/v1/genesis/sessions/s1/investigate", headers=h,
-                     json={**MODEL, "budget_id": "bud_1"})
-    r2 = client.post("/v1/genesis/sessions/s1/investigate", headers=h,
-                     json={**MODEL, "budget_id": "bud_1"})
+    r1 = client.post(
+        "/v1/genesis/sessions/s1/investigate", headers=h, json={**MODEL, "budget_id": "bud_1"}
+    )
+    r2 = client.post(
+        "/v1/genesis/sessions/s1/investigate", headers=h, json={**MODEL, "budget_id": "bud_1"}
+    )
     assert r1.status_code == 200 and r2.status_code == 200
     assert r1.json()["data"]["reservation_id"] == r2.json()["data"]["reservation_id"]
     b = client.get("/v1/genesis/budgets/bud_1", headers=auth(token)).json()["data"]

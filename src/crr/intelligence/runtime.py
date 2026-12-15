@@ -273,9 +273,9 @@ class IntelligenceRuntime:
         if not self.enabled or self.is_tenant_disabled(request.tenant_id):
             self.metrics.disabled += 1
             self._audit_event(
-            "ADVISE_DISABLED",
-            {"tenant_id": request.tenant_id, "task_id": request.task_id},
-        )
+                "ADVISE_DISABLED",
+                {"tenant_id": request.tenant_id, "task_id": request.task_id},
+            )
             return build_envelope(
                 status=AdvisoryStatus.DISABLED,
                 request=request,

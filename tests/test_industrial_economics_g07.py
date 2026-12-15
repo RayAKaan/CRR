@@ -35,8 +35,11 @@ from crr.industrial_economics import (
 
 def test_cost_per_conforming_output_exact_and_conserving():
     se = cost_per_conforming_output(
-        input_amount="100", yield_rate="0.92", rejection_rate="0.05",
-        stage_cost="500", residual_rate="0.03",
+        input_amount="100",
+        yield_rate="0.92",
+        rejection_rate="0.05",
+        stage_cost="500",
+        residual_rate="0.03",
     )
     # conforming = 100 * 0.92 * 0.95 = 87.4 exactly
     assert se.conforming_output == Decimal("87.40")
@@ -46,7 +49,9 @@ def test_cost_per_conforming_output_exact_and_conserving():
 
 def test_cost_per_conforming_output_zero_output_is_none_not_zero():
     se = cost_per_conforming_output(
-        input_amount="10", yield_rate="0", stage_cost="5",
+        input_amount="10",
+        yield_rate="0",
+        stage_cost="5",
     )
     assert se.conforming_output == 0
     assert se.cost_per_conforming_unit is None  # infinite, never silently 0
@@ -55,8 +60,11 @@ def test_cost_per_conforming_output_zero_output_is_none_not_zero():
 def test_mass_conservation_rejects_overproduction():
     with pytest.raises(IndustrialEconomicsError):
         cost_per_conforming_output(
-            input_amount="100", yield_rate="0.9", rejection_rate="0.5",
-            residual_rate="0.5", stage_cost="1",
+            input_amount="100",
+            yield_rate="0.9",
+            rejection_rate="0.5",
+            residual_rate="0.5",
+            stage_cost="1",
         )
 
 
@@ -76,9 +84,15 @@ def test_floats_and_negatives_rejected():
 
 def test_quality_transition_economics_exact():
     qe = quality_and_transition_economics(
-        input_amount="100", stage_cost="500", qualification_rate="0.9",
-        quality_pass_rate="0.95", rejection_rate="0.02", conversion_rate="0.98",
-        qualification_cost="50", rejection_cost_per_unit="3", transition_cost="20",
+        input_amount="100",
+        stage_cost="500",
+        qualification_rate="0.9",
+        quality_pass_rate="0.95",
+        rejection_rate="0.02",
+        conversion_rate="0.98",
+        qualification_cost="50",
+        rejection_cost_per_unit="3",
+        transition_cost="20",
     )
     expected = Fraction(9, 10) * Fraction(19, 20) * Fraction(49, 50) * Fraction(49, 50)
     assert qe.expected_conforming_per_input == expected
@@ -88,7 +102,9 @@ def test_quality_transition_economics_exact():
 def test_rate_out_of_range_rejected():
     with pytest.raises(IndustrialEconomicsError):
         quality_and_transition_economics(
-            input_amount="10", stage_cost="1", qualification_rate="1.2",
+            input_amount="10",
+            stage_cost="1",
+            qualification_rate="1.2",
             quality_pass_rate="1",
         )
 
@@ -98,20 +114,27 @@ def test_rate_out_of_range_rejected():
 
 def test_participant_perspectives():
     sup = participant_economics(
-        perspective="SUPPLIER", conforming_output="80", price_per_unit="10",
-        unit_cost="4", fixed_cost="100",
+        perspective="SUPPLIER",
+        conforming_output="80",
+        price_per_unit="10",
+        unit_cost="4",
+        fixed_cost="100",
     )
     assert sup.revenue == Decimal("800") and sup.cost == Decimal("420")
     assert sup.margin == Decimal("380")
     assert sup.margin_ratio == Fraction(19, 40)
     buy = participant_economics(
-        perspective="BUYER", conforming_output="80", price_per_unit="10",
-        unit_cost="12", fixed_cost="0",
+        perspective="BUYER",
+        conforming_output="80",
+        price_per_unit="10",
+        unit_cost="12",
+        fixed_cost="0",
     )
     assert buy.margin == Decimal("160")  # avoided cost 960 - paid 800
     with pytest.raises(IndustrialEconomicsError):
-        participant_economics(perspective="NEUTRAL", conforming_output="1",
-                              price_per_unit="1", unit_cost="1")
+        participant_economics(
+            perspective="NEUTRAL", conforming_output="1", price_per_unit="1", unit_cost="1"
+        )
 
 
 # --- 4. scenarios + robust optimization (probability-free) -------------------
@@ -222,14 +245,20 @@ def test_shared_capacity_allocation_invariants():
 
 def test_capability_gap_economics_bounded():
     g = capability_gap_economics(
-        required_capability="100", current_capability="70", upgrade_cost="200",
-        benefit_per_unit_gap_closed="5", horizon_units="20",
+        required_capability="100",
+        current_capability="70",
+        upgrade_cost="200",
+        benefit_per_unit_gap_closed="5",
+        horizon_units="20",
     )
     assert g["gap"] == "30" and g["expected_benefit"] == "3000" and g["net"] == "2800"
     assert g["worth_upgrading"] is True and "not a global optimum" in g["boundary"]
     g2 = capability_gap_economics(
-        required_capability="50", current_capability="70", upgrade_cost="10",
-        benefit_per_unit_gap_closed="1", horizon_units="5",
+        required_capability="50",
+        current_capability="70",
+        upgrade_cost="10",
+        benefit_per_unit_gap_closed="1",
+        horizon_units="5",
     )
     assert g2["gap"] == "0" and g2["worth_upgrading"] is False
 
@@ -275,9 +304,13 @@ def test_module_exposes_no_contract_mutation_surface():
     import crr.industrial_economics as ie
 
     public = [n for n in dir(ie) if not n.startswith("_")]
-    forbidden = [n for n in public if any(
-        k in n.lower() for k in ("contract", "reservation", "execution", "settle", "reserve")
-    )]
+    forbidden = [
+        n
+        for n in public
+        if any(
+            k in n.lower() for k in ("contract", "reservation", "execution", "settle", "reserve")
+        )
+    ]
     assert forbidden == [], f"G07 must not touch held contracts: {forbidden}"
     # and the module imports no execution/reservation/contract modules
     import inspect
@@ -315,77 +348,158 @@ def _client(org_id: str = "org_g07"):
     token = f"secret-{org_id}"
     with factory.begin() as session:
         session.add(Organization(id=org_id, name="T", status="ACTIVE", created_at=now))
-        session.add(Actor(id=f"a_{org_id}", organization_id=org_id, name="A",
-                          role="ORG_ADMIN", active=True, created_at=now))
-        session.add(Location(id=f"l_{org_id}", organization_id=org_id, name="Y", address=None,
-                             latitude=None, longitude=None, jurisdiction="SA-RYD",
-                             provenance={"source_type": "TEST"}, created_at=now))
-        session.add(APIKey(id=f"k_{org_id}", organization_id=org_id, actor_id=f"a_{org_id}",
-                           secret_hash=sha256(token.encode()).hexdigest(),
-                           scopes=["economic_models:read", "admin:*"], revoked=False,
-                           created_at=now))
+        session.add(
+            Actor(
+                id=f"a_{org_id}",
+                organization_id=org_id,
+                name="A",
+                role="ORG_ADMIN",
+                active=True,
+                created_at=now,
+            )
+        )
+        session.add(
+            Location(
+                id=f"l_{org_id}",
+                organization_id=org_id,
+                name="Y",
+                address=None,
+                latitude=None,
+                longitude=None,
+                jurisdiction="SA-RYD",
+                provenance={"source_type": "TEST"},
+                created_at=now,
+            )
+        )
+        session.add(
+            APIKey(
+                id=f"k_{org_id}",
+                organization_id=org_id,
+                actor_id=f"a_{org_id}",
+                secret_hash=sha256(token.encode()).hexdigest(),
+                scopes=["economic_models:read", "admin:*"],
+                revoked=False,
+                created_at=now,
+            )
+        )
     return TestClient(create_app(factory)), token
 
 
 def test_http_stage_and_multi_stage_and_portfolio():
     client, token = _client()
     h = {"Authorization": f"Bearer {token}"}
-    r = client.post("/v1/industrial-economics/stage", headers=h, json={
-        "input_amount": "100", "yield_rate": "0.92", "rejection_rate": "0.05",
-        "residual_rate": "0.03", "stage_cost": "500",
-    })
+    r = client.post(
+        "/v1/industrial-economics/stage",
+        headers=h,
+        json={
+            "input_amount": "100",
+            "yield_rate": "0.92",
+            "rejection_rate": "0.05",
+            "residual_rate": "0.03",
+            "stage_cost": "500",
+        },
+    )
     assert r.status_code == 200, r.text
     d = r.json()["data"]
     assert Decimal(d["conforming_output"]) == Decimal("87.40")
     assert d["cost_per_conforming_unit"] is not None
     # zero conforming -> null, never 0
-    r0 = client.post("/v1/industrial-economics/stage", headers=h, json={
-        "input_amount": "10", "yield_rate": "0", "stage_cost": "5",
-    })
+    r0 = client.post(
+        "/v1/industrial-economics/stage",
+        headers=h,
+        json={
+            "input_amount": "10",
+            "yield_rate": "0",
+            "stage_cost": "5",
+        },
+    )
     assert r0.json()["data"]["cost_per_conforming_unit"] is None
     # conservation violation -> 422
-    bad = client.post("/v1/industrial-economics/stage", headers=h, json={
-        "input_amount": "100", "yield_rate": "0.9", "rejection_rate": "0.5",
-        "residual_rate": "0.5", "stage_cost": "1",
-    })
+    bad = client.post(
+        "/v1/industrial-economics/stage",
+        headers=h,
+        json={
+            "input_amount": "100",
+            "yield_rate": "0.9",
+            "rejection_rate": "0.5",
+            "residual_rate": "0.5",
+            "stage_cost": "1",
+        },
+    )
     assert bad.status_code == 422
-    ms = client.post("/v1/industrial-economics/multi-stage", headers=h, json={
-        "input_amount": "100",
-        "stages": [
-            {"name": "sort", "yield_rate": "0.92", "rejection_rate": "0.03",
-             "residual_rate": "0.02", "stage_cost": "100"},
-            {"name": "melt", "yield_rate": "0.95", "rejection_rate": "0.01",
-             "residual_rate": "0.01", "stage_cost": "200"},
-        ],
-    })
+    ms = client.post(
+        "/v1/industrial-economics/multi-stage",
+        headers=h,
+        json={
+            "input_amount": "100",
+            "stages": [
+                {
+                    "name": "sort",
+                    "yield_rate": "0.92",
+                    "rejection_rate": "0.03",
+                    "residual_rate": "0.02",
+                    "stage_cost": "100",
+                },
+                {
+                    "name": "melt",
+                    "yield_rate": "0.95",
+                    "rejection_rate": "0.01",
+                    "residual_rate": "0.01",
+                    "stage_cost": "200",
+                },
+            ],
+        },
+    )
     assert ms.status_code == 200, ms.text
     msd = ms.json()["data"]
     assert Decimal(msd["final_conforming_output"]) == Decimal("87.40")
-    accounted = (Decimal(msd["final_conforming_output"]) + Decimal(msd["total_rejected"])
-                 + Decimal(msd["total_residual"]) + Decimal(msd["unaccounted_total"]))
+    accounted = (
+        Decimal(msd["final_conforming_output"])
+        + Decimal(msd["total_rejected"])
+        + Decimal(msd["total_residual"])
+        + Decimal(msd["unaccounted_total"])
+    )
     assert accounted == Decimal("100")
-    port = client.post("/v1/industrial-economics/portfolio", headers=h, json={
-        "capacity": "10",
-        "items": [
-            {"id": "x", "value": "10", "capacity_required": "5"},
-            {"id": "y", "value": "12", "capacity_required": "6"},
-            {"id": "z", "value": "20", "capacity_required": "10"},
-        ],
-    })
+    port = client.post(
+        "/v1/industrial-economics/portfolio",
+        headers=h,
+        json={
+            "capacity": "10",
+            "items": [
+                {"id": "x", "value": "10", "capacity_required": "5"},
+                {"id": "y", "value": "12", "capacity_required": "6"},
+                {"id": "z", "value": "20", "capacity_required": "10"},
+            ],
+        },
+    )
     assert port.status_code == 200 and port.json()["data"]["selected"] == ["z"]
-    rob = client.post("/v1/industrial-economics/robust", headers=h, json={
-        "choices": ["a", "b"],
-        "scenarios": [{"name": "s1", "params": {}}, {"name": "s2", "params": {}}],
-        "payoffs": {"a": {"s1": "10", "s2": "50"}, "b": {"s1": "10", "s2": "42"}},
-    })
+    rob = client.post(
+        "/v1/industrial-economics/robust",
+        headers=h,
+        json={
+            "choices": ["a", "b"],
+            "scenarios": [{"name": "s1", "params": {}}, {"name": "s2", "params": {}}],
+            "payoffs": {"a": {"s1": "10", "s2": "50"}, "b": {"s1": "10", "s2": "42"}},
+        },
+    )
     assert rob.status_code == 200 and rob.json()["data"]["chosen"] == "a"
     # unauthenticated
-    assert client.post("/v1/industrial-economics/stage", json={
-        "input_amount": "1", "yield_rate": "0.5", "stage_cost": "1",
-    }).status_code == 401
+    assert (
+        client.post(
+            "/v1/industrial-economics/stage",
+            json={
+                "input_amount": "1",
+                "yield_rate": "0.5",
+                "stage_cost": "1",
+            },
+        ).status_code
+        == 401
+    )
     # cross-tenant: other org's key gets 401/403 on this surface (no data leak)
     client2, token2 = _client("org_g07b")
-    r2 = client2.post("/v1/industrial-economics/stage",
-                      headers={"Authorization": f"Bearer {token2}"}, json={
-                          "input_amount": "1", "yield_rate": "0.5", "stage_cost": "1"})
+    r2 = client2.post(
+        "/v1/industrial-economics/stage",
+        headers={"Authorization": f"Bearer {token2}"},
+        json={"input_amount": "1", "yield_rate": "0.5", "stage_cost": "1"},
+    )
     assert r2.status_code == 200  # stateless computation is tenant-scoped by auth only

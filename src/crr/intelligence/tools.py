@@ -56,13 +56,9 @@ class ResearchToolRegistry:
 
     def authorize(self, tool_name: str, scope: str) -> None:
         if tool_name not in ALLOWED_TOOLS:
-            raise ToolNotAuthorizedError(
-                f"Tool {tool_name!r} is not on the research allowlist."
-            )
+            raise ToolNotAuthorizedError(f"Tool {tool_name!r} is not on the research allowlist.")
         if scope != "intelligence:research":
-            raise ToolNotAuthorizedError(
-                "Research tools require the intelligence:research scope."
-            )
+            raise ToolNotAuthorizedError("Research tools require the intelligence:research scope.")
 
     def call_tool(
         self,
@@ -85,8 +81,9 @@ class ResearchToolRegistry:
         raw_content = ""
         if tool_name == "web_search" and self._search_impl is not None:
             results = self._search_impl(query) or []
-            raw_content = " ".join(str(r.get("url", "")) + " " + str(r.get("title", 
-                "")) for r in results)
+            raw_content = " ".join(
+                str(r.get("url", "")) + " " + str(r.get("title", "")) for r in results
+            )
             sources = [str(r.get("url", "")) for r in results if r.get("url")]
         elif tool_name == "page_fetch" and self._fetch_impl is not None:
             page = self._fetch_impl(query) or {}

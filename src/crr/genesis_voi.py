@@ -115,8 +115,7 @@ def evpi(prior: dict[str, Fraction], payoffs_by_action: dict[str, dict[str, Frac
         best = max(d.get(theta, Fraction(0)) for d in payoffs_by_action.values())
         perfect += p * best
     current = max(
-        sum(p * d.get(t, Fraction(0)) for t, p in prior.items())
-        for d in payoffs_by_action.values()
+        sum(p * d.get(t, Fraction(0)) for t, p in prior.items()) for d in payoffs_by_action.values()
     )
     return perfect - current
 
@@ -237,7 +236,10 @@ def sequential_plan(
             value, _ = evsi(dist, payoffs_by_action, observations, likelihood)
             child_value, child = recurse(remaining - cost, dist, level + 1)
             node = PlanNode(
-                action, cost, value - Fraction(str(cost)) + child_value, [child] if child else [],
+                action,
+                cost,
+                value - Fraction(str(cost)) + child_value,
+                [child] if child else [],
                 "observation model applied exactly",
             )
             if node.expected_net > best_value:
@@ -286,9 +288,7 @@ def check_prerequisites(actions: Sequence[dict[str, Any]]) -> list[str]:
 # --- portfolio optimization ------------------------------------------------------
 
 
-def portfolio_optimize(
-    *, items: Sequence[dict[str, Any]], budget: Decimal
-) -> dict[str, Any]:
+def portfolio_optimize(*, items: Sequence[dict[str, Any]], budget: Decimal) -> dict[str, Any]:
     """Exact 0/1 knapsack over declared net values with branch-and-bound.
 
     Items: {name, cost: Decimal, net_value: Decimal}. Bounded to MAX_PORTFOLIO_ITEMS.
@@ -296,6 +296,7 @@ def portfolio_optimize(
     """
     if len(items) > MAX_PORTFOLIO_ITEMS:
         raise GenesisError(f"portfolio capped at {MAX_PORTFOLIO_ITEMS} items.")
+
     def _ratio(i: dict[str, Any]) -> Any:
         return i["net_value"] / i["cost"] if i["cost"] > 0 else i["net_value"]
 
@@ -331,7 +332,11 @@ def portfolio_optimize(
 
 
 def value_of_computation(
-    *, exact_value: Decimal, approx_value: Decimal, exact_cost: Decimal, approx_cost: Decimal,
+    *,
+    exact_value: Decimal,
+    approx_value: Decimal,
+    exact_cost: Decimal,
+    approx_cost: Decimal,
     tolerance: Decimal,
 ) -> dict[str, Any]:
     """Choose the cheaper computation when the value difference is within the
@@ -346,8 +351,9 @@ def value_of_computation(
     return {"choice": "EXACT", "value_lost": "0", "cost_saved": "0"}
 
 
-def adaptive_reasoning_depth(*, value_at_stake: Decimal, shallow_cost: Decimal, deep_cost: Decimal,
-                             tolerance: Decimal) -> str:
+def adaptive_reasoning_depth(
+    *, value_at_stake: Decimal, shallow_cost: Decimal, deep_cost: Decimal, tolerance: Decimal
+) -> str:
     """Adaptive reasoning depth: deep only when the extra value at stake
     exceeds the extra compute cost (beyond tolerance)."""
     if deep_cost - shallow_cost <= tolerance:
@@ -409,9 +415,8 @@ def fixed_policy_comparison(
     fixed_order: Sequence[str],
     action_costs: dict[str, Decimal],
     budget: Decimal,
-    observation_models: dict[
-        str, tuple[Sequence[str], dict[str, dict[str, Fraction]]]
-    ] | None = None,
+    observation_models: dict[str, tuple[Sequence[str], dict[str, dict[str, Fraction]]]]
+    | None = None,
 ) -> dict[str, Any]:
     """Compare Genesis sequential policy vs an equivalent FIXED-policy
     investigation (declared fixed action order) on the SAME declared model.

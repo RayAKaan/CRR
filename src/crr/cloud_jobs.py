@@ -57,8 +57,12 @@ class JobStatus(StrEnum):
 _ALLOWED_JOB_TRANSITIONS = {
     JobStatus.QUEUED: {JobStatus.RUNNING, JobStatus.CANCELLED},
     # RUNNING -> QUEUED is the explicit retry path (failed attempt, attempts < max)
-    JobStatus.RUNNING: {JobStatus.SUCCEEDED, JobStatus.FAILED, JobStatus.CANCELLED,
-                        JobStatus.QUEUED},
+    JobStatus.RUNNING: {
+        JobStatus.SUCCEEDED,
+        JobStatus.FAILED,
+        JobStatus.CANCELLED,
+        JobStatus.QUEUED,
+    },
     JobStatus.SUCCEEDED: set(),
     JobStatus.FAILED: set(),
     JobStatus.CANCELLED: set(),
@@ -109,8 +113,12 @@ def submit_job(
     if kind not in AUTO_RUN_KINDS and kind not in HUMAN_REQUIRED_KINDS:
         raise CloudError(f"unknown job kind {kind!r}; UNKNOWN blocks authorization.")
     job = CloudJob(
-        id=id, organization_id=organization_id, kind=kind,
-        status=JobStatus.QUEUED, payload=dict(payload), idempotency_key=idempotency_key,
+        id=id,
+        organization_id=organization_id,
+        kind=kind,
+        status=JobStatus.QUEUED,
+        payload=dict(payload),
+        idempotency_key=idempotency_key,
     )
     jobs.append(job)
     return job
@@ -127,8 +135,11 @@ def claim_next_job(
     Authorization is checked at claim time: the tenant must hold the scope the
     job kind requires, and HUMAN_REQUIRED kinds are NEVER auto-claimed.
     """
-    required = {"GENESIS_DISCOVERY": "genesis:write", "REPORT_EXPORT": "assessments:read",
-                "EVALUATION": "intelligence:evaluate"}
+    required = {
+        "GENESIS_DISCOVERY": "genesis:write",
+        "REPORT_EXPORT": "assessments:read",
+        "EVALUATION": "intelligence:evaluate",
+    }
     for job in sorted(jobs, key=lambda j: j.created_at):
         if job.status != JobStatus.QUEUED or job.organization_id != organization_id:
             continue
@@ -197,7 +208,9 @@ class UsageLedger:
                     f"USAGE_CAP_EXCEEDED for meter {meter!r}: {current} + {amt} > cap {cap}."
                 )
         rec = UsageRecord(
-            organization_id=organization_id, meter=meter, amount=amt,
+            organization_id=organization_id,
+            meter=meter,
+            amount=amt,
             recorded_at=(at or datetime.now(UTC)).astimezone(UTC),
         )
         self._records.append(rec)
@@ -205,8 +218,11 @@ class UsageLedger:
 
     def total(self, organization_id: str, meter: str) -> Decimal:
         return sum(
-            (r.amount for r in self._records
-             if r.organization_id == organization_id and r.meter == meter),
+            (
+                r.amount
+                for r in self._records
+                if r.organization_id == organization_id and r.meter == meter
+            ),
             Decimal("0"),
         )
 
@@ -269,13 +285,19 @@ def plan_deliveries(
         if event_type not in ep.event_types:
             continue
         key = f"{event_id}:{ep.url}"
-        if any(d.event_id == event_id and d.endpoint_url == ep.url for d in deliveries
-               if d.organization_id == organization_id):
+        if any(
+            d.event_id == event_id and d.endpoint_url == ep.url
+            for d in deliveries
+            if d.organization_id == organization_id
+        ):
             continue
         d = Delivery(
             id=f"dlv-{event_id}-{abs(hash(ep.url)) % 100000}",
-            organization_id=organization_id, event_id=event_id, endpoint_url=ep.url,
-            status="PENDING", idempotency_key=key,
+            organization_id=organization_id,
+            event_id=event_id,
+            endpoint_url=ep.url,
+            status="PENDING",
+            idempotency_key=key,
         )
         deliveries.append(d)
         created.append(d)
@@ -306,9 +328,14 @@ class AgentIdentity:
     label: str = "external-ai-agent"
 
 
-AGENT_ALLOWED_SURFACES = frozenset({
-    "genesis:read", "knowledge:read", "intelligence:evaluate", "assessments:read",
-})
+AGENT_ALLOWED_SURFACES = frozenset(
+    {
+        "genesis:read",
+        "knowledge:read",
+        "intelligence:evaluate",
+        "assessments:read",
+    }
+)
 
 
 def authorize_agent_call(
@@ -369,9 +396,7 @@ def sign_webhook_payload(secret: str, timestamp: str, body: bytes) -> str:
 
     if not secret:
         raise CloudError("webhook secret is required for signing.")
-    mac = hmac.new(
-        secret.encode("utf-8"), f"{timestamp}.".encode() + body, hashlib.sha256
-    )
+    mac = hmac.new(secret.encode("utf-8"), f"{timestamp}.".encode() + body, hashlib.sha256)
     return f"t={timestamp},v1={mac.hexdigest()}"
 
 
@@ -389,9 +414,7 @@ def verify_webhook_signature(
 
     if not secret or not signature_header or not body:
         return False
-    parts = dict(
-        p.split("=", 1) for p in signature_header.split(",") if "=" in p
-    )
+    parts = dict(p.split("=", 1) for p in signature_header.split(",") if "=" in p)
     ts_raw, v1 = parts.get("t"), parts.get("v1")
     if ts_raw is None or v1 is None:
         return False

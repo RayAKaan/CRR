@@ -35,14 +35,17 @@ def test_environment_validation_fail_closed():
     with pytest.raises(SimulationError):
         SyntheticEnvironment(name="", seed="s", materials={}, stages=(), demands=(), capacity="1")
     with pytest.raises(SimulationError):
-        SyntheticEnvironment(name="n", seed="s", materials={"m": "-1"}, stages=(),
-                             demands=(), capacity="1")
+        SyntheticEnvironment(
+            name="n", seed="s", materials={"m": "-1"}, stages=(), demands=(), capacity="1"
+        )
     with pytest.raises(SimulationError):
-        SyntheticEnvironment(name="n", seed="s", materials={}, stages=({"name": "x"},),
-                             demands=(), capacity="1")  # missing yield_rate
+        SyntheticEnvironment(
+            name="n", seed="s", materials={}, stages=({"name": "x"},), demands=(), capacity="1"
+        )  # missing yield_rate
     with pytest.raises(SimulationError):
-        SyntheticEnvironment(name="n", seed="s", materials={}, stages=(),
-                             demands=({"material": "m"},), capacity="1")  # missing quantity
+        SyntheticEnvironment(
+            name="n", seed="s", materials={}, stages=(), demands=({"material": "m"},), capacity="1"
+        )  # missing quantity
 
 
 def test_run_is_deterministic_and_digest_stable():
@@ -89,8 +92,7 @@ def test_frozen_case_detects_drift():
     import dataclasses
 
     changed = dataclasses.replace(case.environment, seed="different-seed")
-    drifted = FrozenCase(case_id="drift", environment=changed,
-                         expected_digest=case.expected_digest)
+    drifted = FrozenCase(case_id="drift", environment=changed, expected_digest=case.expected_digest)
     assert verify_case(drifted)["passed"] is False
 
 
@@ -105,5 +107,6 @@ def test_lab_never_touches_contracts_or_providers():
     # no provider activation
     assert "CRR_INTELLIGENCE_PROVIDERS" not in src
     public = [n for n in dir(lab) if not n.startswith("_")]
-    assert not any(k in n.lower() for n in public
-                   for k in ("contract", "reservation", "execute", "settle"))
+    assert not any(
+        k in n.lower() for n in public for k in ("contract", "reservation", "execute", "settle")
+    )

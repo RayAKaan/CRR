@@ -37,8 +37,16 @@ class ScaleError(DomainError):
 
 
 MATERIAL_FAMILIES: tuple[str, ...] = (
-    "ALUMINUM", "COPPER", "STEEL", "HDPE", "LDPE", "PET", "PVC", "GLASS",
-    "RUBBER", "CONCRETE",
+    "ALUMINUM",
+    "COPPER",
+    "STEEL",
+    "HDPE",
+    "LDPE",
+    "PET",
+    "PVC",
+    "GLASS",
+    "RUBBER",
+    "CONCRETE",
 )
 
 MIN_ORGS = 100
@@ -79,12 +87,14 @@ def generate_population(seed: str = "md018-final-scale-001") -> SyntheticPopulat
     orgs = []
     for i in range(MIN_ORGS):
         role = ("SUPPLIER", "PROCESSOR", "BUYER", "LAB", "LOGISTICS")[i % 5]
-        orgs.append({
-            "id": f"org-{i:03d}",
-            "role": role,
-            "jurisdiction": f"SA-{i % 9:02d}",
-            "reputation": Decimal(rng.randrange(50, 100)) / 100,
-        })
+        orgs.append(
+            {
+                "id": f"org-{i:03d}",
+                "role": role,
+                "jurisdiction": f"SA-{i % 9:02d}",
+                "reputation": Decimal(rng.randrange(50, 100)) / 100,
+            }
+        )
     families = []
     for fam in MATERIAL_FAMILIES:
         grades = tuple(
@@ -102,46 +112,66 @@ def generate_population(seed: str = "md018-final-scale-001") -> SyntheticPopulat
         n_dem = rng.randrange(4, 7)
         for r in range(n_res):
             fam = MATERIAL_FAMILIES[rng.randrange(len(MATERIAL_FAMILIES))]
-            resource_states.append({
-                "id": f"res-{org['id']}-{r}", "organization_id": org["id"],
-                "material_family": fam, "quantity": str(Decimal(rng.randrange(10, 500))),
-                "unit": "t", "quality_grade": rng.randrange(1, 5),
-                "available": rng.random() < 0.85,  # some supply disruptions
-            })
+            resource_states.append(
+                {
+                    "id": f"res-{org['id']}-{r}",
+                    "organization_id": org["id"],
+                    "material_family": fam,
+                    "quantity": str(Decimal(rng.randrange(10, 500))),
+                    "unit": "t",
+                    "quality_grade": rng.randrange(1, 5),
+                    "available": rng.random() < 0.85,  # some supply disruptions
+                }
+            )
         for d in range(n_dem):
             fam = MATERIAL_FAMILIES[rng.randrange(len(MATERIAL_FAMILIES))]
-            demands.append({
-                "id": f"dem-{org['id']}-{d}", "organization_id": org["id"],
-                "material_family": fam, "quantity": str(Decimal(rng.randrange(5, 300))),
-                "unit": "t", "max_price": str(Decimal(rng.randrange(200, 6000)) / 10),
-                "status": "ACTIVE" if rng.random() < 0.9 else "AT_RISK",
-            })
+            demands.append(
+                {
+                    "id": f"dem-{org['id']}-{d}",
+                    "organization_id": org["id"],
+                    "material_family": fam,
+                    "quantity": str(Decimal(rng.randrange(5, 300))),
+                    "unit": "t",
+                    "max_price": str(Decimal(rng.randrange(200, 6000)) / 10),
+                    "status": "ACTIVE" if rng.random() < 0.9 else "AT_RISK",
+                }
+            )
         # >= 1 capability per org on average (100+ total)
         for c in range(rng.randrange(1, 2)):
             fam = MATERIAL_FAMILIES[rng.randrange(len(MATERIAL_FAMILIES))]
-            capabilities.append({
-                "id": f"cap-{org['id']}-{c}", "organization_id": org["id"],
-                "material_family": fam,
-                "capacity_per_day": str(Decimal(rng.randrange(10, 200))),
-                "yield_rate": str(Decimal(70 + rng.randrange(0, 30)) / 100),
-                "cost_per_unit": str(Decimal(rng.randrange(50, 900)) / 10),
-                "qualified": rng.random() < 0.8,  # some failed qualifications
-            })
+            capabilities.append(
+                {
+                    "id": f"cap-{org['id']}-{c}",
+                    "organization_id": org["id"],
+                    "material_family": fam,
+                    "capacity_per_day": str(Decimal(rng.randrange(10, 200))),
+                    "yield_rate": str(Decimal(70 + rng.randrange(0, 30)) / 100),
+                    "cost_per_unit": str(Decimal(rng.randrange(50, 900)) / 10),
+                    "qualified": rng.random() < 0.8,  # some failed qualifications
+                }
+            )
         # opportunities: mix of successful and unsuccessful
         for o in range(rng.randrange(1, 3)):
             success = rng.random() < 0.6
-            opportunities.append({
-                "id": f"opp-{org['id']}-{o}", "organization_id": org["id"],
-                "material_family": MATERIAL_FAMILIES[rng.randrange(len(MATERIAL_FAMILIES))],
-                "value": str(Decimal(rng.randrange(100, 9000)) / 10),
-                "capacity_required": str(Decimal(rng.randrange(5, 100))),
-                "outcome": "SUCCESS" if success else (
-                    "REJECTED_NO_EVIDENCE" if rng.random() < 0.4
-                    else "REJECTED_QUALIFICATION" if rng.random() < 0.5
-                    else "REJECTED_PRICE"
-                ),
-                "quality_variability": str(Decimal(rng.randrange(0, 15)) / 100),
-            })
+            opportunities.append(
+                {
+                    "id": f"opp-{org['id']}-{o}",
+                    "organization_id": org["id"],
+                    "material_family": MATERIAL_FAMILIES[rng.randrange(len(MATERIAL_FAMILIES))],
+                    "value": str(Decimal(rng.randrange(100, 9000)) / 10),
+                    "capacity_required": str(Decimal(rng.randrange(5, 100))),
+                    "outcome": "SUCCESS"
+                    if success
+                    else (
+                        "REJECTED_NO_EVIDENCE"
+                        if rng.random() < 0.4
+                        else "REJECTED_QUALIFICATION"
+                        if rng.random() < 0.5
+                        else "REJECTED_PRICE"
+                    ),
+                    "quality_variability": str(Decimal(rng.randrange(0, 15)) / 100),
+                }
+            )
     # conflicting specs + changing prices are derived scenario overlays, kept
     # in the population metadata so cases can declare them explicitly
     population = SyntheticPopulation(
@@ -153,11 +183,19 @@ def generate_population(seed: str = "md018-final-scale-001") -> SyntheticPopulat
         capabilities=tuple(capabilities),
         opportunities=tuple(opportunities),
     )
-    digest = hashlib.sha256(_canonical({
-        "seed": seed, "organizations": orgs, "material_families": families,
-        "resource_states": resource_states, "demands": demands,
-        "capabilities": capabilities, "opportunities": opportunities,
-    }).encode()).hexdigest()
+    digest = hashlib.sha256(
+        _canonical(
+            {
+                "seed": seed,
+                "organizations": orgs,
+                "material_families": families,
+                "resource_states": resource_states,
+                "demands": demands,
+                "capabilities": capabilities,
+                "opportunities": opportunities,
+            }
+        ).encode()
+    ).hexdigest()
     object.__setattr__(population, "digest", digest)
     return population
 
@@ -212,8 +250,8 @@ def build_frozen_cases(
         qty = str(Decimal(slice_rng.randrange(10, 400)))
         # keep yld + rej + res <= 1 so mass conservation always holds
         yld = Decimal(70 + slice_rng.randrange(0, 21)) / 100  # 0.70..0.90
-        rej = Decimal(slice_rng.randrange(0, 6)) / 100        # 0..0.05
-        res = Decimal(slice_rng.randrange(0, 4)) / 100        # 0..0.03
+        rej = Decimal(slice_rng.randrange(0, 6)) / 100  # 0..0.05
+        res = Decimal(slice_rng.randrange(0, 4)) / 100  # 0..0.03
         while yld + rej + res > 1:
             res = res / 2
         cost = str(Decimal(slice_rng.randrange(50, 900)) / 10)
@@ -222,19 +260,26 @@ def build_frozen_cases(
             seed=f"{pop.seed}-case-{i}",
             materials={fam: str(price)},
             stages=(
-                {"name": "process", "yield_rate": str(yld), "rejection_rate": str(rej),
-                 "residual_rate": str(res), "stage_cost": cost},
+                {
+                    "name": "process",
+                    "yield_rate": str(yld),
+                    "rejection_rate": str(rej),
+                    "residual_rate": str(res),
+                    "stage_cost": cost,
+                },
             ),
             demands=({"material": fam, "quantity": qty},),
             capacity="10000",
         )
         digest = run_environment(env)["digest"]
-        cases.append(FrozenCase(
-            case_id=f"frozen-scale-{i:04d}",
-            environment=env,
-            expected_digest=digest,
-            description=f"synthetic case {i} (org {org['id']}, {fam})",
-        ))
+        cases.append(
+            FrozenCase(
+                case_id=f"frozen-scale-{i:04d}",
+                environment=env,
+                expected_digest=digest,
+                description=f"synthetic case {i} (org {org['id']}, {fam})",
+            )
+        )
         i += 1
     return tuple(cases)
 
@@ -243,8 +288,11 @@ def verify_frozen_cases(cases: Sequence[FrozenCase]) -> dict[str, Any]:
     results = [verify_case(c) for c in cases]
     passed = sum(1 for r in results if r["passed"])
     return {
-        "cases": len(results), "passed": passed, "failed": len(results) - passed,
-        "all_passed": passed == len(results), "results": results,
+        "cases": len(results),
+        "passed": passed,
+        "failed": len(results) - passed,
+        "all_passed": passed == len(results),
+        "results": results,
     }
 
 
@@ -268,11 +316,16 @@ def leak_scan(cases: Sequence[FrozenCase]) -> dict[str, Any]:
     digests = {c.expected_digest for c in cases}
     leaks = []
     for c in cases:
-        payload = _canonical({
-            "name": c.environment.name, "seed": c.environment.seed,
-            "materials": c.environment.materials, "stages": c.environment.stages,
-            "demands": c.environment.demands, "capacity": c.environment.capacity,
-        })
+        payload = _canonical(
+            {
+                "name": c.environment.name,
+                "seed": c.environment.seed,
+                "materials": c.environment.materials,
+                "stages": c.environment.stages,
+                "demands": c.environment.demands,
+                "capacity": c.environment.capacity,
+            }
+        )
         for d in digests - {c.expected_digest}:
             if d in payload:
                 leaks.append({"case": c.case_id, "leaked_digest_of": d[:12]})
@@ -303,9 +356,7 @@ def scaling_workload(pop: SyntheticPopulation, top_n: int = 200) -> dict[str, An
     opps = sorted(pop.opportunities, key=lambda o: Decimal(o["value"]), reverse=True)
     comparison_items = opps[:16]  # 2^16 = 65k subsets, fast exact oracle
     scaling_items = opps[:top_n]
-    total_capacity = sum(
-        (Decimal(c["capacity_per_day"]) for c in pop.capabilities), Decimal("0")
-    )
+    total_capacity = sum((Decimal(c["capacity_per_day"]) for c in pop.capabilities), Decimal("0"))
 
     def to_items(os: Sequence[dict[str, Any]]) -> list[OpportunityItem]:
         return [

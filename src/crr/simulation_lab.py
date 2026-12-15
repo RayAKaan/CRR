@@ -153,10 +153,20 @@ def build_default_cases() -> tuple[FrozenCase, ...]:
         seed="md018-g11-seed-001",
         materials={"sorted_aluminum": "12.50", "mixed_scrap": "4.00"},
         stages=(
-            {"name": "sort", "yield_rate": "0.92", "rejection_rate": "0.03",
-             "residual_rate": "0.02", "stage_cost": "100"},
-            {"name": "melt", "yield_rate": "0.95", "rejection_rate": "0.01",
-             "residual_rate": "0.01", "stage_cost": "200"},
+            {
+                "name": "sort",
+                "yield_rate": "0.92",
+                "rejection_rate": "0.03",
+                "residual_rate": "0.02",
+                "stage_cost": "100",
+            },
+            {
+                "name": "melt",
+                "yield_rate": "0.95",
+                "rejection_rate": "0.01",
+                "residual_rate": "0.01",
+                "stage_cost": "200",
+            },
         ),
         demands=(
             {"material": "mixed_scrap", "quantity": "100"},
@@ -169,8 +179,13 @@ def build_default_cases() -> tuple[FrozenCase, ...]:
         seed="md018-g11-seed-002",
         materials={"hdpe_reg": "9.75"},
         stages=(
-            {"name": "wash", "yield_rate": "0.88", "rejection_rate": "0.05",
-             "residual_rate": "0.04", "stage_cost": "60"},
+            {
+                "name": "wash",
+                "yield_rate": "0.88",
+                "rejection_rate": "0.05",
+                "residual_rate": "0.04",
+                "stage_cost": "60",
+            },
         ),
         demands=({"material": "hdpe_reg", "quantity": "80"},),
         capacity="500",

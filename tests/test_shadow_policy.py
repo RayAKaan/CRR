@@ -1,4 +1,5 @@
 """R04 - shadow policy endpoint through the application."""
+
 import hashlib
 import json
 from datetime import UTC, datetime
@@ -10,40 +11,71 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from crr.api import create_app
-from crr.models import APIKey, Actor, Base, Organization
 from crr.genesis_model import DiscoverySession
 from crr.learning_policy import (
-    build_artifact, evaluate, fit_ridge, generate_scenario_groups, grouped_split,
+    build_artifact,
+    evaluate,
+    fit_ridge,
+    generate_scenario_groups,
+    grouped_split,
 )
+from crr.models import Actor, APIKey, Base, Organization
 
 NOW = datetime(2026, 12, 15, 10, 0, tzinfo=UTC)
 TOKEN = "crr_shadow_token"
 
 
 def _app_with_session():
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False},
-                           poolclass=StaticPool)
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     Base.metadata.create_all(engine)
     import crr.genesis_model  # noqa: F401
     import crr.intelligence_model  # noqa: F401
-    from crr.models import Base as AllBase
+
     # ensure genesis/intelligence tables exist
-    from crr.database import make_engine
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory.begin() as s:
         s.add(Organization(id="org_sh", name="SH", status="ACTIVE", created_at=NOW))
-        s.add(Actor(id="act_sh", organization_id="org_sh", name="A",
-                    role="ORG_ADMIN", active=True, created_at=NOW))
-        s.add(APIKey(id="key_sh", organization_id="org_sh", actor_id="act_sh",
-                     secret_hash=hashlib.sha256(TOKEN.encode()).hexdigest(),
-                     scopes=["admin:*"], revoked=False, created_at=NOW))
-        s.add(DiscoverySession(
-            id="ses_sh", organization_id="org_sh", intent_id=None,
-            objective={"objective_text": "shadow", "currency": "SAR"},
-            bounds={}, knowledge_revision="k", status="ACTIVE", mode="INVESTIGATE",
-            state={}, coverage_disclosure={}, created_by="act_sh",
-            provenance={"source": "test"}, created_at=NOW, updated_at=NOW,
-        ))
+        s.add(
+            Actor(
+                id="act_sh",
+                organization_id="org_sh",
+                name="A",
+                role="ORG_ADMIN",
+                active=True,
+                created_at=NOW,
+            )
+        )
+        s.add(
+            APIKey(
+                id="key_sh",
+                organization_id="org_sh",
+                actor_id="act_sh",
+                secret_hash=hashlib.sha256(TOKEN.encode()).hexdigest(),
+                scopes=["admin:*"],
+                revoked=False,
+                created_at=NOW,
+            )
+        )
+        s.add(
+            DiscoverySession(
+                id="ses_sh",
+                organization_id="org_sh",
+                intent_id=None,
+                objective={"objective_text": "shadow", "currency": "SAR"},
+                bounds={},
+                knowledge_revision="k",
+                status="ACTIVE",
+                mode="INVESTIGATE",
+                state={},
+                coverage_disclosure={},
+                created_by="act_sh",
+                provenance={"source": "test"},
+                created_at=NOW,
+                updated_at=NOW,
+            )
+        )
     app = create_app(session_factory=factory)
     return app
 
@@ -54,9 +86,13 @@ def artifact_file(tmp_path_factory):
     split = grouped_split(groups)
     rows = [r for g in split["train"] for r in g["rows"]]
     model = fit_ridge(rows, 1.0)
-    art = build_artifact(model, training_config={"lambda": 1.0},
-                         dataset_digest="d", split_digest="s",
-                         metrics=evaluate(model, split["heldout"]))
+    art = build_artifact(
+        model,
+        training_config={"lambda": 1.0},
+        dataset_digest="d",
+        split_digest="s",
+        metrics=evaluate(model, split["heldout"]),
+    )
     p = tmp_path_factory.mktemp("pol") / "artifact.json"
     p.write_text(json.dumps(art), encoding="utf-8")
     return str(p)
@@ -90,9 +126,14 @@ def test_shadow_endpoint_rejects_unconfigured(monkeypatch):
     monkeypatch.delenv("CRR_POLICY_ARTIFACT", raising=False)
     client = TestClient(_app_with_session())
     headers = {"Authorization": f"Bearer {TOKEN}"}
-    r = client.post("/v1/genesis/sessions/ses_sh/policy-shadow", headers=headers,
-                    json={"actions": [{"action": "A", "features": [1, 1, 0, 1, 0, 0, 0, 0, 0]}],
-                          "admitted_action": "A"})
+    r = client.post(
+        "/v1/genesis/sessions/ses_sh/policy-shadow",
+        headers=headers,
+        json={
+            "actions": [{"action": "A", "features": [1, 1, 0, 1, 0, 0, 0, 0, 0]}],
+            "admitted_action": "A",
+        },
+    )
     assert r.status_code == 409
 
 
@@ -102,7 +143,12 @@ def test_shadow_endpoint_rejects_invalid_artifact(monkeypatch, tmp_path):
     monkeypatch.setenv("CRR_POLICY_ARTIFACT", str(bad))
     client = TestClient(_app_with_session())
     headers = {"Authorization": f"Bearer {TOKEN}"}
-    r = client.post("/v1/genesis/sessions/ses_sh/policy-shadow", headers=headers,
-                    json={"actions": [{"action": "A", "features": [1, 1, 0, 1, 0, 0, 0, 0, 0]}],
-                          "admitted_action": "A"})
+    r = client.post(
+        "/v1/genesis/sessions/ses_sh/policy-shadow",
+        headers=headers,
+        json={
+            "actions": [{"action": "A", "features": [1, 1, 0, 1, 0, 0, 0, 0, 0]}],
+            "admitted_action": "A",
+        },
+    )
     assert r.status_code == 422

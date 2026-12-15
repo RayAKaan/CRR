@@ -49,8 +49,11 @@ def test_voi_benchmark_against_hand_computed_oracle():
 
 def test_industrial_economics_benchmark_exact():
     se = cost_per_conforming_output(
-        input_amount="100", yield_rate="0.92", rejection_rate="0.05",
-        residual_rate="0.03", stage_cost="500",
+        input_amount="100",
+        yield_rate="0.92",
+        rejection_rate="0.05",
+        residual_rate="0.03",
+        stage_cost="500",
     )
     assert se.conforming_output == Decimal("87.40")
     assert se.cost_per_conforming_unit == Decimal("500") / Decimal("87.40")
@@ -59,15 +62,20 @@ def test_industrial_economics_benchmark_exact():
 def test_journey_scripts_exist_and_evidence_files_recorded():
     scripts = REPO / "scripts"
     for name in (
-        "demo_md018_journey_b.py", "demo_md018_journey_c2.py",
-        "demo_md018_journey_g04.py", "demo_md018_journey_g07.py",
-        "demo_md018_journey_g12.py", "demo_md018_genesis_journey.py",
+        "demo_md018_journey_b.py",
+        "demo_md018_journey_c2.py",
+        "demo_md018_journey_g04.py",
+        "demo_md018_journey_g07.py",
+        "demo_md018_journey_g12.py",
+        "demo_md018_genesis_journey.py",
         "demo_md018_journey_d.py",
     ):
         assert (scripts / name).exists(), f"missing {name}"
     for ev in (
-        "demo_md018_journey_b_evidence.txt", "demo_md018_journey_c2_evidence.txt",
-        "demo_md018_journey_g04_evidence.txt", "demo_md018_journey_g07_evidence.txt",
+        "demo_md018_journey_b_evidence.txt",
+        "demo_md018_journey_c2_evidence.txt",
+        "demo_md018_journey_g04_evidence.txt",
+        "demo_md018_journey_g07_evidence.txt",
         "demo_md018_journey_g12_evidence.txt",
     ):
         text = (scripts / ev).read_text()
@@ -86,8 +94,9 @@ def test_frozen_suite_reproducible_across_processes():
     )
     outs = set()
     for _ in range(2):
-        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                           cwd=REPO, timeout=120)
+        r = subprocess.run(
+            [sys.executable, "-c", code], capture_output=True, text=True, cwd=REPO, timeout=120
+        )
         assert r.returncode == 0, r.stderr
         outs.add(r.stdout)
     assert len(outs) == 1  # byte-identical across processes

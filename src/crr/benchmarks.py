@@ -129,35 +129,52 @@ def _run_generative_matching(pop: SyntheticPopulation, arm: str) -> tuple[str, d
     criteria = {f: f"material family {f}" for f in families}
     progress = _load_generative_progress()
     cases = progress.setdefault("cases", {})
-    prefix = (f"{arm}:{GENERATIVE_PROMPT_REVISION}:{provider.model_id}:"
-              f"{provider.model_revision}:{pop.digest}")
+    prefix = (
+        f"{arm}:{GENERATIVE_PROMPT_REVISION}:{provider.model_id}:"
+        f"{provider.model_revision}:{pop.digest}"
+    )
     limit = int(os.getenv("CRR_BENCH_MAX_CASES", "0")) or len(pop.demands)
     t0 = time.perf_counter()
     for d in pop.demands[:limit]:
         ck = f"{prefix}:{d['id']}"
         if ck in cases:
             continue
-        text = (f"Demand {d['id']}: material family {d['material_family']}, "
-                f"quantity {d['quantity']}, max price {d['max_price']}. "
-                "Choose the matching material family.")
+        text = (
+            f"Demand {d['id']}: material family {d['material_family']}, "
+            f"quantity {d['quantity']}, max price {d['max_price']}. "
+            "Choose the matching material family."
+        )
         try:
-            raw = provider.advise(AdvisoryRequest(
-                request_id=f"bench-{arm}-{d['id']}", task_id="bench-match", task_version=1,
-                model_input=ModelInput(
-                    state=text, original_text=text, language="en", source_label="SYNTHETIC",
-                    questions={"match": {"type": "choice",
-                                         "instructions": "Choose the matching material family.",
-                                         "criteria": criteria}},
-                ),
-                tenant_id="bench",
-                timeout_seconds=float(os.getenv("CRR_BENCH_TIMEOUT", "120")),
-            ))
+            raw = provider.advise(
+                AdvisoryRequest(
+                    request_id=f"bench-{arm}-{d['id']}",
+                    task_id="bench-match",
+                    task_version=1,
+                    model_input=ModelInput(
+                        state=text,
+                        original_text=text,
+                        language="en",
+                        source_label="SYNTHETIC",
+                        questions={
+                            "match": {
+                                "type": "choice",
+                                "instructions": "Choose the matching material family.",
+                                "criteria": criteria,
+                            }
+                        },
+                    ),
+                    tenant_id="bench",
+                    timeout_seconds=float(os.getenv("CRR_BENCH_TIMEOUT", "120")),
+                )
+            )
             choice = _extract_choice(raw.answers, families)
             cases[ck] = {
                 "case": d["id"],
                 "choice": choice,
                 "correct": choice == d["material_family"],
-                "output_tokens": raw.diagnostics.get("usage", {}).get("completion_tokens", "UNKNOWN"),
+                "output_tokens": raw.diagnostics.get("usage", {}).get(
+                    "completion_tokens", "UNKNOWN"
+                ),
                 "latency_ms": raw.latency_ms,
             }
         except Exception as exc:  # noqa: BLE001 - record and continue; never fabricate
@@ -216,7 +233,8 @@ def arm_a_conventional_matching(pop: SyntheticPopulation) -> BenchmarkResult:
     for d in pop.demands:
         # conventional: pick cheapest available resource of the family
         cands = [
-            r for r in pop.resource_states
+            r
+            for r in pop.resource_states
             if r["material_family"] == d["material_family"] and r["available"]
         ]
         if cands:
@@ -276,15 +294,21 @@ def arm_c_general_purpose_ai(pop: SyntheticPopulation) -> BenchmarkResult:
     status, metrics = _run_generative_matching(pop, "C")
     if status == "BLOCKED":
         return BenchmarkResult(
-            "C", "BLOCKED", {}, blocked_stage=BLOCKED_REASON_INFERENCE,
+            "C",
+            "BLOCKED",
+            {},
+            blocked_stage=BLOCKED_REASON_INFERENCE,
             digest=_digest({"arm": "C", "status": "BLOCKED"}),
         )
     return BenchmarkResult(
-        "C", status, metrics,
+        "C",
+        status,
+        metrics,
         blocked_stage=(
-            "" if status == "EXECUTED"
+            ""
+            if status == "EXECUTED"
             else f"{metrics['cases_judged']}/{metrics['cases_total']} frozen cases "
-                 "executed so far (resumable)"
+            "executed so far (resumable)"
         ),
         digest=_digest({"arm": "C", **metrics}),
     )
@@ -323,14 +347,20 @@ def arm_d_generative_fixed_policy(pop: SyntheticPopulation) -> BenchmarkResult:
     }
     status = "EXECUTED" if gen_status == "EXECUTED" else "PARTIAL"
     blocked_stage = (
-        "" if status == "EXECUTED"
-        else ("generative hypothesis inference " + BLOCKED_REASON_INFERENCE
-              if gen_status == "BLOCKED"
-              else f"{gen_metrics.get('cases_judged')}/{gen_metrics.get('cases_total')} "
-                   "generative cases executed (resumable)")
+        ""
+        if status == "EXECUTED"
+        else (
+            "generative hypothesis inference " + BLOCKED_REASON_INFERENCE
+            if gen_status == "BLOCKED"
+            else f"{gen_metrics.get('cases_judged')}/{gen_metrics.get('cases_total')} "
+            "generative cases executed (resumable)"
+        )
     )
     return BenchmarkResult(
-        "D", status, metrics, blocked_stage=blocked_stage,
+        "D",
+        status,
+        metrics,
+        blocked_stage=blocked_stage,
         digest=_digest({"arm": "D", **metrics}),
     )
 
@@ -363,9 +393,13 @@ def arm_e_genesis_economic(pop: SyntheticPopulation) -> BenchmarkResult:
     models = {"RETRIEVAL": (["z1", "z2"], lik)}
     costs = {"RETRIEVAL": Decimal("5"), "DOCUMENT_COMPARISON": Decimal("10")}
     plan = sequential_plan(
-        actions=["RETRIEVAL", "DOCUMENT_COMPARISON"], action_costs=costs, prior=prior,
-        payoffs_by_action=payoffs, observation_models=models,
-        remaining_budget=Decimal("100"), depth=2,
+        actions=["RETRIEVAL", "DOCUMENT_COMPARISON"],
+        action_costs=costs,
+        prior=prior,
+        payoffs_by_action=payoffs,
+        observation_models=models,
+        remaining_budget=Decimal("100"),
+        depth=2,
     )
     stop = economically_justified_stop(candidate_net_vois=[Decimal(plan["expected_net_value"])])
     port = portfolio_optimize(
@@ -400,8 +434,12 @@ def arm_f_qualification_reuse() -> BenchmarkResult:
 
     now = datetime(2026, 12, 13, tzinfo=UTC)
     nk = NegativeKnowledge(
-        "nk-reuse", "org-bench",
-        "HDPE pipe route rejected: no qualified lab in scope", {"route": "hdpe"}, ("ev-1",), now,
+        "nk-reuse",
+        "org-bench",
+        "HDPE pipe route rejected: no qualified lab in scope",
+        {"route": "hdpe"},
+        ("ev-1",),
+        now,
     )
     # reuse: the rejected alternative is suppressed for a tenant that has the record
     out = suppress_rejected_alternatives([{"route": "hdpe"}, {"route": "alu"}], [nk], "org-bench")
@@ -410,10 +448,15 @@ def arm_f_qualification_reuse() -> BenchmarkResult:
     metrics = {
         "reuse_suppressed": len(out["suppressed"]),
         "cross_tenant_leak": len(out2["suppressed"]),  # must be 0
-        "learning_episodes": learn_from_episodes([
-            {"reuse_permissions": {"learning": "LEARNING_ALLOWED"},
-             "actions": [{"action": "RETRIEVAL"}], "outcome": {"status": "SUPPORTED"}},
-        ])["episodes_considered"],
+        "learning_episodes": learn_from_episodes(
+            [
+                {
+                    "reuse_permissions": {"learning": "LEARNING_ALLOWED"},
+                    "actions": [{"action": "RETRIEVAL"}],
+                    "outcome": {"status": "SUPPORTED"},
+                },
+            ]
+        )["episodes_considered"],
         "investigation_cost_saved": "reuses recorded evidence instead of re-running",
     }
     return BenchmarkResult("F", "EXECUTED", metrics, digest=_digest({"arm": "F", **metrics}))
@@ -428,13 +471,21 @@ def arm_g_reviewed_learning() -> BenchmarkResult:
     from crr.discovery_network import learn_from_episodes
 
     episodes = [
-        {"reuse_permissions": {"learning": "LEARNING_ALLOWED"},
-         "actions": [{"action": "RETRIEVAL"}, {"action": "LAB_QUALIFICATION_PROPOSAL"}],
-         "outcome": {"status": "SUPPORTED"}},
-        {"reuse_permissions": {"learning": "LEARNING_ALLOWED"},
-         "actions": [{"action": "RETRIEVAL"}], "outcome": {"status": "REJECTED"}},
-        {"reuse_permissions": {"learning": "INTERNAL_ONLY"},  # not permitted
-         "actions": [{"action": "EXPERT_REVIEW"}], "outcome": {"status": "SUPPORTED"}},
+        {
+            "reuse_permissions": {"learning": "LEARNING_ALLOWED"},
+            "actions": [{"action": "RETRIEVAL"}, {"action": "LAB_QUALIFICATION_PROPOSAL"}],
+            "outcome": {"status": "SUPPORTED"},
+        },
+        {
+            "reuse_permissions": {"learning": "LEARNING_ALLOWED"},
+            "actions": [{"action": "RETRIEVAL"}],
+            "outcome": {"status": "REJECTED"},
+        },
+        {
+            "reuse_permissions": {"learning": "INTERNAL_ONLY"},  # not permitted
+            "actions": [{"action": "EXPERT_REVIEW"}],
+            "outcome": {"status": "SUPPORTED"},
+        },
     ]
     out = learn_from_episodes(episodes)
     metrics = {
@@ -475,22 +526,38 @@ def run_benchmark_suite(seed: str = FROZEN_SEED) -> dict[str, Any]:
             "F": "qualification reuse with cross-tenant leak checks",
             "G": "reviewed learning via permission-gated episodes",
         },
-        "measures": ["discovery usefulness", "decision quality", "economic correctness",
-                     "investigation cost", "evidence quality", "uncertainty handling",
-                     "computational efficiency", "robustness"],
+        "measures": [
+            "discovery usefulness",
+            "decision quality",
+            "economic correctness",
+            "investigation cost",
+            "evidence quality",
+            "uncertainty handling",
+            "computational efficiency",
+            "robustness",
+        ],
         "output_schema": {
-            "arm": "str", "status": "EXECUTED|BLOCKED|PARTIAL",
-            "metrics": "object", "blocked_stage": "str", "digest": "sha256",
+            "arm": "str",
+            "status": "EXECUTED|BLOCKED|PARTIAL",
+            "metrics": "object",
+            "blocked_stage": "str",
+            "digest": "sha256",
         },
         "results": [
             {
-                "arm": r.arm, "status": r.status,
-                "metrics": r.metrics, "blocked_stage": r.blocked_stage,
+                "arm": r.arm,
+                "status": r.status,
+                "metrics": r.metrics,
+                "blocked_stage": r.blocked_stage,
                 # digest over timing-stripped metrics so it is byte-stable
-                "digest": _digest({
-                    "arm": r.arm, "status": r.status, "blocked_stage": r.blocked_stage,
-                    "metrics": {k: v for k, v in r.metrics.items() if k != "elapsed_seconds"},
-                }),
+                "digest": _digest(
+                    {
+                        "arm": r.arm,
+                        "status": r.status,
+                        "blocked_stage": r.blocked_stage,
+                        "metrics": {k: v for k, v in r.metrics.items() if k != "elapsed_seconds"},
+                    }
+                ),
             }
             for r in results
         ],

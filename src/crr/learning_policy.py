@@ -14,6 +14,7 @@ Rules enforced here:
 The linear learner is implemented with plain Python (no ML framework) so it
 runs inside the locked application environment.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -44,6 +45,7 @@ ARTIFACT_SCHEMA_VERSION = "crr-policy-artifact-v1"
 # synthetic scenario generation (oracle-supervised)
 # ---------------------------------------------------------------------------
 
+
 def _exact_distribution(rng: random.Random, n: int) -> dict[str, Fraction]:
     """A prior over n states as Fractions summing to exactly 1 (denominator 20)."""
     parts = [rng.randint(1, 6) for _ in range(n)]
@@ -59,6 +61,7 @@ def _exact_distribution(rng: random.Random, n: int) -> dict[str, Fraction]:
 
 def _entropy(dist: dict[str, Fraction]) -> float:
     import math
+
     return -sum(float(p) * math.log(float(p), 2) for p in dist.values() if p > 0)
 
 
@@ -72,17 +75,14 @@ def generate_scenario_groups(count: int, seed: int = 20261215) -> list[dict[str,
         prior = _exact_distribution(rng, n_states)
         # two decision actions plus STOP
         actions = ["A0", "A1"]
-        payoffs = {
-            a: {s: Fraction(rng.randint(-200, 300)) for s in states} for a in actions
-        }
+        payoffs = {a: {s: Fraction(rng.randint(-200, 300)) for s in states} for a in actions}
         costs = {a: Fraction(rng.randint(1, 50)) for a in actions}
         budget = Fraction(rng.randint(60, 400))
         # one action carries an observation model
         modeled = rng.choice(actions)
         observations = ["obs0", "obs1"]
         likelihood = {
-            obs: {s: Fraction(rng.randint(0, 20), 20) for s in states}
-            for obs in observations
+            obs: {s: Fraction(rng.randint(0, 20), 20) for s in states} for obs in observations
         }
         # oracle action values
         rows = []
@@ -114,20 +114,23 @@ def generate_scenario_groups(count: int, seed: int = 20261215) -> list[dict[str,
             ]
             rows.append({"action": a, "features": features, "oracle_value": float(value)})
         best = max(rows, key=lambda r: r["oracle_value"])
-        groups.append({
-            "group_id": f"g{g:04d}",
-            "prior": {k: str(v) for k, v in prior.items()},
-            "rows": rows,
-            "oracle_action": best["action"],
-            "oracle_value": best["oracle_value"],
-            "budget": str(budget),
-        })
+        groups.append(
+            {
+                "group_id": f"g{g:04d}",
+                "prior": {k: str(v) for k, v in prior.items()},
+                "rows": rows,
+                "oracle_action": best["action"],
+                "oracle_value": best["oracle_value"],
+                "budget": str(budget),
+            }
+        )
     return groups
 
 
 # ---------------------------------------------------------------------------
 # grouped split
 # ---------------------------------------------------------------------------
+
 
 def grouped_split(groups: list[dict], ratios=(0.7, 0.15, 0.15)) -> dict[str, list[dict]]:
     n = len(groups)
@@ -137,14 +140,13 @@ def grouped_split(groups: list[dict], ratios=(0.7, 0.15, 0.15)) -> dict[str, lis
 
 
 def digest(obj: Any) -> str:
-    return hashlib.sha256(
-        json.dumps(obj, sort_keys=True, default=str).encode("utf-8")
-    ).hexdigest()
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, default=str).encode("utf-8")).hexdigest()
 
 
 # ---------------------------------------------------------------------------
 # ridge regression (pure Python)
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class RidgeModel:
@@ -153,8 +155,10 @@ class RidgeModel:
     weights: list[float]  # [intercept, w0, w1, ...]
 
     def predict(self, features: list[float]) -> float:
-        z = [(f - m) / s if s else 0.0 for f, m, s in zip(features, self.mean, self.std)]
-        return self.weights[0] + sum(w * v for w, v in zip(self.weights[1:], z))
+        z = [
+            (f - m) / s if s else 0.0 for f, m, s in zip(features, self.mean, self.std, strict=True)
+        ]
+        return self.weights[0] + sum(w * v for w, v in zip(self.weights[1:], z, strict=True))
 
 
 def _solve(matrix: list[list[float]], rhs: list[float]) -> list[float]:
@@ -180,14 +184,11 @@ def fit_ridge(rows: list[dict], lam: float) -> RidgeModel:
     ys = [r["oracle_value"] for r in rows]
     d = len(xs[0])
     mean = [sum(x[j] for x in xs) / len(xs) for j in range(d)]
-    std = [
-        max(1e-9, (sum((x[j] - mean[j]) ** 2 for x in xs) / len(xs)) ** 0.5)
-        for j in range(d)
-    ]
+    std = [max(1e-9, (sum((x[j] - mean[j]) ** 2 for x in xs) / len(xs)) ** 0.5) for j in range(d)]
     zs = [[1.0] + [(x[j] - mean[j]) / std[j] for j in range(d)] for x in xs]
     p = d + 1
     xtx = [[sum(z[i] * z[j] for z in zs) for j in range(p)] for i in range(p)]
-    xty = [sum(z[i] * y for z, y in zip(zs, ys)) for i in range(p)]
+    xty = [sum(z[i] * y for z, y in zip(zs, ys, strict=True)) for i in range(p)]
     for i in range(1, p):  # do not regularize the intercept
         xtx[i][i] += lam
     w = _solve(xtx, xty)
@@ -197,6 +198,7 @@ def fit_ridge(rows: list[dict], lam: float) -> RidgeModel:
 # ---------------------------------------------------------------------------
 # evaluation
 # ---------------------------------------------------------------------------
+
 
 def evaluate(model: RidgeModel, groups: list[dict]) -> dict[str, Any]:
     regrets: list[float] = []
@@ -250,8 +252,15 @@ def evaluate(model: RidgeModel, groups: list[dict]) -> dict[str, Any]:
 # policy artifact
 # ---------------------------------------------------------------------------
 
-def build_artifact(model: RidgeModel, *, training_config: dict, dataset_digest: str,
-                   split_digest: str, metrics: dict[str, Any]) -> dict[str, Any]:
+
+def build_artifact(
+    model: RidgeModel,
+    *,
+    training_config: dict,
+    dataset_digest: str,
+    split_digest: str,
+    metrics: dict[str, Any],
+) -> dict[str, Any]:
     return {
         "schema_version": ARTIFACT_SCHEMA_VERSION,
         "algorithm": "ridge-linear-action-value",
@@ -260,17 +269,18 @@ def build_artifact(model: RidgeModel, *, training_config: dict, dataset_digest: 
             "names": list(FEATURE_NAMES),
         },
         "preprocessing": {"mean": model.mean, "std": model.std},
-        "parameters": {"intercept": model.weights[0],
-                       "weights": model.weights[1:]},
+        "parameters": {"intercept": model.weights[0], "weights": model.weights[1:]},
         "training_config": training_config,
         "dataset_digest": dataset_digest,
         "split_digest": split_digest,
         "evaluation": metrics,
         "scope": "synthetic-oracle-supervised investigation selection",
         "admission_status": "RESEARCH_ONLY",
-        "notes": ("Advisory only. Never reintroduces an action excluded by "
-                  "mandatory constraints. Not admissible for authoritative use "
-                  "without review."),
+        "notes": (
+            "Advisory only. Never reintroduces an action excluded by "
+            "mandatory constraints. Not admissible for authoritative use "
+            "without review."
+        ),
     }
 
 
@@ -293,13 +303,15 @@ def validate_artifact(artifact: dict[str, Any]) -> None:
 def load_model(artifact: dict[str, Any]) -> RidgeModel:
     validate_artifact(artifact)
     w = [artifact["parameters"]["intercept"], *artifact["parameters"]["weights"]]
-    return RidgeModel(mean=artifact["preprocessing"]["mean"],
-                      std=artifact["preprocessing"]["std"], weights=w)
+    return RidgeModel(
+        mean=artifact["preprocessing"]["mean"], std=artifact["preprocessing"]["std"], weights=w
+    )
 
 
 # ---------------------------------------------------------------------------
 # shadow evaluation
 # ---------------------------------------------------------------------------
+
 
 def shadow_compare(
     model: RidgeModel,
@@ -315,8 +327,12 @@ def shadow_compare(
     """
     allowed = [a for a in actions if eligible is None or a["action"] in eligible]
     if not allowed:
-        return {"admitted": admitted_action, "learned_proposal": None,
-                "agreement": False, "note": "no eligible actions"}
+        return {
+            "admitted": admitted_action,
+            "learned_proposal": None,
+            "agreement": False,
+            "note": "no eligible actions",
+        }
     scored = [(a["action"], model.predict(a["features"])) for a in allowed]
     proposal = max(scored, key=lambda t: t[1])[0]
     return {

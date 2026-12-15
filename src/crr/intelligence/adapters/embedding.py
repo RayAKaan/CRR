@@ -108,7 +108,9 @@ class EmbeddingProvider:
         body = {"model": self.config.model_id, "input": list(texts)}
         url = f"{self.config.base_url}/v1/embeddings"
         req = urllib.request.Request(
-            url, method="POST", data=json.dumps(body).encode("utf-8"),
+            url,
+            method="POST",
+            data=json.dumps(body).encode("utf-8"),
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
         )
         last_exc: Exception | None = None

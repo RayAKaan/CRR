@@ -84,8 +84,7 @@ class HTTPGenerativeConfig:
             object.__setattr__(self, "model_revision", "UNRESOLVED")
         url = self.base_url.rstrip("/")
         if not url.startswith("https://") and not (
-            self.allow_insecure_loopback
-            and url.startswith("http://127.0.0.1")
+            self.allow_insecure_loopback and url.startswith("http://127.0.0.1")
         ):
             raise ProviderConfigError(
                 "base_url must be https (or loopback with allow_insecure_loopback): "
@@ -151,11 +150,14 @@ class HTTPGenerativeProvider:
         """Health/availability reporting without spending: a HEAD/GET to the
         models endpoint when configured, else configuration-derived status."""
         if self._disabled_reason:
-            return {"provider": self.provider_id, "healthy": False,
-                    "reason": self._disabled_reason}
-        return {"provider": self.provider_id, "healthy": True,
-                "model": self.config.model_id, "revision": self.config.model_revision,
-                "note": "config-level health; live check requires an actual call"}
+            return {"provider": self.provider_id, "healthy": False, "reason": self._disabled_reason}
+        return {
+            "provider": self.provider_id,
+            "healthy": True,
+            "model": self.config.model_id,
+            "revision": self.config.model_revision,
+            "note": "config-level health; live check requires an actual call",
+        }
 
     # -- main path ------------------------------------------------------------
     def advise(self, request: AdvisoryRequest) -> RawProviderResponse:
@@ -234,8 +236,11 @@ class HTTPGenerativeProvider:
         url = f"{self.config.base_url}/v1/chat/completions"
         host = _host_of(url)
         base_host = _host_of(self.config.base_url)
-        if (self.config.allowed_hosts and host not in self.config.allowed_hosts
-                and host != base_host):
+        if (
+            self.config.allowed_hosts
+            and host not in self.config.allowed_hosts
+            and host != base_host
+        ):
             raise ProviderConfigError(f"outbound host {host} not in allowed_hosts")
         req = urllib.request.Request(
             url,
@@ -250,9 +255,9 @@ class HTTPGenerativeProvider:
         # timeout = CRR-side cancellation of the request; remote termination is
         # NOT confirmed — recorded explicitly in diagnostics
         try:
-            with urllib.request.urlopen(req, timeout=min(
-                request.timeout_seconds, self.config.timeout_seconds
-            )) as resp:
+            with urllib.request.urlopen(
+                req, timeout=min(request.timeout_seconds, self.config.timeout_seconds)
+            ) as resp:
                 raw = resp.read()
         except TimeoutError as exc:
             raise ProviderTimeoutError(

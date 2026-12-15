@@ -1,4 +1,5 @@
 """R05 - change-driven monitoring reassessment tests."""
+
 import sys
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -6,14 +7,18 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from crr.monitoring_reassessment import (
-    ChangeEvent, plan_reassessments, reassess, reassessment_key,
+    ChangeEvent,
+    plan_reassessments,
+    reassess,
+    reassessment_key,
 )
 
 NOW = datetime(2026, 12, 15, 10, 0, tzinfo=UTC)
 
 INTENTS = {
     "int_1": {
-        "organization_id": "org_a", "revision": 3,
+        "organization_id": "org_a",
+        "revision": 3,
         "state": {"status": "ACTIVE", "price": "120"},
         "previous_state": {"status": "ACTIVE", "price": "100"},
         "watches": [
@@ -26,9 +31,15 @@ INTENTS = {
 
 
 def _change(**kw):
-    base = dict(id="ch1", organization_id="org_a", change_type="PRICE_REVISION",
-                dependency_id="dep_price", dependency_revision=2,
-                affected_intents=("int_1",), at=NOW)
+    base = dict(
+        id="ch1",
+        organization_id="org_a",
+        change_type="PRICE_REVISION",
+        dependency_id="dep_price",
+        dependency_revision=2,
+        affected_intents=("int_1",),
+        at=NOW,
+    )
     base.update(kw)
     return ChangeEvent(**base)
 

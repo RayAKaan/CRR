@@ -22,8 +22,8 @@ from __future__ import annotations
 
 import importlib
 from collections.abc import Callable, Sequence
-from pathlib import Path
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 
@@ -65,8 +65,13 @@ def run_checks(checks: Sequence[AssuranceCheck]) -> AssuranceReport:
         except Exception as exc:  # fail-closed: an error is NOT PASSED
             ok, detail = False, f"check raised: {exc}"
         report.checks.append(
-            {"id": c.id, "area": c.area, "description": c.description,
-             "passed": bool(ok), "detail": detail}
+            {
+                "id": c.id,
+                "area": c.area,
+                "description": c.description,
+                "passed": bool(ok),
+                "detail": detail,
+            }
         )
     return report
 
@@ -78,38 +83,53 @@ def run_checks(checks: Sequence[AssuranceCheck]) -> AssuranceReport:
 
 def check_module_imports(module_names: Sequence[str]) -> AssuranceCheck:
     """Integration: every G04–G13 module imports cleanly (no laya/torch/transformers)."""
+
     def run() -> tuple[bool, str]:
         imported = []
         for name in module_names:
             mod = importlib.import_module(name)
             src = Path(mod.__file__).read_text(encoding="utf-8")
-            for banned in ("import laya", "import torch", "import transformers",
-                           "from laya", "from torch", "from transformers"):
+            for banned in (
+                "import laya",
+                "import torch",
+                "import transformers",
+                "from laya",
+                "from torch",
+                "from transformers",
+            ):
                 if banned in src:
                     return False, f"{name} contains banned import {banned!r}"
             imported.append(name)
         return True, f"imported {len(imported)} modules: {', '.join(imported)}"
 
     return AssuranceCheck(
-        "integration.imports", "integration",
-        "G04-G13 modules import cleanly; no laya/torch/transformers", run,
+        "integration.imports",
+        "integration",
+        "G04-G13 modules import cleanly; no laya/torch/transformers",
+        run,
     )
 
 
 def check_frozen_suite() -> AssuranceCheck:
     """Reliability/determinism: frozen evaluation cases pass."""
+
     def run() -> tuple[bool, str]:
         from crr.simulation_lab import run_frozen_suite
 
         suite = run_frozen_suite()
         return suite["all_passed"], f"{suite['passed']}/{suite['cases']} frozen cases passed"
 
-    return AssuranceCheck("reliability.frozen_cases", "reliability",
-                          "frozen evaluation cases pass (deterministic digests)", run)
+    return AssuranceCheck(
+        "reliability.frozen_cases",
+        "reliability",
+        "frozen evaluation cases pass (deterministic digests)",
+        run,
+    )
 
 
 def check_voi_invariants() -> AssuranceCheck:
     """Integration: VOI math exact and distributions validated."""
+
     def run() -> tuple[bool, str]:
         from crr.genesis_service import GenesisError
         from crr.genesis_voi import checked_distribution, evpi, parse_payoffs
@@ -127,18 +147,26 @@ def check_voi_invariants() -> AssuranceCheck:
             pass
         return True, "EVPI=20 exact; sum!=1 rejected (no renormalization)"
 
-    return AssuranceCheck("integration.voi_invariants", "integration",
-                          "VOI invariants: exact EVPI, distributions must sum to exactly 1", run)
+    return AssuranceCheck(
+        "integration.voi_invariants",
+        "integration",
+        "VOI invariants: exact EVPI, distributions must sum to exactly 1",
+        run,
+    )
 
 
 def check_economics_invariants() -> AssuranceCheck:
     """Integration: industrial economics conservation holds."""
+
     def run() -> tuple[bool, str]:
         from crr.industrial_economics import cost_per_conforming_output
 
         se = cost_per_conforming_output(
-            input_amount="100", yield_rate="0.92", rejection_rate="0.05",
-            residual_rate="0.03", stage_cost="500",
+            input_amount="100",
+            yield_rate="0.92",
+            rejection_rate="0.05",
+            residual_rate="0.03",
+            stage_cost="500",
         )
         from decimal import Decimal
 
@@ -150,13 +178,16 @@ def check_economics_invariants() -> AssuranceCheck:
         return True, f"conforming={se.conforming_output}; accounted={accounted} <= 100"
 
     return AssuranceCheck(
-        "integration.economics", "integration",
-        "industrial economics exact + conservation invariants", run,
+        "integration.economics",
+        "integration",
+        "industrial economics exact + conservation invariants",
+        run,
     )
 
 
 def check_jobs_and_usage() -> AssuranceCheck:
     """Reliability: job retry terminates; usage cap fails closed; HUMAN_REQUIRED never auto-runs."""
+
     def run() -> tuple[bool, str]:
         from crr.cloud_jobs import (
             CloudError,
@@ -168,15 +199,22 @@ def check_jobs_and_usage() -> AssuranceCheck:
         )
 
         jobs = []
-        j = submit_job(jobs, id="j", organization_id="o", kind="EVALUATION",
-                       payload={}, idempotency_key="k")
+        j = submit_job(
+            jobs, id="j", organization_id="o", kind="EVALUATION", payload={}, idempotency_key="k"
+        )
         j.transition(JobStatus.RUNNING)
         j.attempts = j.max_attempts
         complete_job(j, result=None, error="x")
         if j.status != JobStatus.FAILED:
             return False, "retry did not terminate in FAILED"
-        submit_job(jobs, id="h", organization_id="o", kind="CONTRACT_EXECUTION",
-                   payload={}, idempotency_key="kh")
+        submit_job(
+            jobs,
+            id="h",
+            organization_id="o",
+            kind="CONTRACT_EXECUTION",
+            payload={},
+            idempotency_key="kh",
+        )
         if claim_next_job(jobs, organization_id="o", allowed_scopes=["admin:*"]) is not None:
             return False, "HUMAN_REQUIRED job was auto-claimed"
         led = UsageLedger({"m": "1"})
@@ -189,13 +227,16 @@ def check_jobs_and_usage() -> AssuranceCheck:
         return True, "retry terminates FAILED; HUMAN_REQUIRED never claimed; cap fail-closed"
 
     return AssuranceCheck(
-        "reliability.jobs_usage", "reliability",
-        "job retry terminates; usage cap fail-closed; HUMAN_REQUIRED never auto-run", run,
+        "reliability.jobs_usage",
+        "reliability",
+        "job retry terminates; usage cap fail-closed; HUMAN_REQUIRED never auto-run",
+        run,
     )
 
 
 def check_i18n_catalogue() -> AssuranceCheck:
     """Integration: en/ar catalogue complete; roles fail closed."""
+
     def run() -> tuple[bool, str]:
         from crr.workspace_i18n import CATALOGUE, LOCALES, nav_links_for_role, role_for_scopes
 
@@ -209,12 +250,17 @@ def check_i18n_catalogue() -> AssuranceCheck:
             return False, "VIEWER nav leaked genesis link"
         return True, f"{len(CATALOGUE)} keys x {len(LOCALES)} locales complete; roles fail closed"
 
-    return AssuranceCheck("integration.i18n", "integration",
-                          "i18n catalogue complete both locales; role nav fail-closed", run)
+    return AssuranceCheck(
+        "integration.i18n",
+        "integration",
+        "i18n catalogue complete both locales; role nav fail-closed",
+        run,
+    )
 
 
 def check_discovery_network() -> AssuranceCheck:
     """Integration: learning permissions, negative knowledge, value stages."""
+
     def run() -> tuple[bool, str]:
         from crr.discovery_network import (
             check_reuse_permission,
@@ -222,12 +268,20 @@ def check_discovery_network() -> AssuranceCheck:
             stage_progression_is_valid,
         )
 
-        out = learn_from_episodes([
-            {"reuse_permissions": {"learning": "LEARNING_ALLOWED"}, "actions": [],
-             "outcome": {"status": "SUPPORTED"}},
-            {"reuse_permissions": {"learning": "INTERNAL_ONLY"}, "actions": [],
-             "outcome": {"status": "SUPPORTED"}},
-        ])
+        out = learn_from_episodes(
+            [
+                {
+                    "reuse_permissions": {"learning": "LEARNING_ALLOWED"},
+                    "actions": [],
+                    "outcome": {"status": "SUPPORTED"},
+                },
+                {
+                    "reuse_permissions": {"learning": "INTERNAL_ONLY"},
+                    "actions": [],
+                    "outcome": {"status": "SUPPORTED"},
+                },
+            ]
+        )
         if out["episodes_considered"] != 1 or out["episodes_excluded_no_permission"] != 1:
             return False, "learning permission filter wrong"
         if not check_reuse_permission({"reuse_permissions": {"learning": "LEARNING_ALLOWED"}}):
@@ -236,17 +290,27 @@ def check_discovery_network() -> AssuranceCheck:
             return False, "stage regression not rejected"
         return True, "permission-gated learning; stage progression strict"
 
-    return AssuranceCheck("integration.discovery_network", "integration",
-                          "learning permission gating + value-stage progression", run)
+    return AssuranceCheck(
+        "integration.discovery_network",
+        "integration",
+        "learning permission gating + value-stage progression",
+        run,
+    )
 
 
 def default_assurance_checks() -> list[AssuranceCheck]:
     return [
-        check_module_imports([
-            "crr.genesis_voi", "crr.industrial_economics", "crr.discovery_network",
-            "crr.workspace_i18n", "crr.cloud_jobs", "crr.simulation_lab",
-            "crr.genesis_generative",
-        ]),
+        check_module_imports(
+            [
+                "crr.genesis_voi",
+                "crr.industrial_economics",
+                "crr.discovery_network",
+                "crr.workspace_i18n",
+                "crr.cloud_jobs",
+                "crr.simulation_lab",
+                "crr.genesis_generative",
+            ]
+        ),
         check_frozen_suite(),
         check_voi_invariants(),
         check_economics_invariants(),

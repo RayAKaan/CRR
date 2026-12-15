@@ -111,9 +111,7 @@ class IntelligenceToolCall(Base):
     query_digest: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     sources: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     access_date: Mapped[str] = mapped_column(String(20), nullable=False, default="")
-    content_role: Mapped[str] = mapped_column(
-        String(40), nullable=False, default="EVIDENCE_ONLY"
-    )
+    content_role: Mapped[str] = mapped_column(String(40), nullable=False, default="EVIDENCE_ONLY")
     injection_scan: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     result_summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
     actor_id: Mapped[str] = mapped_column(String(80), nullable=False, default="")

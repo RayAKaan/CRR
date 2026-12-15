@@ -121,8 +121,11 @@ def cost_per_conforming_output(
     )
     conforming = inp * Decimal(y.numerator) / Decimal(y.denominator)
     conforming = conforming * (1 - Decimal(rej.numerator) / Decimal(rej.denominator))
-    rejected = inp * Decimal(rej.numerator) / Decimal(rej.denominator) * (
-        Decimal(y.numerator) / Decimal(y.denominator)
+    rejected = (
+        inp
+        * Decimal(rej.numerator)
+        / Decimal(rej.denominator)
+        * (Decimal(y.numerator) / Decimal(y.denominator))
     )
     residual = inp * Decimal(res.numerator) / Decimal(res.denominator)
     accounted = conforming + rejected + residual
@@ -193,11 +196,11 @@ def quality_and_transition_economics(
     expected_conforming = q * qp * (1 - rej) * conv
     expected_rejected = q * qp * rej + (1 - q * qp)  # failed qualification or quality
     expected_rejected = min(expected_rejected, Fraction(1))
-    conforming_qty = inp * Decimal(expected_conforming.numerator) / Decimal(
-        expected_conforming.denominator
+    conforming_qty = (
+        inp * Decimal(expected_conforming.numerator) / Decimal(expected_conforming.denominator)
     )
-    rejected_qty = inp * Decimal(expected_rejected.numerator) / Decimal(
-        expected_rejected.denominator
+    rejected_qty = (
+        inp * Decimal(expected_rejected.numerator) / Decimal(expected_rejected.denominator)
     )
     total_cost = cost + qcost + rcost * rejected_qty + tcost
     cpc = (total_cost / conforming_qty) if conforming_qty > 0 else None
@@ -337,9 +340,7 @@ def robust_optimize(
             if not isinstance(v, Decimal):
                 v = exact_decimal(v)
             payoffs[choice][sc.name] = v
-    best_per_scenario = {
-        sc.name: max(payoffs[c][sc.name] for c in choices) for sc in scenarios
-    }
+    best_per_scenario = {sc.name: max(payoffs[c][sc.name] for c in choices) for sc in scenarios}
     regrets = {
         c: {sc.name: best_per_scenario[sc.name] - payoffs[c][sc.name] for sc in scenarios}
         for c in choices
@@ -553,14 +554,20 @@ def multi_stage_transformation(
     residual_total = Decimal("0")
     trace = []
     for st in stages:
-        y = st.yield_rate if isinstance(st.yield_rate, Fraction) else _fraction(
-            st.yield_rate, f"stage.{st.name}.yield_rate"
+        y = (
+            st.yield_rate
+            if isinstance(st.yield_rate, Fraction)
+            else _fraction(st.yield_rate, f"stage.{st.name}.yield_rate")
         )
-        rej = st.rejection_rate if isinstance(st.rejection_rate, Fraction) else _fraction(
-            st.rejection_rate, f"stage.{st.name}.rejection_rate"
+        rej = (
+            st.rejection_rate
+            if isinstance(st.rejection_rate, Fraction)
+            else _fraction(st.rejection_rate, f"stage.{st.name}.rejection_rate")
         )
-        res = st.residual_rate if isinstance(st.residual_rate, Fraction) else _fraction(
-            st.residual_rate, f"stage.{st.name}.residual_rate"
+        res = (
+            st.residual_rate
+            if isinstance(st.residual_rate, Fraction)
+            else _fraction(st.residual_rate, f"stage.{st.name}.residual_rate")
         )
         _require(rej + res <= 1, f"stage {st.name}: rejection + residual must be <= 1.")
         conforming = current * Decimal(y.numerator) / Decimal(y.denominator)
@@ -601,15 +608,9 @@ def multi_stage_transformation(
         "total_residual": str(residual_total),
         "unaccounted_total": str(inp - accounted_total),
         "total_cost": str(total_cost),
-        "cost_per_final_conforming_unit": (
-            str(total_cost / final) if final > 0 else None
-        ),
-        "effective_yield": str(
-            Fraction(final) / Fraction(inp) if inp > 0 else Fraction(0)
-        ),
+        "cost_per_final_conforming_unit": (str(total_cost / final) if final > 0 else None),
+        "effective_yield": str(Fraction(final) / Fraction(inp) if inp > 0 else Fraction(0)),
         "stages": trace,
-        "conservation_invariant": (
-            "final + rejected + residual + unaccounted == input (exact)"
-        ),
+        "conservation_invariant": ("final + rejected + residual + unaccounted == input (exact)"),
         "disclaimer": "a transformation definition never proves execution happened",
     }

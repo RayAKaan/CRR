@@ -11,8 +11,6 @@ checkout.
 import json
 from pathlib import Path
 
-from fastapi.testclient import TestClient
-
 from crr.api import create_app
 
 BASE_PATHS = json.loads(
@@ -34,8 +32,7 @@ def test_all_base_api_paths_are_mounted():
             required_methods = set(methods)
             if not required_methods <= current_methods:
                 missing.append(
-                    f"missing methods on {path}: "
-                    f"{sorted(required_methods - current_methods)}"
+                    f"missing methods on {path}: {sorted(required_methods - current_methods)}"
                 )
 
     assert not missing, f"Required API paths not mounted: {missing}"
@@ -51,6 +48,5 @@ def test_no_unexpected_base_path_removals():
         current_methods = current[path]
         required_methods = set(methods)
         assert required_methods <= current_methods, (
-            f"base path {path} lost methods: "
-            f"{sorted(required_methods - current_methods)}"
+            f"base path {path} lost methods: {sorted(required_methods - current_methods)}"
         )

@@ -24,35 +24,34 @@ Single persistent discovery coordinator implementing the bounded discovery loop:
 
 Every meaningful step is attributable and persisted.
 """
+
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from dataclasses import dataclass
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
-from crr.genesis_service import (
-    compile_objective, DiscoveryBounds, SESSION_MODES,
-    MODE_REQUIRES_LEARNING_PERMISSION, MODE_READ_ONLY, MODE_SYNTHETIC_LABELED,
-    run_discovery, orchestrate_investigation, open_budget,
-    reserve, settle_reservation, plan_investigations,
-    normalize_session_mode,
-)
 from crr.genesis_model import (
-    DiscoverySession, InvestigationBudget, InvestigationAction,
-    OpportunityProgramme, DecisionReceipt, LearningEpisode,
+    DiscoverySession,
+    OpportunityProgramme,
+)
+from crr.genesis_service import (
+    open_budget,
+    plan_investigations,
+    run_discovery,
 )
 from crr.intelligence.service import IntelligenceService
-from crr.intelligence.provider import AdvisoryRequest, ModelInput
 from crr.models import Base  # noqa: F401  (ensures models imported)
 
 
 @dataclass(frozen=True, slots=True)
 class CandidateHypothesis:
     """One industrial hypothesis with full attribution."""
+
     hypothesis_id: str
     origin: str  # "generative" | "deterministic" | "user"
     industrial_objective: str
@@ -75,6 +74,7 @@ class CandidateHypothesis:
 @dataclass(frozen=True, slots=True)
 class InvestigationPlan:
     """Ranked investigation plan with economic justification."""
+
     action_id: str
     action_type: str
     addresses_uncertainty: str
@@ -95,6 +95,7 @@ class InvestigationPlan:
 @dataclass(frozen=True, slots=True)
 class DiscoveryResult:
     """Complete discovery result."""
+
     session_id: str
     mode: str
     intent_id: str | None
@@ -154,13 +155,13 @@ class DiscoveryCoordinator:
             now=self.now,
             intelligence_service=self.service,
         )
-        import sys as _sys
-        print(f"DEBUG run_discovery summary: supported={summary.get('supported')}, rejected={summary.get('rejected')}, unresolved={summary.get('unresolved')}, programme_ranked={len((summary.get('programme') or {}).ranked_opportunities if summary.get('programme') else [])}", file=_sys.stderr)
 
         # Convert deterministic hypotheses to CandidateHypothesis objects
-        programme = self.db.query(OpportunityProgramme).filter_by(
-            organization_id=org, id=summary["programme_id"]
-        ).first()
+        programme = (
+            self.db.query(OpportunityProgramme)
+            .filter_by(organization_id=org, id=summary["programme_id"])
+            .first()
+        )
         ranked = programme.ranked_opportunities if programme else []
         for entry in ranked:
             subject = entry.get("subject", {})
@@ -222,12 +223,8 @@ class DiscoveryCoordinator:
         # Deduplicate
 
         # Investigation plan (economic ranking)
-        budget_id = self._create_or_get_budget(
-            org, session_row, investigation_budget
-        )
-        self.investigation_plan = self._rank_investigations(
-            org, session_row, budget_id
-        )
+        budget_id = self._create_or_get_budget(org, session_row, investigation_budget)
+        self.investigation_plan = self._rank_investigations(org, session_row, budget_id)
 
         # Build Opportunity Programme
         programme = self._build_programme(org, session_row)
@@ -261,9 +258,7 @@ class DiscoveryCoordinator:
     # Internal helpers
     # ------------------------------------------------------------------
 
-    def _deduplicate(
-        self, hypotheses: list[CandidateHypothesis]
-    ) -> list[CandidateHypothesis]:
+    def _deduplicate(self, hypotheses: list[CandidateHypothesis]) -> list[CandidateHypothesis]:
         seen: set[str] = set()
         unique: list[CandidateHypothesis] = []
         for hyp in hypotheses:
@@ -274,16 +269,19 @@ class DiscoveryCoordinator:
         return unique
 
     def _hypothesis_key(self, hyp: CandidateHypothesis) -> str:
-        import hashlib
-        material = "|".join([
-            hyp.proposed_resource or "",
-            hyp.proposed_application or "",
-            hyp.proposed_processing_path or "",
-        ])
+        material = "|".join(
+            [
+                hyp.proposed_resource or "",
+                hyp.proposed_application or "",
+                hyp.proposed_processing_path or "",
+            ]
+        )
         return hashlib_key(material)
 
     def _create_or_get_budget(
-        self, org: str, session_row: DiscoverySession,
+        self,
+        org: str,
+        session_row: DiscoverySession,
         budget_config: dict[str, Any],
     ) -> str | None:
         total = budget_config.get("total_amount") if budget_config else None
@@ -309,7 +307,6 @@ class DiscoveryCoordinator:
     def _rank_investigations(
         self, org: str, session_row: DiscoverySession, budget_id: str | None
     ) -> list[InvestigationPlan]:
-        from crr.genesis_service import parse_amount
 
         candidate_actions: list[str] = []
         for hyp in self.hypotheses:
@@ -322,28 +319,43 @@ class DiscoveryCoordinator:
 
         remaining = Decimal("Infinity")
         if budget_id:
-            from crr.genesis_service import remaining
             from crr.genesis_model import InvestigationBudget
-            budget = self.db.query(InvestigationBudget).filter_by(
-                organization_id=org, id=budget_id
-            ).first()
+            from crr.genesis_service import remaining
+
+            budget = (
+                self.db.query(InvestigationBudget)
+                .filter_by(organization_id=org, id=budget_id)
+                .first()
+            )
             if budget:
                 remaining = remaining(budget)
 
         scenarios: list[Any] = []
         for hyp in self.hypotheses[:3]:
             if hyp.potential_economic_benefit:
-                scenarios.append(type("ScenarioBound", (), {
-                    "label": f"scenario_{hyp.hypothesis_id[:8]}",
-                    "decision_value_after": str(hyp.potential_economic_benefit),
-                    "decision_value_before": "0",
-                })())
+                scenarios.append(
+                    type(
+                        "ScenarioBound",
+                        (),
+                        {
+                            "label": f"scenario_{hyp.hypothesis_id[:8]}",
+                            "decision_value_after": str(hyp.potential_economic_benefit),
+                            "decision_value_before": "0",
+                        },
+                    )()
+                )
         if not scenarios:
-            scenarios.append(type("ScenarioBound", (), {
-                "label": "default",
-                "decision_value_after": "100",
-                "decision_value_before": "0",
-            })())
+            scenarios.append(
+                type(
+                    "ScenarioBound",
+                    (),
+                    {
+                        "label": "default",
+                        "decision_value_after": "100",
+                        "decision_value_before": "0",
+                    },
+                )()
+            )
 
         planned = plan_investigations(
             candidate_actions=candidate_actions,
@@ -377,9 +389,7 @@ class DiscoveryCoordinator:
             for p in planned
         ]
 
-    def _build_programme(
-        self, org: str, session_row: DiscoverySession
-    ) -> dict[str, Any]:
+    def _build_programme(self, org: str, session_row: DiscoverySession) -> dict[str, Any]:
         return {
             "programme_id": f"prog_{session_row.id}",
             "session_id": session_row.id,
@@ -426,6 +436,7 @@ class DiscoveryCoordinator:
 
 def hashlib_key(text: str) -> str:
     import hashlib
+
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 

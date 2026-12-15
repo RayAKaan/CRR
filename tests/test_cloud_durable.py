@@ -1,4 +1,5 @@
 """R06 - durable Cloud job execution on PostgreSQL (claim, fencing, recovery)."""
+
 import os
 import threading
 from datetime import UTC, datetime, timedelta
@@ -36,8 +37,13 @@ def factory():
     if not value:
         pytest.skip("requires CRR_TEST_POSTGRES_URL for isolated PostgreSQL tests")
     url = make_url(value)
-    if (url.drivername != "postgresql+psycopg" or url.host not in {"localhost", "127.0.0.1", "::1"}
-            or not url.database or not url.database.endswith("_test") or url.query):
+    if (
+        url.drivername != "postgresql+psycopg"
+        or url.host not in {"localhost", "127.0.0.1", "::1"}
+        or not url.database
+        or not url.database.endswith("_test")
+        or url.query
+    ):
         pytest.fail("use an unadorned loopback PostgreSQL URL with a database ending in _test")
     admin = create_engine(url)
     schema = f"test_{uuid4().hex}"
@@ -65,16 +71,37 @@ def _submit(factory, **kw):
 
 
 def test_submit_idempotent(factory):
-    a = _submit(factory, id="j1", organization_id="org_w", kind="EVSI",
-                payload=EVSI_PAYLOAD, idempotency_key="k1", now=NOW)
-    b = _submit(factory, id="j2", organization_id="org_w", kind="EVSI",
-                payload=EVSI_PAYLOAD, idempotency_key="k1", now=NOW)
+    a = _submit(
+        factory,
+        id="j1",
+        organization_id="org_w",
+        kind="EVSI",
+        payload=EVSI_PAYLOAD,
+        idempotency_key="k1",
+        now=NOW,
+    )
+    b = _submit(
+        factory,
+        id="j2",
+        organization_id="org_w",
+        kind="EVSI",
+        payload=EVSI_PAYLOAD,
+        idempotency_key="k1",
+        now=NOW,
+    )
     assert a == b == "j1"  # replay returns the original
 
 
 def test_two_workers_compete(factory):
-    _submit(factory, id="j1", organization_id="org_w", kind="EVSI",
-            payload=EVSI_PAYLOAD, idempotency_key="k1", now=NOW)
+    _submit(
+        factory,
+        id="j1",
+        organization_id="org_w",
+        kind="EVSI",
+        payload=EVSI_PAYLOAD,
+        idempotency_key="k1",
+        now=NOW,
+    )
     results = []
     barrier = threading.Barrier(2)
 
@@ -94,8 +121,15 @@ def test_two_workers_compete(factory):
 
 
 def test_fencing_rejects_stale_result(factory):
-    _submit(factory, id="j1", organization_id="org_w", kind="EVSI",
-            payload=EVSI_PAYLOAD, idempotency_key="k1", now=NOW)
+    _submit(
+        factory,
+        id="j1",
+        organization_id="org_w",
+        kind="EVSI",
+        payload=EVSI_PAYLOAD,
+        idempotency_key="k1",
+        now=NOW,
+    )
     with factory.begin() as s:
         c1 = claim_next_job(s, worker_id="w1", supported_kinds=["EVSI"], now=NOW)
     # lease expires -> recovered -> requeued
@@ -114,8 +148,15 @@ def test_fencing_rejects_stale_result(factory):
 
 
 def test_cancel_queued(factory):
-    _submit(factory, id="j1", organization_id="org_w", kind="EVSI",
-            payload=EVSI_PAYLOAD, idempotency_key="k1", now=NOW)
+    _submit(
+        factory,
+        id="j1",
+        organization_id="org_w",
+        kind="EVSI",
+        payload=EVSI_PAYLOAD,
+        idempotency_key="k1",
+        now=NOW,
+    )
     with factory.begin() as s:
         assert cancel_job(s, job_id="j1") == "CANCELLED"
     with factory.begin() as s:
@@ -123,8 +164,16 @@ def test_cancel_queued(factory):
 
 
 def test_retry_exhaustion(factory):
-    _submit(factory, id="j1", organization_id="org_w", kind="EVSI",
-            payload=EVSI_PAYLOAD, idempotency_key="k1", max_attempts=1, now=NOW)
+    _submit(
+        factory,
+        id="j1",
+        organization_id="org_w",
+        kind="EVSI",
+        payload=EVSI_PAYLOAD,
+        idempotency_key="k1",
+        max_attempts=1,
+        now=NOW,
+    )
     with factory.begin() as s:
         c = claim_next_job(s, worker_id="w", supported_kinds=["EVSI"], now=NOW)
     with factory.begin() as s:
@@ -133,8 +182,15 @@ def test_retry_exhaustion(factory):
 
 
 def test_actual_dispatch_result(factory):
-    _submit(factory, id="j1", organization_id="org_w", kind="EVSI",
-            payload=EVSI_PAYLOAD, idempotency_key="k1", now=NOW)
+    _submit(
+        factory,
+        id="j1",
+        organization_id="org_w",
+        kind="EVSI",
+        payload=EVSI_PAYLOAD,
+        idempotency_key="k1",
+        now=NOW,
+    )
     with factory.begin() as s:
         c = claim_next_job(s, worker_id="w", supported_kinds=["EVSI"], now=NOW)
     result = dispatch(c["kind"], c["payload"])

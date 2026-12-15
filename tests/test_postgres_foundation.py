@@ -1,7 +1,6 @@
 """Synthetic integration checks against isolated, migrated PostgreSQL schemas."""
 
 import os
-import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -460,7 +459,9 @@ def test_backup_restore_preserves_canonical_data_receipt_and_outbox(postgres_eng
         # container (Windows host without client binaries).
         import sys as _sys
 
-        _sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+        _sys.path.insert(
+            0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts")
+        )
         from db_tools import DatabaseTools
 
         docker_container = os.getenv("CRR_PG_CONTAINER")
@@ -473,19 +474,46 @@ def test_backup_restore_preserves_canonical_data_receipt_and_outbox(postgres_eng
             user=url.username or "crr",
             password=url.password,
         )
-        conn = ["-h", url.host or "127.0.0.1", "-p", str(url.port or 5432),
-                "-U", url.username or "crr"]
+        conn = [
+            "-h",
+            url.host or "127.0.0.1",
+            "-p",
+            str(url.port or 5432),
+            "-U",
+            url.username or "crr",
+        ]
         archive_arg = f"/tmp/{archive.name}" if docker_container else str(archive)
-        tools.run("pg_dump", [*conn,
-                              "--format=custom", "--no-owner", "--no-privileges",
-                              "--schema", schema, "--file", archive_arg,
-                              url.database], timeout=45)
+        tools.run(
+            "pg_dump",
+            [
+                *conn,
+                "--format=custom",
+                "--no-owner",
+                "--no-privileges",
+                "--schema",
+                schema,
+                "--file",
+                archive_arg,
+                url.database,
+            ],
+            timeout=45,
+        )
         with admin.connect() as connection:
             connection.exec_driver_sql(f"CREATE DATABASE {database}")
         try:
-            tools.run("pg_restore", [*conn,
-                                     "--exit-on-error", "--no-owner", "--no-privileges",
-                                     "--dbname", database, archive_arg], timeout=45)
+            tools.run(
+                "pg_restore",
+                [
+                    *conn,
+                    "--exit-on-error",
+                    "--no-owner",
+                    "--no-privileges",
+                    "--dbname",
+                    database,
+                    archive_arg,
+                ],
+                timeout=45,
+            )
             restored = create_engine(url.set(database=database))
             try:
                 assert _restore_snapshot(restored) == expected

@@ -57,13 +57,25 @@ CATALOGUE: dict[str, dict[str, str]] = {
 ROLE_NAV: dict[str, tuple[str, ...]] = {
     "VIEWER": ("nav.dashboard", "nav.datasets", "nav.knowledge", "nav.signout"),
     "ANALYST": (
-        "nav.dashboard", "nav.datasets", "nav.enter", "nav.run",
-        "nav.coordination", "nav.knowledge", "nav.qualifications", "nav.signout",
+        "nav.dashboard",
+        "nav.datasets",
+        "nav.enter",
+        "nav.run",
+        "nav.coordination",
+        "nav.knowledge",
+        "nav.qualifications",
+        "nav.signout",
     ),
     "ORG_ADMIN": (
-        "nav.dashboard", "nav.datasets", "nav.enter", "nav.run",
-        "nav.coordination", "nav.knowledge", "nav.qualifications",
-        "nav.genesis", "nav.signout",
+        "nav.dashboard",
+        "nav.datasets",
+        "nav.enter",
+        "nav.run",
+        "nav.coordination",
+        "nav.knowledge",
+        "nav.qualifications",
+        "nav.genesis",
+        "nav.signout",
     ),
 }
 
@@ -134,13 +146,11 @@ def page_shell(
     loc = normalize_locale(locale)
     dir_ = direction(loc)
     links = nav_links_for_role(role, loc)
-    nav_html = "".join(
-        f'<a href="{escape(href)}">{escape(label)}</a>' for _, href, label in links
-    )
+    nav_html = "".join(f'<a href="{escape(href)}">{escape(label)}</a>' for _, href, label in links)
     return f"""<!doctype html>
 <html lang="{loc}" dir="{dir_}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{escape(translate('app.name', loc))} — {escape(translate(title_key, loc))}</title>
+<title>{escape(translate("app.name", loc))} — {escape(translate(title_key, loc))}</title>
 <style>
  body {{ font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1c2330; }}
  .banner {{ background: #7a1f1f; color: #fff; padding: 8px 16px; font-weight: 600; }}
@@ -165,8 +175,8 @@ def page_shell(
  button {{ padding: 5px 12px; margin-top: 8px; }}
  pre {{ background: #eceff3; padding: 8px; overflow-x: auto; font-size: 12px; }}
 </style></head><body>
-<div class="banner">{escape(translate('app.banner', loc))}</div>
-<a class="skip" href="#main">{escape(translate('a11y.skip', loc))}</a>
-<nav aria-label="{escape(translate('a11y.nav', loc))}">{nav_html}</nav>
-<main id="main" aria-label="{escape(translate('a11y.main', loc))}">
+<div class="banner">{escape(translate("app.banner", loc))}</div>
+<a class="skip" href="#main">{escape(translate("a11y.skip", loc))}</a>
+<nav aria-label="{escape(translate("a11y.nav", loc))}">{nav_html}</nav>
+<main id="main" aria-label="{escape(translate("a11y.main", loc))}">
 <h1>{escape(translate(title_key, loc))}</h1>{body}</main></body></html>"""

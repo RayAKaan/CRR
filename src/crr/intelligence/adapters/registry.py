@@ -40,8 +40,12 @@ EMBED_KEY = "external-embedding-http"  # FC01: documented embedding protocol
 # Constructible real adapters. Laya is allowlisted as an ID but its load()
 # fails closed on the blocked host (hardware guard preserved, never retried).
 KNOWN_ADAPTER_KEYS = (
-    FALLBACK_KEY, SYNTHETIC_KEY, LAYA_KEY,
-    EXT_GEN_KEY, LOCAL_INF_KEY, EMBED_KEY,
+    FALLBACK_KEY,
+    SYNTHETIC_KEY,
+    LAYA_KEY,
+    EXT_GEN_KEY,
+    LOCAL_INF_KEY,
+    EMBED_KEY,
 )
 
 
@@ -121,34 +125,41 @@ class AdapterRegistry:
                 HTTPGenerativeProvider,
             )
 
-            adapter = HTTPGenerativeProvider(HTTPGenerativeConfig(
-                provider_id=EXT_GEN_KEY,
-                model_id=os.getenv("CRR_EXT_GEN_MODEL_ID", "UNRESOLVED"),
-                model_revision=os.getenv("CRR_EXT_GEN_MODEL_REVISION", "UNRESOLVED"),
-                base_url=os.getenv("CRR_EXT_GEN_BASE_URL", "https://invalid.example.invalid"),
-                api_key_env=os.getenv("CRR_EXT_GEN_API_KEY_ENV", "CRR_EXT_GEN_API_KEY"),
-                max_context_tokens=int(os.getenv("CRR_EXT_GEN_MAX_CTX", "128000")),
-                timeout_seconds=float(os.getenv("CRR_EXT_GEN_TIMEOUT", "30")),
-                enabled=os.getenv("CRR_EXT_GEN_ENABLED", "").lower() in ("1", "true", "yes"),
-            ), self.tasks)
+            adapter = HTTPGenerativeProvider(
+                HTTPGenerativeConfig(
+                    provider_id=EXT_GEN_KEY,
+                    model_id=os.getenv("CRR_EXT_GEN_MODEL_ID", "UNRESOLVED"),
+                    model_revision=os.getenv("CRR_EXT_GEN_MODEL_REVISION", "UNRESOLVED"),
+                    base_url=os.getenv("CRR_EXT_GEN_BASE_URL", "https://invalid.example.invalid"),
+                    api_key_env=os.getenv("CRR_EXT_GEN_API_KEY_ENV", "CRR_EXT_GEN_API_KEY"),
+                    max_context_tokens=int(os.getenv("CRR_EXT_GEN_MAX_CTX", "128000")),
+                    timeout_seconds=float(os.getenv("CRR_EXT_GEN_TIMEOUT", "30")),
+                    enabled=os.getenv("CRR_EXT_GEN_ENABLED", "").lower() in ("1", "true", "yes"),
+                ),
+                self.tasks,
+            )
         elif key == LOCAL_INF_KEY:
             from crr.intelligence.adapters.local_inference import (
                 LocalInferenceConfig,
                 LocalInferenceProvider,
             )
 
-            adapter = LocalInferenceProvider(LocalInferenceConfig(
-                provider_id=LOCAL_INF_KEY,
-                model_id=os.getenv("CRR_LOCAL_INF_MODEL_ID", "UNRESOLVED"),
-                model_revision=os.getenv("CRR_LOCAL_INF_MODEL_REVISION", "UNRESOLVED"),
-                command=tuple(os.getenv(
-                    "CRR_LOCAL_INF_COMMAND",
-                    f"{os.sys.executable} -m crr.intelligence.adapters.local_inference",
-                ).split()),
-                timeout_seconds=float(os.getenv("CRR_LOCAL_INF_TIMEOUT", "30")),
-                max_concurrency=int(os.getenv("CRR_LOCAL_INF_CONCURRENCY", "2")),
-                enabled=os.getenv("CRR_LOCAL_INF_ENABLED", "").lower() in ("1", "true", "yes"),
-            ))
+            adapter = LocalInferenceProvider(
+                LocalInferenceConfig(
+                    provider_id=LOCAL_INF_KEY,
+                    model_id=os.getenv("CRR_LOCAL_INF_MODEL_ID", "UNRESOLVED"),
+                    model_revision=os.getenv("CRR_LOCAL_INF_MODEL_REVISION", "UNRESOLVED"),
+                    command=tuple(
+                        os.getenv(
+                            "CRR_LOCAL_INF_COMMAND",
+                            f"{os.sys.executable} -m crr.intelligence.adapters.local_inference",
+                        ).split()
+                    ),
+                    timeout_seconds=float(os.getenv("CRR_LOCAL_INF_TIMEOUT", "30")),
+                    max_concurrency=int(os.getenv("CRR_LOCAL_INF_CONCURRENCY", "2")),
+                    enabled=os.getenv("CRR_LOCAL_INF_ENABLED", "").lower() in ("1", "true", "yes"),
+                )
+            )
         else:  # pragma: no cover - guarded by allowlist validation
             raise ProviderNotApprovedError(f"Unknown adapter key {key!r}")
         self._adapters[key] = adapter

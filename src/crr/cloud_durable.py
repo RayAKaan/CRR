@@ -11,14 +11,23 @@ execution uses the `cloud_jobs` table:
 - dispatch is a fixed registry of application-service operations (never
   arbitrary commands from the payload).
 """
+
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import (
-    JSON, CheckConstraint, ForeignKeyConstraint, Index, Integer, String, Text,
-    UniqueConstraint, select, text, update,
+    JSON,
+    CheckConstraint,
+    ForeignKeyConstraint,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    select,
+    update,
 )
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
@@ -71,6 +80,7 @@ class CloudJobRow(Base):
 # dispatch registry: fixed application-service operations (no arbitrary code)
 # ---------------------------------------------------------------------------
 
+
 def _dispatch_portfolio(payload: dict[str, Any]) -> dict[str, Any]:
     from crr.industrial_economics import OpportunityItem, select_opportunity_portfolio
 
@@ -117,27 +127,46 @@ def dispatch(kind: str, payload: dict[str, Any]) -> dict[str, Any]:
 # operations
 # ---------------------------------------------------------------------------
 
+
 def submit_job_durable(
-    session: Session, *, id: str, organization_id: str, kind: str,
-    payload: dict[str, Any], idempotency_key: str, max_attempts: int = 3,
+    session: Session,
+    *,
+    id: str,
+    organization_id: str,
+    kind: str,
+    payload: dict[str, Any],
+    idempotency_key: str,
+    max_attempts: int = 3,
     now: datetime | None = None,
 ) -> CloudJobRow:
     """Idempotent durable submission: same (tenant, key) replays the existing row."""
     now = now or datetime.now(UTC)
-    existing = session.scalar(select(CloudJobRow).where(
-        CloudJobRow.organization_id == organization_id,
-        CloudJobRow.idempotency_key == idempotency_key,
-    ))
+    existing = session.scalar(
+        select(CloudJobRow).where(
+            CloudJobRow.organization_id == organization_id,
+            CloudJobRow.idempotency_key == idempotency_key,
+        )
+    )
     if existing is not None:
         return existing
     if kind not in DISPATCH:
         raise DurableJobError(f"unknown job kind {kind!r}; UNKNOWN blocks submission.")
     row = CloudJobRow(
-        id=id, organization_id=organization_id, kind=kind, status="QUEUED",
-        payload=payload, result=None, error=None, attempts=0,
-        max_attempts=max_attempts, lease_owner=None, lease_expires_at=None,
-        fencing_token=0, idempotency_key=idempotency_key,
-        created_at=now, updated_at=now,
+        id=id,
+        organization_id=organization_id,
+        kind=kind,
+        status="QUEUED",
+        payload=payload,
+        result=None,
+        error=None,
+        attempts=0,
+        max_attempts=max_attempts,
+        lease_owner=None,
+        lease_expires_at=None,
+        fencing_token=0,
+        idempotency_key=idempotency_key,
+        created_at=now,
+        updated_at=now,
     )
     session.add(row)
     session.flush()
@@ -145,8 +174,12 @@ def submit_job_durable(
 
 
 def claim_next_job(
-    session: Session, *, worker_id: str, supported_kinds: list[str],
-    lease_seconds: int = 60, now: datetime | None = None,
+    session: Session,
+    *,
+    worker_id: str,
+    supported_kinds: list[str],
+    lease_seconds: int = 60,
+    now: datetime | None = None,
 ) -> dict[str, Any] | None:
     """Atomically claim the oldest QUEUED job (SKIP LOCKED) and fence it.
 
@@ -173,22 +206,32 @@ def claim_next_job(
     row.updated_at = now
     session.flush()
     return {
-        "id": row.id, "organization_id": row.organization_id, "kind": row.kind,
-        "payload": row.payload, "attempts": row.attempts,
-        "fencing_token": row.fencing_token, "lease_owner": worker_id,
+        "id": row.id,
+        "organization_id": row.organization_id,
+        "kind": row.kind,
+        "payload": row.payload,
+        "attempts": row.attempts,
+        "fencing_token": row.fencing_token,
+        "lease_owner": worker_id,
     }
 
 
 def heartbeat(
-    session: Session, *, job_id: str, fencing_token: int, lease_seconds: int = 60,
+    session: Session,
+    *,
+    job_id: str,
+    fencing_token: int,
+    lease_seconds: int = 60,
     now: datetime | None = None,
 ) -> None:
     now = now or datetime.now(UTC)
     res = session.execute(
         update(CloudJobRow)
-        .where(CloudJobRow.id == job_id,
-               CloudJobRow.fencing_token == fencing_token,
-               CloudJobRow.status == "RUNNING")
+        .where(
+            CloudJobRow.id == job_id,
+            CloudJobRow.fencing_token == fencing_token,
+            CloudJobRow.status == "RUNNING",
+        )
         .values(lease_expires_at=now + timedelta(seconds=lease_seconds), updated_at=now)
     )
     if res.rowcount != 1:
@@ -196,17 +239,28 @@ def heartbeat(
 
 
 def complete_job(
-    session: Session, *, job_id: str, fencing_token: int, result: dict[str, Any],
+    session: Session,
+    *,
+    job_id: str,
+    fencing_token: int,
+    result: dict[str, Any],
     now: datetime | None = None,
 ) -> None:
     now = now or datetime.now(UTC)
     res = session.execute(
         update(CloudJobRow)
-        .where(CloudJobRow.id == job_id,
-               CloudJobRow.fencing_token == fencing_token,
-               CloudJobRow.status == "RUNNING")
-        .values(status="SUCCEEDED", result=result, lease_owner=None,
-                lease_expires_at=None, updated_at=now)
+        .where(
+            CloudJobRow.id == job_id,
+            CloudJobRow.fencing_token == fencing_token,
+            CloudJobRow.status == "RUNNING",
+        )
+        .values(
+            status="SUCCEEDED",
+            result=result,
+            lease_owner=None,
+            lease_expires_at=None,
+            updated_at=now,
+        )
     )
     if res.rowcount != 1:
         raise StaleOwnershipError(
@@ -215,8 +269,13 @@ def complete_job(
 
 
 def fail_job(
-    session: Session, *, job_id: str, fencing_token: int, error: str,
-    retryable: bool = True, now: datetime | None = None,
+    session: Session,
+    *,
+    job_id: str,
+    fencing_token: int,
+    error: str,
+    retryable: bool = True,
+    now: datetime | None = None,
 ) -> str:
     """Fail an owned attempt: requeue if retryable and attempts remain, else FAILED."""
     now = now or datetime.now(UTC)
@@ -259,15 +318,21 @@ def cancel_job(session: Session, *, job_id: str, now: datetime | None = None) ->
 
 
 def recover_expired_leases(
-    session: Session, *, now: datetime | None = None,
+    session: Session,
+    *,
+    now: datetime | None = None,
 ) -> dict[str, list[str]]:
     """Recover RUNNING jobs whose lease expired: requeue if attempts remain, else FAILED."""
     now = now or datetime.now(UTC)
-    rows = session.execute(
-        select(CloudJobRow)
-        .where(CloudJobRow.status == "RUNNING", CloudJobRow.lease_expires_at < now)
-        .with_for_update(skip_locked=True)
-    ).scalars().all()
+    rows = (
+        session.execute(
+            select(CloudJobRow)
+            .where(CloudJobRow.status == "RUNNING", CloudJobRow.lease_expires_at < now)
+            .with_for_update(skip_locked=True)
+        )
+        .scalars()
+        .all()
+    )
     actions: dict[str, list[str]] = {"REQUEUED": [], "FAILED": []}
     for row in rows:
         row.lease_owner = None

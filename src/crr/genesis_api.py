@@ -16,6 +16,7 @@ from fastapi import APIRouter, Depends, Header, Request
 from sqlalchemy import select
 
 from crr import genesis_service as gs
+from crr.discovery_coordinator import run_genesis_discovery
 from crr.genesis_model import (
     DecisionReceipt,
     DiscoverySession,
@@ -44,7 +45,6 @@ from crr.genesis_service import (
     validate_session_mode,
     validate_session_status_transition,
 )
-from crr.discovery_coordinator import run_genesis_discovery
 
 router = APIRouter()
 
@@ -298,33 +298,39 @@ def run_session(
             .order_by(OpportunityHypothesis.id)
         ).all()
         session.commit()
-        return _envelope(request, {
-            "session_id": session_id,
-            "mode": mode,
-            "review_only": True,
-            "changed": False,
-            "hypotheses": [
-                {"id": h.id, "kind": h.hypothesis_kind, "status": h.status} for h in hyps
-            ],
-        })
+        return _envelope(
+            request,
+            {
+                "session_id": session_id,
+                "mode": mode,
+                "review_only": True,
+                "changed": False,
+                "hypotheses": [
+                    {"id": h.id, "kind": h.hypothesis_kind, "status": h.status} for h in hyps
+                ],
+            },
+        )
     if mode == "LEARN" and not (row.state or {}).get("learning_allowed", False):
         _fail(
-            request, 409, "LEARNING_NOT_PERMITTED", "DOMAIN_CONFLICT",
+            request,
+            409,
+            "LEARNING_NOT_PERMITTED",
+            "DOMAIN_CONFLICT",
             "LEARN mode requires explicit LEARNING_ALLOWED data permission; fail-closed.",
         )
     try:
         objective = row.objective or {}
-        objective_text = objective.get("objective_text", "")
         bounds = row.bounds or {}
         investigation_budget = objective.get("investigation_budget", {})
-        knowledge_revision = row.knowledge_revision or objective.get(
-            "knowledge_revision", ""
-        )
+        knowledge_revision = row.knowledge_revision or objective.get("knowledge_revision", "")
 
         intent_obj = None
         if row.intent_id:
             intent_row = _get(
-                session, IndustrialIntent, principal.organization_id, row.intent_id,
+                session,
+                IndustrialIntent,
+                principal.organization_id,
+                row.intent_id,
                 request,
             )
             intent_obj = _intent_data(intent_row)
@@ -350,7 +356,6 @@ def run_session(
             "generative": result.generative,
             "qualification": result.qualification,
             "supported": len([h for h in result.hypotheses if h.support_status == "SUPPORTED"]),
-            "supported": len([h for h in result.hypotheses if h.support_status == "SUPPORTED"]),
             "rejected": len([h for h in result.hypotheses if h.support_status == "REJECTED"]),
             "unresolved": len([h for h in result.hypotheses if h.support_status == "UNRESOLVED"]),
             "stopping_reason": result.stopping_reason,
@@ -361,7 +366,8 @@ def run_session(
                     "currency": p.currency,
                     "authority": p.required_authority,
                     "net_value_lower_bound": str(p.expected_value_effect)
-                    if p.expected_value_effect is not None else None,
+                    if p.expected_value_effect is not None
+                    else None,
                 }
                 for p in result.investigation_plan
             ],
@@ -394,19 +400,28 @@ def _transition(
     row = _get(session, DiscoverySession, principal.organization_id, session_id, request)
     if new_status == "STOPPED" and not (body.economic_justification or "").strip():
         # explicit STOP requires an economic justification; never silent
-        _fail(request, 422, "JUSTIFICATION_REQUIRED", "VALIDATION",
-              "Stopping a session requires an explicit economic justification.")
+        _fail(
+            request,
+            422,
+            "JUSTIFICATION_REQUIRED",
+            "VALIDATION",
+            "Stopping a session requires an explicit economic justification.",
+        )
     try:
         validate_session_status_transition(row.status, new_status)
     except GenesisError as exc:
         _fail(request, 409, "ILLEGAL_TRANSITION", "DOMAIN_CONFLICT", str(exc))
     state = dict(row.state or {})
     transitions = list(state.get("transitions", []))
-    transitions.append({
-        "from": row.status, "to": new_status,
-        "reason": body.reason, "economic_justification": body.economic_justification,
-        "at": _now().isoformat(),
-    })
+    transitions.append(
+        {
+            "from": row.status,
+            "to": new_status,
+            "reason": body.reason,
+            "economic_justification": body.economic_justification,
+            "at": _now().isoformat(),
+        }
+    )
     state["transitions"] = transitions
     row.state = state
     row.status = new_status
@@ -917,12 +932,13 @@ def _voi_budget(session, principal, request, row, budget_id):
     from crr.genesis_service import remaining
 
     if budget_id:
-        budget = _get(
-            session, InvestigationBudget, principal.organization_id, budget_id, request
-        )
+        budget = _get(session, InvestigationBudget, principal.organization_id, budget_id, request)
         if budget.session_id not in (None, row.id):
             _fail(
-                request, 409, "BUDGET_MISMATCH", "DOMAIN_CONFLICT",
+                request,
+                409,
+                "BUDGET_MISMATCH",
+                "DOMAIN_CONFLICT",
                 "Budget belongs to another session.",
             )
         return remaining(budget)
@@ -940,8 +956,7 @@ def _parse_observation_models(raw: dict[str, dict[str, Any]]) -> dict:
         observations = model.get("observations") or []
         likelihood_raw = model.get("likelihood") or {}
         likelihood = {
-            str(z): checked_likelihood(row, f"likelihood.{z}")
-            for z, row in likelihood_raw.items()
+            str(z): checked_likelihood(row, f"likelihood.{z}") for z, row in likelihood_raw.items()
         }
         out[action] = (list(observations), likelihood)
     return out
@@ -1039,8 +1054,13 @@ def investigate_session(
         _fail(request, 409, "SESSION_NOT_RUNNABLE", "DOMAIN_CONFLICT", "Session is not runnable.")
     key = (idempotency_key or "").strip()
     if not key:
-        _fail(request, 422, "IDEMPOTENCY_KEY_REQUIRED", "VALIDATION",
-              "Investigation orchestration requires an Idempotency-Key.")
+        _fail(
+            request,
+            422,
+            "IDEMPOTENCY_KEY_REQUIRED",
+            "VALIDATION",
+            "Investigation orchestration requires an Idempotency-Key.",
+        )
     digest = _api()._body_hash(body.model_dump(mode="json"))
     try:
         trace = gs.orchestrate_investigation(
@@ -1108,6 +1128,7 @@ def voi_compare(
     comparison["session_id"] = session_id
     return _envelope(request, comparison)
 
+
 @router.post("/v1/genesis/sessions/{session_id}/policy-shadow")
 def policy_shadow(
     session_id: str,
@@ -1130,8 +1151,13 @@ def policy_shadow(
     row = _get(session, DiscoverySession, principal.organization_id, session_id, request)
     path = _os.getenv("CRR_POLICY_ARTIFACT", "")
     if not path or not _os.path.exists(path):
-        _fail(request, 409, "POLICY_NOT_CONFIGURED", "DOMAIN_CONFLICT",
-              "No policy artifact configured (CRR_POLICY_ARTIFACT).")
+        _fail(
+            request,
+            409,
+            "POLICY_NOT_CONFIGURED",
+            "DOMAIN_CONFLICT",
+            "No policy artifact configured (CRR_POLICY_ARTIFACT).",
+        )
     try:
         with open(path, encoding="utf-8") as fh:
             artifact = _json.load(fh)
@@ -1142,13 +1168,23 @@ def policy_shadow(
     actions = body.get("actions") or []
     admitted = body.get("admitted_action") or ""
     if not actions or not admitted:
-        _fail(request, 422, "SHADOW_INPUT_REQUIRED", "VALIDATION",
-              "actions and admitted_action are required.")
-    comparison = shadow_compare(model, actions, admitted_action=admitted,
-                                eligible=body.get("eligible"))
-    comparison.update({"session_id": session_id,
-                       "artifact_status": artifact.get("admission_status"),
-                       "at": _now().isoformat()})
+        _fail(
+            request,
+            422,
+            "SHADOW_INPUT_REQUIRED",
+            "VALIDATION",
+            "actions and admitted_action are required.",
+        )
+    comparison = shadow_compare(
+        model, actions, admitted_action=admitted, eligible=body.get("eligible")
+    )
+    comparison.update(
+        {
+            "session_id": session_id,
+            "artifact_status": artifact.get("admission_status"),
+            "at": _now().isoformat(),
+        }
+    )
     state = dict(row.state or {})
     state["policy_shadow"] = comparison
     row.state = state
