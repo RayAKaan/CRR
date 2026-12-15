@@ -60,3 +60,8 @@ Report status: PARTIAL.
 - R01: test_postgres_foundation 26/26 via db_tools.
 - R08: JSON-mode fixed; Qwen2.5-1.5B established; arm C pilot 5/5 (progress resumable).
 - Remaining: R08 frozen batches; R07 browser journeys W1-W3; R05 monitoring reassessment; R09 integrated restore/scaling; R10 38-stage db_tools + journeys; R02 specialist Laya replacement stage.
+
+## Checkpoint (R10 + recovery)
+- R10: 38-stage demo now runs on Docker db_tools; stage 8 executes actual Laya. Result 37/38 PASS, 0 FAIL, 1 BLOCKED (stage 33 specialist replacement). Commit 8613cd4.
+- Recovery bundle: H:\CRR-recovery\crr-md019-final.bundle (all refs, 733 commits), SHA256 AA8B92BE1A91E32B8D1F31682B961AC406B60ABD728FA66277410F318A56C88E, restore-verified (HEAD 8613cd4 / tree d920dc7a match).
+- Next: stage 33 specialist Laya replacement (needs a second pinned checkpoint download); R07 browser journeys W1-W3; R08 frozen batches; R09 integrated restore/scaling.
