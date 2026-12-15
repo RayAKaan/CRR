@@ -55,3 +55,9 @@ registry for disconnected controls (P20-02).
 - Completed: duplicate router mounts removed from api.py (48 duplicate operation IDs -> 0; 157 paths unchanged; commit 9434c4a).
 - Full regression after change: 667 passed, 0 failed, 35 skipped.
 - Next operation: inspect competing Cloud job stores (legacy in-memory /v1/cloud/* vs durable /v1/cloud/durable/*) and establish one authoritative persistent lifecycle where overlapping, then continue P20-03 Workspace journeys.
+
+## Update (Cloud authority closure)
+- P20-02: duplicate router mounts removed (9434c4a); Cloud tenant-leak in claim_next_job fixed, API-key scope-escalation guard added, operation-ID uniqueness regression added (1bdf121).
+- Tests: 26 affected tests pass; ruff clean.
+- Pending: process-level worker experiments (needs Docker PostgreSQL), Workspace W1-W6, scientific evaluation, performance scaling, deployment integration.
+- Next operation: restart Docker PostgreSQL and run scripts/cloud_worker.py multi-process experiments (two workers compete, kill/lease recovery, stale rejection, restart persistence).
