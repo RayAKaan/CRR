@@ -65,3 +65,8 @@ Report status: PARTIAL.
 - R10: 38-stage demo now runs on Docker db_tools; stage 8 executes actual Laya. Result 37/38 PASS, 0 FAIL, 1 BLOCKED (stage 33 specialist replacement). Commit 8613cd4.
 - Recovery bundle: H:\CRR-recovery\crr-md019-final.bundle (all refs, 733 commits), SHA256 AA8B92BE1A91E32B8D1F31682B961AC406B60ABD728FA66277410F318A56C88E, restore-verified (HEAD 8613cd4 / tree d920dc7a match).
 - Next: stage 33 specialist Laya replacement (needs a second pinned checkpoint download); R07 browser journeys W1-W3; R08 frozen batches; R09 integrated restore/scaling.
+
+## Checkpoint (R09/R10 closure)
+- R10: 38/38 PASS, 0 FAIL, 0 BLOCKED (stage 8 actual Laya; stage 33 actual specialist replacement English->multilingual->restored; stage 37 Docker restore). Commit 8601a73.
+- R09: integrated restoration verified - 12 non-empty tables via app paths, restored MD5 digests match exactly, continuation workflow (durable job claim+execute evsi=-1/2) on the restored DB. Commit 7ab1526.
+- Remaining: R07 browser journeys W1-W3; R08 frozen benchmark batches (resumable); R05 trigger integration through normal app changes; final full regression + acceptance doc.
