@@ -1209,21 +1209,10 @@ def create_app(
     app.include_router(cloud_router)
     app.include_router(cloud_durable_router)
     app.include_router(simulation_router)
-    from crr.capability_api import router as capability_router
-    from crr.economic_api import router as economic_router
-    from crr.offer_api import router as offer_router
-    from crr.opportunity_api import router as opportunity_router
-    from crr.routing_api import router as routing_router
-    from crr.transformation_api import router as transformation_router
-    from crr.workflow_api import router as workflow_router
-
-    app.include_router(capability_router)
-    app.include_router(economic_router)
-    app.include_router(offer_router)
-    app.include_router(opportunity_router)
-    app.include_router(routing_router)
-    app.include_router(transformation_router)
-    app.include_router(workflow_router)
+    # capability/transformation/routing/economic/opportunity/offer/workflow
+    # routers are aggregated into demand_router (crr/__init__.py + demand_api),
+    # which is already mounted above. Mounting them again registered every route
+    # twice (48 duplicate operation IDs) - a single authoritative mount is kept.
     from crr.cloud_jobs import CloudRuntime
 
     app.state.cloud_runtime = CloudRuntime()
