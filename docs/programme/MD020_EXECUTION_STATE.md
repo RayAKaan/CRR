@@ -1,0 +1,51 @@
+# MD020 Execution State
+
+Resume from this file after any context boundary. Do not regenerate the plan.
+
+## Active package
+P20-01/P20-02 read: next concrete operation is to reconcile inherited MD019
+registers and begin P20-02 integration-defect inspection.
+
+## Baseline
+- Branch: eng/md020-integrated-product (from origin/main a03544a3).
+- Previous verified history: PR #57 merged; all 88 inherited + OpenCode commits
+  reachable from main.
+
+## Completed requirements
+- P20-00: origin/main verified (a03544a), branch created, directive + registers
+  persisted.
+- Prior sessions (now inherited): 38/38 acceptance; actual Laya + generative
+  inference; specialist + generative model replacement; durable PG Cloud jobs +
+  API; learning policy artifact + shadow endpoint; sequential reference
+  experiment; integrated restoration; crr_ctl operating interface; monitoring
+  trigger for resource changes; CI green.
+
+## Pending implementation (prioritized)
+1. P20-02: inspect production paths for integration defects; document service
+   authority boundaries + component matrix.
+2. P20-03/P20-04: Workspace journeys W1–W6 via Playwright + Edge with persisted
+   outcome verification.
+3. P20-06: process-level worker experiments; external HTTP client; default
+   worker job types reconcile.
+4. P20-07: extend triggers to demand/capability/price/qualification/evidence/
+   knowledge changes via outbox.
+5. P20-09: crr_ctl intelligence/model-health startup + component health.
+6. P20-10: performance scaling 10→100k; complete A–G scientific evaluation with
+   pinned revisions and resumable checkpoints.
+7. P20-11: full quality gates + integrated verification + recovery bundle.
+
+## Exact next operation
+Run the full local quality gates on the current tree to confirm a clean starting
+point, then inspect `src/crr/api.py` router wiring against the Workspace section
+registry for disconnected controls (P20-02).
+
+## Genuine blockers
+- B1–B6: BLOCKED_DECISION (Journey E).
+- None external for the next packages.
+
+## Evidence locations
+- docs/programme/MD019_FINAL_EXECUTION.md (prior checkpoint register)
+- docs/programme/MD020_ACCEPTANCE_REGISTER.md
+- learning/policy_artifact_v1.json, lc02_inference_provenance.json,
+  lc03_model_qualification.json, browser_acceptance_results.json,
+  benchmarks/results/r08_generative_progress.json
