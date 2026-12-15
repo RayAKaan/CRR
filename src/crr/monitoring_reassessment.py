@@ -112,7 +112,11 @@ def reassess(payload: dict[str, Any]) -> dict[str, Any]:
     Only declared watches/fields are compared; UNKNOWN fields never trigger
     (fail closed). The previous assessment is preserved alongside the new one.
     """
-    watches = [WatchItem(**w) for w in payload.get("watches", [])]
+    watches = [
+        WatchItem(id=w["id"], intent_id=w.get("intent_id", ""), field=w["field"],
+                  condition=w["condition"])
+        for w in payload.get("watches", [])
+    ]
     intent_state = payload.get("intent_state", {}) or {}
     previous_state = payload.get("previous_state", {}) or {}
     evaluations = [evaluate_watch(w, intent_state, previous_state) for w in watches]
@@ -135,3 +139,80 @@ def reassess(payload: dict[str, Any]) -> dict[str, Any]:
         "history_preserved": True,
         "note": "attributable reassessment; UNKNOWN fields never trigger",
     }
+
+
+def schedule_reassessment_for_resource_change(
+    session,
+    *,
+    organization_id: str,
+    resource_id: str,
+    new_revision: int,
+    previous_state: dict[str, Any],
+    current_state: dict[str, Any],
+    change_type: str = "RESOURCE_AVAILABILITY",
+    now: datetime,
+) -> list[str]:
+    """Ordinary-change trigger: submit deduplicated durable reassessment jobs.
+
+    Called from application state-change paths (e.g. a resource-state
+    transition). Only ACTIVE intentions in the same tenant whose declared
+    watches (stored in intent.scope["watches"]) reference the changed
+    dependency are affected. Job identity is the dedupe key, so identical
+    changes never duplicate work.
+    """
+    from sqlalchemy import select
+
+    from crr.genesis_model import IndustrialIntent
+
+    intents = session.scalars(
+        select(IndustrialIntent).where(
+            IndustrialIntent.organization_id == organization_id,
+            IndustrialIntent.status == "ACTIVE",
+        )
+    ).all()
+    affected: list[str] = []
+    intent_map: dict[str, dict[str, Any]] = {}
+    for it in intents:
+        watches = (it.scope or {}).get("watches") or []
+        if not any(
+            (w.get("dependency_id") == resource_id or w.get("resource_id") == resource_id)
+            for w in watches
+        ):
+            continue
+        affected.append(it.id)
+        intent_map[it.id] = {
+            "organization_id": it.organization_id,
+            "revision": it.version,
+            "state": current_state,
+            "previous_state": previous_state,
+            "watches": watches,
+            "assessment": (it.provenance or {}).get("assessment"),
+        }
+    if not affected:
+        return []
+    change = ChangeEvent(
+        id=f"chg_{resource_id}_{new_revision}",
+        organization_id=organization_id,
+        change_type=change_type,
+        dependency_id=resource_id,
+        dependency_revision=new_revision,
+        affected_intents=tuple(affected),
+        at=now,
+    )
+    from crr.cloud_durable import CloudJobRow, submit_job_durable
+
+    existing = frozenset(session.scalars(select(CloudJobRow.idempotency_key)).all())
+    planned = plan_reassessments([change], intent_map, existing_keys=existing)
+    submitted: list[str] = []
+    for job in planned:
+        row = submit_job_durable(
+            session,
+            id=f"mon_{job['dedupe_key']}",
+            organization_id=organization_id,
+            kind=job["kind"],
+            payload=job["payload"],
+            idempotency_key=job["dedupe_key"],
+            now=now,
+        )
+        submitted.append(row.id)
+    return submitted

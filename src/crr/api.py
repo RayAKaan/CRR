@@ -1129,6 +1129,28 @@ def create_app(
                 "Database operation failed.",
             )
         response.headers["ETag"] = f'"version-{successor.resource_version}"'
+        # R05: ordinary authorized change -> durable monitoring reassessment.
+        # Runs in its own transaction AFTER the canonical commit so a monitoring
+        # failure can never roll back or block the canonical state transition.
+        try:
+            from crr.monitoring_reassessment import (
+                schedule_reassessment_for_resource_change,
+            )
+
+            schedule_reassessment_for_resource_change(
+                session,
+                organization_id=principal.organization_id,
+                resource_id=resource.id,
+                new_revision=new.version,
+                previous_state={"quantity": str(predecessor.quantity_value)},
+                current_state={"quantity": str(new.quantity.value)},
+                change_type="RESOURCE_AVAILABILITY",
+                now=datetime.now(UTC),
+            )
+            session.commit()
+        except Exception:  # noqa: BLE001 - monitoring is secondary
+            session.rollback()
+            request_log.warning("monitoring reassessment scheduling failed", exc_info=True)
         return _envelope(request, _state_data(successor))
 
     @app.get("/v1/resources/{resource_id}/resource-states")
