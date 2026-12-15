@@ -176,3 +176,11 @@ Scope is precisely the bounded synthetic evidence/verification/reconciliation de
   real operations, no auto-learning from live records, no unapproved spend or
   canonical changes (GOV-013-SF-01). Founder acceptance NOT claimed. MD014 not
   started.
+
+## MD019-FOUNDER-PUBLICATION (2026-12-15) - founder authorization
+
+The founder authorized publishing the accumulated development history up to checkpoint 18cdd9863f4dffccdf6f07f5439da2ada338d243 to https://github.com/RayAKaan/CRR on branch eng/opencode-lc00-lc04-baseline.
+
+- Published: 18cdd98 (branch eng/opencode-lc00-lc04-baseline), verified against git ls-remote and the GitHub API; 88 inherited VPS commits plus all subsequent OpenCode commits reachable; inherited baseline 2a782b1a preserved.
+- Founder approval applies to this checkpoint and its disclosed limitations. It does not convert unfinished requirements into passing ones and is NOT production authorization.
+- Subsequent commits beyond 18cdd98 require separate publication authorization.
