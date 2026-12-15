@@ -68,6 +68,38 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan, title="CRR Local Inference Server")
 
 
+def _repair_json_text(text: str) -> str:
+    """Bounded repair: keep valid JSON, else extract the first balanced object,
+    else return a JSON wrapper so downstream validation (not this fixture) decides."""
+    import json as _json
+
+    stripped = text.strip()
+    try:
+        _json.loads(stripped)
+        return stripped
+    except (ValueError, TypeError):
+        pass
+    # strip markdown fences then scan for a balanced {...}
+    body = stripped.replace("```json", "").replace("```", "")
+    start = body.find("{")
+    while start != -1:
+        depth = 0
+        for i in range(start, len(body)):
+            if body[i] == "{":
+                depth += 1
+            elif body[i] == "}":
+                depth -= 1
+                if depth == 0:
+                    candidate = body[start : i + 1]
+                    try:
+                        _json.loads(candidate)
+                        return candidate
+                    except (ValueError, TypeError):
+                        break
+        start = body.find("{", start + 1)
+    return _json.dumps({"unparsed_text": stripped[:500]})
+
+
 class ChatMessage(BaseModel):
     role: str
     content: str
@@ -89,13 +121,19 @@ async def chat_completions(req: ChatCompletionsRequest):
 
     # Build chat prompt
     messages = [{"role": m.role, "content": m.content} for m in req.messages]
+
+    # JSON constraint must be part of the conversation (before the assistant
+    # generation prompt) - appending it after the header makes the model treat
+    # it as its own output and emit EOS immediately.
+    if req.response_format and req.response_format.get("type") == "json_object":
+        if messages and messages[-1]["role"] == "user":
+            messages[-1]["content"] += "\nReply with valid JSON only."
+        else:
+            messages.append({"role": "user", "content": "Reply with valid JSON only."})
+
     text = gen_tokenizer.apply_chat_template(
         messages, tokenize=False, add_generation_prompt=True
     )
-
-    # Add JSON constraint if requested
-    if req.response_format and req.response_format.get("type") == "json_object":
-        text += "\nReply with valid JSON only."
 
     inputs = gen_tokenizer([text], return_tensors="pt")
 
@@ -114,6 +152,11 @@ async def chat_completions(req: ChatCompletionsRequest):
     response_text = gen_tokenizer.decode(
         outputs[0][inputs.input_ids.shape[1] :], skip_special_tokens=True
     )
+
+    # Bounded structured-output repair (FC-L03 8.3): if JSON was requested and
+    # the model emitted prose or fenced JSON, recover the first balanced object.
+    if req.response_format and req.response_format.get("type") == "json_object":
+        response_text = _repair_json_text(response_text)
 
     return JSONResponse(
         {

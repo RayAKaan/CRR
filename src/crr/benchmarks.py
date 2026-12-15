@@ -100,11 +100,17 @@ def _save_generative_progress(progress: dict[str, Any]) -> None:
 
 
 def _extract_choice(answers: dict[str, Any], allowed: list[str]) -> str | None:
+    """Extract a valid choice from model output regardless of its key naming."""
+    allowed_set = set(allowed)
     for value in answers.values():
         if isinstance(value, dict):
-            choice = value.get("choice")
-            if isinstance(choice, str) and choice in allowed:
-                return choice
+            if value.get("choice") in allowed_set:
+                return value["choice"]
+            for v in value.values():
+                if isinstance(v, str) and v in allowed_set:
+                    return v
+        elif isinstance(value, str) and value in allowed_set:
+            return value
     return None
 
 
