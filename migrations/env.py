@@ -4,6 +4,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+import crr.cloud_durable  # noqa: F401  (R06 durable cloud jobs table)
 import crr.intelligence_model  # noqa: F401  (MD018 G04 tables)
 from crr.models import Base
 
