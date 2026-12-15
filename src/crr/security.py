@@ -325,6 +325,20 @@ def create_key(
     )
     if actor is None:
         _fail(request, 404, "NOT_FOUND", "NOT_FOUND", "Actor not found in your organization.")
+    # Privilege-escalation guard: a caller may never mint a key with scopes it
+    # does not itself hold (unless it is an admin). This prevents a developer
+    # credential from obtaining worker/admin authority through key creation.
+    caller_scopes = set(principal.scopes)
+    if "admin:*" not in caller_scopes:
+        excess = set(body.scopes) - caller_scopes
+        if excess:
+            _fail(
+                request,
+                403,
+                "SCOPE_ESCALATION",
+                "AUTHORIZATION",
+                f"Cannot grant scopes beyond your own: {sorted(excess)}.",
+            )
     secret = "crr_" + secrets.token_urlsafe(32)
     now = datetime.now(UTC)
     expires_at = now + timedelta(days=body.expires_in_days) if body.expires_in_days else None
