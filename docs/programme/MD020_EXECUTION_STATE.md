@@ -49,3 +49,9 @@ registry for disconnected controls (P20-02).
 - learning/policy_artifact_v1.json, lc02_inference_provenance.json,
   lc03_model_qualification.json, browser_acceptance_results.json,
   benchmarks/results/r08_generative_progress.json
+
+## Update (P20-02 progress)
+- Active package: P20-02 (integrated product architecture).
+- Completed: duplicate router mounts removed from api.py (48 duplicate operation IDs -> 0; 157 paths unchanged; commit 9434c4a).
+- Full regression after change: 667 passed, 0 failed, 35 skipped.
+- Next operation: inspect competing Cloud job stores (legacy in-memory /v1/cloud/* vs durable /v1/cloud/durable/*) and establish one authoritative persistent lifecycle where overlapping, then continue P20-03 Workspace journeys.
