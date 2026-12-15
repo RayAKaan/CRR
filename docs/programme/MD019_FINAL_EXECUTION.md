@@ -47,3 +47,9 @@ Report status: PARTIAL.
 - R04 learning policy: COMPLETE (`src/crr/learning_policy.py`, `scripts/r04_train_policy.py`, `learning/policy_artifact_v1.json`) - 200 groups, held-out learned regret 7.91 vs fixed 31.21 vs lowest-cost 5.84 vs oracle 0; artifact RESEARCH_ONLY; shadow endpoint `/v1/genesis/sessions/{id}/policy-shadow` integrated and tested.
 - R01 abstraction + actual Docker backup/restore: COMPLETE. Runner integration into demo_md016_38/verify.py: PENDING.
 - Next: R01 runner integration; R08 arms C/D; R06 worker; R07 journeys W1-W3; R05 monitoring; R09 integrated restore + scaling; R10 38-stage via db_tools; R11 deployment CLI.
+
+## Checkpoint (post-R06)
+- R01: test_postgres_foundation backup/restore via db_tools -> 26 passed, 0 failed.
+- R08: JSON-mode prompt bug fixed; Qwen2.5-1.5B-Instruct (rev 989aa79) established as actual model replacement; arm C pilot 5/5 correct, 0 errors. Resumable progress at benchmarks/results/r08_generative_progress.json (5 of 484 cases, arm C).
+- R06: durable Cloud jobs implemented (cloud_durable.py, migration v0a1b2c3d4e5, cloud_worker.py); 6 PG tests pass (claim/fencing/cancel/retry/dispatch). Migration head now v0a1b2c3d4e5.
+- Next: R08 continue frozen batches (CRR_BENCH_GENERATIVE_URL=http://127.0.0.1:8765, CRR_BENCH_MODEL_ID=Qwen/Qwen2.5-1.5B-Instruct); R07 browser journeys W1-W3; R05 monitoring; R09 integrated restore+scaling; R10 38-stage via db_tools; R11 deployment CLI.
