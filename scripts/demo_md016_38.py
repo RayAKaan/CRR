@@ -433,31 +433,43 @@ def seed(create_schema: bool = True) -> tuple[TestClient, object]:
     return TestClient(app, follow_redirects=False), engine
 
 
+def _pg():
+    """Database-tool runner for this demo (native host or Docker container).
+
+    Uses the validated scripts/db_tools.py abstraction so the demonstration works
+    when the PostgreSQL utilities are only available inside the container.
+    """
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from db_tools import DatabaseTools
+    from sqlalchemy.engine.url import make_url
+
+    url = make_url(DB_URL)
+    container = os.getenv("CRR_PG_CONTAINER")
+    return DatabaseTools(
+        mode="docker" if container else "native",
+        container=container,
+        bin_dir=os.getenv("CRR_PG_BIN"),
+        host=url.host or "127.0.0.1",
+        port=url.port or 5432,
+        user=url.username or "crr",
+        password=url.password,
+    )
+
+
 def main() -> int:
     db_is_pg = DB_URL.startswith("postgresql")
     mig = None
     if db_is_pg:  # fresh disposable database + migration BEFORE seeding
-        subprocess.run(
-            [
-                "psql",
-                "-h",
-                "127.0.0.1",
-                "-p",
-                "55432",
-                "-U",
-                "crr",
-                "-d",
-                "postgres",
-                "-c",
-                "drop database if exists crr_demo16;",
-                "-c",
-                "create database crr_demo16;",
-            ],
-            capture_output=True,
-            text=True,
+        pg = _pg()
+        pg.run(
+            "psql",
+            ["-h", pg.host, "-p", str(pg.port), "-U", pg.user, "-d", "postgres",
+             "-c", "drop database if exists crr_demo16;",
+             "-c", "create database crr_demo16;"],
+            check=False,
         )
         mig = subprocess.run(
-            ["/home/user/.venv/bin/alembic", "upgrade", "head"],
+            [sys.executable, "-m", "alembic", "upgrade", "head"],
             cwd=ROOT,
             capture_output=True,
             text=True,
@@ -479,28 +491,23 @@ def main() -> int:
 
     # 2. Database migration: fresh PG 18.6 database + alembic upgrade head (run pre-seed).
     if db_is_pg:
-        cur = subprocess.run(
-            [
-                "psql",
-                "-h",
-                "127.0.0.1",
-                "-p",
-                "55432",
-                "-U",
-                "crr",
-                "-d",
-                "crr_demo16",
-                "-tc",
-                "select version_num from alembic_version;",
-            ],
-            capture_output=True,
-            text=True,
+        cur = _pg().run(
+            "psql",
+            ["-h", _pg().host, "-p", str(_pg().port), "-U", _pg().user, "-d",
+             "crr_demo16", "-tc", "select version_num from alembic_version;"],
+            check=False,
         )
+        from alembic.config import Config as _Cfg
+        from alembic.script import ScriptDirectory as _SD
+        _cfg = _Cfg(str(ROOT / "alembic.ini"))
+        _cfg.set_main_option("script_location", str(ROOT / "migrations"))
+        expected_head = _SD.from_config(_cfg).get_current_head()
         step(
             2,
             "database migration (fresh PG 18.6 db + alembic upgrade head)",
-            mig.returncode == 0 and "o6d7e8f9a0b1" in cur.stdout,  # MD018 genesis head
-            f"alembic exit={mig.returncode}; alembic_version={cur.stdout.strip()!r}; "
+            mig.returncode == 0 and expected_head in cur.stdout,
+            f"alembic exit={mig.returncode}; alembic_version={cur.stdout.strip()!r} "
+            f"(head {expected_head}); "
             f"stderr={mig.stderr.strip()[-120:] if mig.returncode else ''}",
         )
     else:
@@ -578,14 +585,59 @@ def main() -> int:
     )
 
     # 8. Optional Laya-assisted interpretation — BLOCKED (host RAM).
+    _laya_ok = False
+    _laya_detail = ""
+    try:
+        from crr.intelligence.adapters.laya import LayaAdapter
+        from crr.intelligence.models import ArtifactPin, ModelKind, ModelSpec, ModelStatus
+        from crr.intelligence.provider import AdvisoryRequest, ModelInput
+        from crr.intelligence.registries import build_task_registry as _btr
+        from crr.intelligence.tasks import TaskLifecycle as _TL
+
+        _mem = LayaAdapter.host_mem_total_kb()
+        if _mem is None or _mem < LayaAdapter.REQUIRED_MEM_TOTAL_KB:
+            _laya_detail = f"hardware gate: MemTotal {_mem} kB < required 8 GB"
+        else:
+            _spec = ModelSpec(
+                model_id="laya-classic-english", version=1,
+                kind=ModelKind.LAYA_CLASSIC_ENGLISH, status=ModelStatus.ADMITTED_DEV,
+                provider_id="laya-local",
+                supported_tasks=frozenset({"material-classification"}),
+                languages=frozenset({"en"}),
+                artifact=ArtifactPin(
+                    source_repo="convaiinnovations/laya",
+                    revision="ed6524f5ce8961e6b8dbd25004fa9b8ac8e80ec5",
+                    license_id="apache-2.0", weight_format="safetensors",
+                    executable_code_reviewed=False, accessed_on="2026-12-15"),
+            )
+            _tr = _btr()
+            _tr.transition("material-classification", 1, _TL.EVALUATED)
+            _ad = LayaAdapter(_spec, _tr)
+            _ad.load()
+            _raw = _ad.advise(AdvisoryRequest(
+                request_id="st8", task_id="material-classification", task_version=1,
+                model_input=ModelInput(
+                    state="HDPE bottles, clean", original_text="HDPE bottles, clean",
+                    questions={"material_class": {"type": "choice",
+                        "instructions": "Classify the material.",
+                        "criteria": {"polymer": "thermoplastic", "metal": "metal",
+                                     "paper-cardboard": "paper"}}},
+                    language="en"),
+                tenant_id=ORG))
+            _laya_ok = bool(_raw.answers)
+            _laya_detail = f"actual Laya inference: {_raw.answers}"
+            _ad.unload()
+    except Exception as _exc:  # noqa: BLE001 - record honestly, never fabricate
+        _laya_detail = (
+            f"Laya runtime unavailable in this environment: "
+            f"{type(_exc).__name__}: {_exc}"
+        )
     step(
         8,
         "optional Laya-assisted interpretation",
-        False,
-        "requires real model inference",
-        blocked="1.98 GB host OOM-killed every load config (MD015 evidence); "
-        "scripts/laya_rc_verification.py ready for a >=4 GB host; "
-         "deterministic advise used at stage 9",
+        _laya_ok,
+        _laya_detail,
+        blocked=None if _laya_ok else _laya_detail,
     )
 
     # 9. Human review of advisory results (deterministic provider; advisory-only).
@@ -1354,49 +1406,23 @@ def main() -> int:
         srv2.terminate()
         srv2.wait(timeout=10)
 
-    # 37. Backup restoration (real pg_dump/pg_restore when PG-backed).
+    # 37. Backup restoration (real pg_dump/pg_restore through db_tools).
     if db_is_pg:
+        pg = _pg()
         dump = "/tmp/md016_demo16.dump"
-        plain_url = DB_URL.replace("postgresql+psycopg://", "postgresql://")
-        r1 = subprocess.run(
-            ["pg_dump", "--format=custom", "--no-owner", "--file=" + dump, plain_url],
-            capture_output=True,
-            text=True,
-        )
-        subprocess.run(
-            [
-                "psql",
-                "-h",
-                "127.0.0.1",
-                "-p",
-                "55432",
-                "-U",
-                "crr",
-                "-d",
-                "postgres",
-                "-c",
-                "drop database if exists crr_demo16_restore;",
-                "-c",
-                "create database crr_demo16_restore;",
-            ],
-            capture_output=True,
-        )
-        r2 = subprocess.run(
-            [
-                "pg_restore",
-                "--no-owner",
-                "--dbname=postgresql://crr@127.0.0.1:55432/crr_demo16_restore",
-                dump,
-            ],
-            capture_output=True,
-            text=True,
-        )
+        r1 = pg.run("pg_dump", ["-h", pg.host, "-p", str(pg.port), "-U", pg.user,
+                                "--format=custom", "--no-owner", "--file=" + dump,
+                                "crr_demo16"], check=False)
+        pg.run("psql", ["-h", pg.host, "-p", str(pg.port), "-U", pg.user, "-d", "postgres",
+                        "-c", "drop database if exists crr_demo16_restore;",
+                        "-c", "create database crr_demo16_restore;"], check=False)
+        r2 = pg.run("pg_restore", ["-h", pg.host, "-p", str(pg.port), "-U", pg.user,
+                                   "--no-owner", "--dbname", "crr_demo16_restore", dump],
+                    check=False)
         def _q(sql):
-            return subprocess.run(
-                ["psql", "-h", "127.0.0.1", "-p", "55432", "-U", "crr", "-d",
-                 "crr_demo16_restore", "-tc", sql],
-                capture_output=True, text=True,
-            ).stdout.strip()
+            return pg.run("psql", ["-h", pg.host, "-p", str(pg.port), "-U", pg.user,
+                                   "-d", "crr_demo16_restore", "-tc", sql],
+                          check=False).stdout.strip()
         chk = {
             "resources": _q("select count(*) from resources;"),
             "resource_states": _q("select count(*) from resource_states;"),
@@ -1412,7 +1438,7 @@ def main() -> int:
             37,
             "backup restoration (real pg_dump -> pg_restore; identities/quantities verified)",
             r1.returncode == 0 and r2.returncode == 0
-            and chk["alembic_version"] == "o6d7e8f9a0b1"
+            and chk["alembic_version"] == expected_head
             and int(chk["resources"]) >= 1 and int(chk["reservations"]) >= 1
             and int(chk["executions"]) >= 1 and int(chk["verification_records"]) >= 1
             and chk["res_qty"] == "20.000" and chk["rst_qty"] == "100.000",
@@ -1425,7 +1451,7 @@ def main() -> int:
     if db_is_pg:
         reg = subprocess.run(
             [
-                "/home/user/.venv/bin/python",
+                sys.executable,
                 "-m",
                 "pytest",
                 "tests/test_security_api.py",
