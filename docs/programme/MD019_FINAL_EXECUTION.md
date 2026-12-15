@@ -53,3 +53,10 @@ Report status: PARTIAL.
 - R08: JSON-mode prompt bug fixed; Qwen2.5-1.5B-Instruct (rev 989aa79) established as actual model replacement; arm C pilot 5/5 correct, 0 errors. Resumable progress at benchmarks/results/r08_generative_progress.json (5 of 484 cases, arm C).
 - R06: durable Cloud jobs implemented (cloud_durable.py, migration v0a1b2c3d4e5, cloud_worker.py); 6 PG tests pass (claim/fencing/cancel/retry/dispatch). Migration head now v0a1b2c3d4e5.
 - Next: R08 continue frozen batches (CRR_BENCH_GENERATIVE_URL=http://127.0.0.1:8765, CRR_BENCH_MODEL_ID=Qwen/Qwen2.5-1.5B-Instruct); R07 browser journeys W1-W3; R05 monitoring; R09 integrated restore+scaling; R10 38-stage via db_tools; R11 deployment CLI.
+
+## Checkpoint (post-R11)
+- R06: durable Cloud API surface (/v1/cloud/durable/*) integrated; 5 API tests + 6 PG tests pass.
+- R11: crr_ctl.py operating interface complete (init/start/status/verify/backup/restore/stop); start->UP->stop lifecycle verified; backup 175947 bytes; disposable restore verified; non-disposable target refused.
+- R01: test_postgres_foundation 26/26 via db_tools.
+- R08: JSON-mode fixed; Qwen2.5-1.5B established; arm C pilot 5/5 (progress resumable).
+- Remaining: R08 frozen batches; R07 browser journeys W1-W3; R05 monitoring reassessment; R09 integrated restore/scaling; R10 38-stage db_tools + journeys; R02 specialist Laya replacement stage.
