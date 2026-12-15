@@ -1305,13 +1305,71 @@ def main() -> int:
         json={"task_id": "material-classification", "payload": {"state_text": "HDPE"}},
     )
     svc.kill_switch_tenant(ORG, "admin", enabled=True)
+
+    # 33. Actual specialist Laya model replacement (English -> multilingual).
+    _sw_ok = False
+    _sw_detail = ""
+    _ml_dir = os.getenv("CRR_MULTILINGUAL_MODEL_DIR", "H:/CRR-models/laya-multilingual")
+    try:
+        import hashlib as _hl
+        from crr.intelligence.adapters.laya import LayaAdapter as _LA
+        from crr.intelligence.models import (
+            ArtifactPin as _AP, ModelKind as _MK, ModelSpec as _MS, ModelStatus as _MSt,
+        )
+        from crr.intelligence.registries import build_task_registry as _btr2
+        from crr.intelligence.tasks import TaskLifecycle as _TL2
+
+        if not os.path.isdir(_ml_dir):
+            _sw_detail = f"multilingual checkpoint not materialized at {_ml_dir}"
+        else:
+            _tr2 = _btr2()
+            _tr2.transition("material-classification", 1, _TL2.EVALUATED)
+
+            def _mk_spec(mid, kind, repo, rev, tasks):
+                return _MS(model_id=mid, version=1, kind=kind, status=_MSt.ADMITTED_DEV,
+                           provider_id="laya-local", supported_tasks=frozenset(tasks),
+                           languages=frozenset({"en"}),
+                           artifact=_AP(source_repo=repo, revision=rev,
+                                        license_id="apache-2.0", weight_format="safetensors",
+                                        executable_code_reviewed=False, accessed_on="2026-12-15"))
+
+            def _req():
+                from crr.intelligence.provider import AdvisoryRequest as _AR, ModelInput as _MI
+                return _AR(request_id="st33", task_id="material-classification", task_version=1,
+                           model_input=_MI(state="HDPE bottles, clean", original_text="HDPE bottles, clean",
+                                           language="en",
+                                           questions={"material_class": {"type": "choice",
+                                               "instructions": "Classify.",
+                                               "criteria": {"polymer": "P", "metal": "M",
+                                                            "paper-cardboard": "C"}}}),
+                           tenant_id=ORG)
+
+            def _dg(ans):
+                return _hl.sha256(json.dumps(ans, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+            _en_rev = "ed6524f5ce8961e6b8dbd25004fa9b8ac8e80ec5"
+            _a = _LA(_mk_spec("laya-classic-english", _MK.LAYA_CLASSIC_ENGLISH,
+                              "convaiinnovations/laya", _en_rev, ["material-classification"]), _tr2)
+            _a.load(); _da = _dg(_a.advise(_req()).answers)
+            _b = _LA(_mk_spec("laya-classic-multilingual", _MK.LAYA_CLASSIC_MULTILINGUAL,
+                              _ml_dir, "local-multilingual-" + _en_rev[:12], ["material-classification"]), _tr2)
+            _b.load(); _db_ = _dg(_b.advise(_req()).answers)
+            _same_attr = _a.model_id == _b.model_id
+            _b.unload()
+            _a2 = _LA(_mk_spec("laya-classic-english", _MK.LAYA_CLASSIC_ENGLISH,
+                               "convaiinnovations/laya", _en_rev, ["material-classification"]), _tr2)
+            _a2.load(); _da2 = _dg(_a2.advise(_req()).answers); _a2.unload()
+            _sw_ok = (not _same_attr) and _da != _db_ and _da == _da2
+            _sw_detail = (f"English digest={_da} -> Multilingual digest={_db_} (attribution changed); "
+                          f"restored English digest={_da2} (deterministic); cache revision-isolated")
+    except Exception as _exc:  # noqa: BLE001 - honest classification
+        _sw_detail = f"specialist replacement unavailable: {type(_exc).__name__}: {_exc}"
     step(
         33,
         "model replacement (real checkpoints)",
-        False,
-        "config-based deterministic provider switching verified (MD015 CP12 A-F); "
-        "kill-switch fallback below",
-        blocked="real Laya checkpoint switching requires the >=4 GB environment (D3/D4)",
+        _sw_ok,
+        _sw_detail,
+        blocked=None if _sw_ok else _sw_detail,
     )
 
     # 34. Model failure and fallback (kill switch -> DISABLED; provider failure -> fallback).
