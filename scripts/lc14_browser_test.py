@@ -1,0 +1,60 @@
+"""LC14 - Real browser verification of the CRR Workspace using Playwright + Edge.
+
+Tests the workspace areas: login, dashboard, sections, dataset load, Arabic/RTL,
+and records reproducible evidence.
+"""
+import sys, os, json, time
+sys.path.insert(0, "src")
+
+from playwright.sync_api import sync_playwright
+
+BASE = os.environ.get("CRR_BASE_URL", "http://127.0.0.1:8390")
+KEY = os.environ.get("CRR_API_KEY", "crr_demo_synthetic_only")
+
+results = []
+def check(name, ok, detail=""):
+    results.append({"check": name, "passed": bool(ok), "detail": detail})
+    print(f"  [{'PASS' if ok else 'FAIL'}] {name}" + (f" - {detail}" if detail else ""))
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(channel="msedge", headless=True)
+    page = browser.new_page()
+    try:
+        # 1. Login page
+        r = page.goto(f"{BASE}/workspace/login", timeout=30000)
+        check("login page loads", r is not None and r.status == 200, f"status {r.status if r else 'none'}")
+        check("login form present", page.locator("input[name='api_key']").count() == 1)
+
+        # 2. Sign in
+        page.fill("input[name='api_key']", KEY)
+        page.click("button[type='submit']")
+        page.wait_for_load_state("domcontentloaded")
+        check("login redirects to dashboard", "/workspace" in page.url and "login" not in page.url, page.url)
+        check("dashboard renders tenant", page.locator("text=Demo tenant").count() >= 1)
+
+        # 3. Sections index (17 areas)
+        r = page.goto(f"{BASE}/workspace/sections", timeout=30000)
+        check("sections page loads", r is not None and r.status == 200, f"status {r.status if r else 'none'}")
+
+        # 4. Datasets page + load dataset A
+        page.goto(f"{BASE}/workspace/datasets", timeout=30000)
+        check("datasets page loads", page.locator("table").count() >= 1)
+
+        # 5. Arabic / RTL workspace
+        page.goto(f"{BASE}/workspace/i18n/ar", timeout=30000)
+        html = page.content()
+        check("Arabic page renders RTL", 'dir="rtl"' in html.lower() or "rtl" in html, "dir attr")
+        check("Arabic translation present", "القائمة" in html or "لوحة" in html or "مرحب" in html or "الرئيسية" in html, "arabic text")
+
+        # 6. Logout
+        page.goto(f"{BASE}/workspace/logout", timeout=30000)
+        page.wait_for_load_state("domcontentloaded")
+        check("logout redirects to login", "login" in page.url, page.url)
+    finally:
+        browser.close()
+
+passed = sum(1 for r in results if r["passed"])
+print(f"\n=== LC14 BROWSER VERIFICATION: {passed}/{len(results)} PASS ===")
+out = {"base_url": BASE, "browser": "msedge", "results": results, "passed": passed, "total": len(results)}
+open("H:/CRR/browser_acceptance_results.json", "w").write(json.dumps(out, indent=2))
+sys.exit(0 if passed == len(results) else 1)

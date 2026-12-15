@@ -1,0 +1,17 @@
+MD018 Journey C2 (G06 sequential VOI) — base=http://127.0.0.1:8390 tag=757de808
+  step  1 [PASS] intent with declared investigation budget — code=200
+  step  2 [PASS] deterministic discovery run — code=200
+  step  3 [PASS] sequential plan with declared model (EVPI=20, EVSI/RETRIEVAL=6-5=1) — code=200 evpi=20
+  step  4 [PASS] bounded-lookahead plan picks first action within budget — first=RETRIEVAL
+  step  5 [PASS] economically justified stop decision computed exactly — stop=False best=1
+  step  6 [PASS] multi-objective portfolio optimization under budget — chosen=['RETRIEVAL']
+  step  7 [PASS] Genesis vs fixed-policy comparison on the same declared model — delta=30
+  step  8 [PASS] atomic investigation budget created — code=200
+  step  9 [PASS] atomic reserve for chosen action (idempotent) — code=200
+  step 10 [PASS] reserve replay returns same reservation (no double spend) — code=200
+  step 11 [PASS] settle consumes exactly the reserved amount — code=200
+  step 12 [PASS] budget remaining reflects atomic consume (95 left) — remaining=95
+  step 13 [PASS] distribution not summing to 1 rejected (never renormalized) — code=422
+  step 14 [PASS] unauthenticated refused (401) — code=401
+
+=== MD018 JOURNEY C2 (G06): 14/14 PASS ===

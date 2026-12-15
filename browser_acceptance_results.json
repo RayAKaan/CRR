@@ -1,0 +1,53 @@
+{
+  "base_url": "http://127.0.0.1:8390",
+  "browser": "msedge",
+  "results": [
+    {
+      "check": "login page loads",
+      "passed": true,
+      "detail": "status 200"
+    },
+    {
+      "check": "login form present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "login redirects to dashboard",
+      "passed": true,
+      "detail": "http://127.0.0.1:8390/workspace"
+    },
+    {
+      "check": "dashboard renders tenant",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "sections page loads",
+      "passed": true,
+      "detail": "status 200"
+    },
+    {
+      "check": "datasets page loads",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "Arabic page renders RTL",
+      "passed": true,
+      "detail": "dir attr"
+    },
+    {
+      "check": "Arabic translation present",
+      "passed": true,
+      "detail": "arabic text"
+    },
+    {
+      "check": "logout redirects to login",
+      "passed": true,
+      "detail": "http://127.0.0.1:8390/workspace/login"
+    }
+  ],
+  "passed": 9,
+  "total": 9
+}

@@ -1,0 +1,74 @@
+{
+  "benchmark": "mvp10_assessment",
+  "seed": 11,
+  "commit": "5df3f1068aa311092effc48ffc95e6f58fdd08d2",
+  "python": "3.13.18",
+  "platform": "Linux-6.1.190+-x86_64-with-glibc2.41",
+  "recorded_at": "2026-12-10T17:10:22.626807+00:00",
+  "scales": [
+    {
+      "records": 10,
+      "resource_first_ms_median": 3.442,
+      "demand_first_ms_median": 1.556,
+      "index_build_ms": 0.002,
+      "rf_scanned_demands": 10,
+      "rf_evaluated_routes": 40,
+      "rf_truncated": false,
+      "rf_candidates_returned": 40,
+      "df_scanned_sources": 10,
+      "df_evaluated_routes": 19,
+      "df_truncated": false,
+      "transformations_indexed_by_state": {
+        "HDPE_OFFCUT": 3
+      }
+    },
+    {
+      "records": 100,
+      "resource_first_ms_median": 16.53,
+      "demand_first_ms_median": 7.592,
+      "index_build_ms": 0.0068,
+      "rf_scanned_demands": 50,
+      "rf_evaluated_routes": 200,
+      "rf_truncated": true,
+      "rf_candidates_returned": 100,
+      "df_scanned_sources": 50,
+      "df_evaluated_routes": 89,
+      "df_truncated": false,
+      "transformations_indexed_by_state": {
+        "HDPE_OFFCUT": 3
+      }
+    },
+    {
+      "records": 1000,
+      "resource_first_ms_median": 16.309,
+      "demand_first_ms_median": 7.801,
+      "index_build_ms": 0.0072,
+      "rf_scanned_demands": 50,
+      "rf_evaluated_routes": 200,
+      "rf_truncated": true,
+      "rf_candidates_returned": 100,
+      "df_scanned_sources": 50,
+      "df_evaluated_routes": 89,
+      "df_truncated": false,
+      "transformations_indexed_by_state": {
+        "HDPE_OFFCUT": 3
+      }
+    },
+    {
+      "records": 10000,
+      "resource_first_ms_median": 14.286,
+      "demand_first_ms_median": 9.123,
+      "index_build_ms": 0.0102,
+      "rf_scanned_demands": 50,
+      "rf_evaluated_routes": 200,
+      "rf_truncated": true,
+      "rf_candidates_returned": 100,
+      "df_scanned_sources": 50,
+      "df_evaluated_routes": 92,
+      "df_truncated": false,
+      "transformations_indexed_by_state": {
+        "HDPE_OFFCUT": 3
+      }
+    }
+  ]
+}

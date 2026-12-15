@@ -19,7 +19,13 @@ def _tables(engine) -> set[str]:
         )
 
 
-def test_initial_migration_builds_schema_and_protects_physical_history(tmp_path: Path) -> None:
+def test_initial_migration_builds_schema_and_protects_physical_history(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # MD015 CP19/CP40: alembic env.py lets CRR_DATABASE_URL override the URL, which
+    # silently redirected this test's explicit sqlite URL at the CI database.
+    # The test targets its own disposable sqlite file, so the env override must not apply.
+    monkeypatch.delenv("CRR_DATABASE_URL", raising=False)
     root = Path(__file__).resolve().parents[1]
     database_path = tmp_path / "phase1.db"
     config = Config(str(root / "alembic.ini"))

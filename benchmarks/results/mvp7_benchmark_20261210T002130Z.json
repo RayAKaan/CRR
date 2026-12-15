@@ -1,0 +1,113 @@
+{
+  "benchmark": "mvp7-assessment",
+  "commit_sha": "7ee0df43b6d5f9b9dcd794d4c74f35a37b97a0a2",
+  "seed": 7,
+  "python": "3.13.18",
+  "platform": "Linux-6.1.190+-x86_64-with-glibc2.41",
+  "started_at": "2026-12-10T00:21:28.923579+00:00",
+  "scenarios": [
+    {
+      "records": 10,
+      "resource_first": {
+        "latency": {
+          "median_ms": 15.68753999981709,
+          "min_ms": 14.253282000026957,
+          "max_ms": 115.0086430002375
+        },
+        "evaluated_routes": 20,
+        "returned": 20,
+        "truncated": false,
+        "ranked": 5,
+        "blockers": 10
+      },
+      "demand_first": {
+        "latency": {
+          "median_ms": 16.465724000227056,
+          "min_ms": 14.27901400029441,
+          "max_ms": 19.218351999825245
+        },
+        "evaluated_routes": 20,
+        "returned": 20,
+        "truncated": false,
+        "ranked": 4
+      },
+      "pairwise_baseline_25_pairs": {
+        "candidates": 20,
+        "latency": {
+          "median_ms": 88.57090599985895,
+          "min_ms": 88.57090599985895,
+          "max_ms": 88.57090599985895
+        }
+      }
+    },
+    {
+      "records": 100,
+      "resource_first": {
+        "latency": {
+          "median_ms": 39.793951000319794,
+          "min_ms": 37.88990400016701,
+          "max_ms": 100.83402600002955
+        },
+        "evaluated_routes": 100,
+        "returned": 100,
+        "truncated": false,
+        "ranked": 25,
+        "blockers": 50
+      },
+      "demand_first": {
+        "latency": {
+          "median_ms": 35.95108199988317,
+          "min_ms": 34.94983400014462,
+          "max_ms": 39.58794399977705
+        },
+        "evaluated_routes": 100,
+        "returned": 100,
+        "truncated": false,
+        "ranked": 25
+      },
+      "pairwise_baseline_25_pairs": {
+        "candidates": 50,
+        "latency": {
+          "median_ms": 197.22593799997412,
+          "min_ms": 197.22593799997412,
+          "max_ms": 197.22593799997412
+        }
+      }
+    },
+    {
+      "records": 1000,
+      "resource_first": {
+        "latency": {
+          "median_ms": 44.02812000034828,
+          "min_ms": 37.57509699971706,
+          "max_ms": 101.9127889999254
+        },
+        "evaluated_routes": 100,
+        "returned": 100,
+        "truncated": false,
+        "ranked": 25,
+        "blockers": 50
+      },
+      "demand_first": {
+        "latency": {
+          "median_ms": 37.38268400002198,
+          "min_ms": 37.20283799975732,
+          "max_ms": 39.390804000049684
+        },
+        "evaluated_routes": 100,
+        "returned": 100,
+        "truncated": false,
+        "ranked": 24
+      },
+      "pairwise_baseline_25_pairs": {
+        "candidates": 50,
+        "latency": {
+          "median_ms": 207.70961200014426,
+          "min_ms": 207.70961200014426,
+          "max_ms": 207.70961200014426
+        }
+      }
+    }
+  ],
+  "finished_at": "2026-12-10T00:21:30.707420+00:00"
+}

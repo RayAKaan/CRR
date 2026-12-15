@@ -1,7 +1,6 @@
 """Synthetic integration checks against isolated, migrated PostgreSQL schemas."""
 
 import os
-import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
@@ -455,38 +454,65 @@ def test_backup_restore_preserves_canonical_data_receipt_and_outbox(postgres_eng
         PGPASSWORD=url.password or "",
     )
     try:
-        subprocess.run(
+        # R01: route pg_dump/pg_restore through db_tools so the drill also works
+        # when the PostgreSQL utilities are only available inside the Docker
+        # container (Windows host without client binaries).
+        import sys as _sys
+
+        _sys.path.insert(
+            0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts")
+        )
+        from db_tools import DatabaseTools
+
+        docker_container = os.getenv("CRR_PG_CONTAINER")
+        tools = DatabaseTools(
+            mode="docker" if docker_container else "native",
+            container=docker_container,
+            bin_dir=os.getenv("CRR_PG_BIN"),
+            host=url.host or "127.0.0.1",
+            port=url.port or 5432,
+            user=url.username or "crr",
+            password=url.password,
+        )
+        conn = [
+            "-h",
+            url.host or "127.0.0.1",
+            "-p",
+            str(url.port or 5432),
+            "-U",
+            url.username or "crr",
+        ]
+        archive_arg = f"/tmp/{archive.name}" if docker_container else str(archive)
+        tools.run(
+            "pg_dump",
             [
-                "pg_dump",
+                *conn,
                 "--format=custom",
                 "--no-owner",
                 "--no-privileges",
                 "--schema",
                 schema,
                 "--file",
-                str(archive),
+                archive_arg,
                 url.database,
             ],
-            env=env,
             timeout=45,
-            check=True,
         )
         with admin.connect() as connection:
             connection.exec_driver_sql(f"CREATE DATABASE {database}")
         try:
-            subprocess.run(
+            tools.run(
+                "pg_restore",
                 [
-                    "pg_restore",
+                    *conn,
                     "--exit-on-error",
                     "--no-owner",
                     "--no-privileges",
                     "--dbname",
                     database,
-                    str(archive),
+                    archive_arg,
                 ],
-                env=env,
                 timeout=45,
-                check=True,
             )
             restored = create_engine(url.set(database=database))
             try:

@@ -1,0 +1,33 @@
+{
+  "script": "scripts/laya_rc_verification.py",
+  "utc": "2026-12-12T11:43:14.190821+00:00",
+  "mode": "full",
+  "pinned_repo": "convaiinnovations/laya",
+  "pinned_revision": "55cf4c4ebb4ebe31b2550e8bdf3bd21b99753851",
+  "expected_sha256_full": {
+    "model.safetensors": "891102d372688fc2a094dac56a384bc537b87c63f21f9f3dac0be2b7cbc8d86c",
+    "tokenizer/tokenizer.json": "6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30"
+  },
+  "artifacts": {
+    "snapshot": "/home/user/.cache/hf-laya/models--convaiinnovations--laya/snapshots/55cf4c4ebb4ebe31b2550e8bdf3bd21b99753851",
+    "checks": {
+      "model.safetensors": {
+        "size_bytes": 842609210,
+        "expected_size_bytes": 842609210,
+        "size_ok": true,
+        "sha256": "891102d372688fc2a094dac56a384bc537b87c63f21f9f3dac0be2b7cbc8d86c",
+        "sha256_ok": true
+      },
+      "tokenizer/tokenizer.json": {
+        "size_bytes": 3583228,
+        "expected_size_bytes": 3583228,
+        "size_ok": true,
+        "sha256": "6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30",
+        "sha256_ok": true
+      }
+    },
+    "all_ok": true
+  },
+  "mem_total_mb": 1982,
+  "refused": "MemTotal 1982 MB < 4096 MB minimum; weight loading refused on this host (OOM history recorded in MD015 docs). Run on a >= 4 GB machine."
+}

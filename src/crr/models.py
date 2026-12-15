@@ -187,6 +187,8 @@ class APIKey(Base):
     scopes: Mapped[list[str]] = mapped_column(JSON, nullable=False)
     revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(AwareDateTime(), nullable=False)
+    # MD008-F credential lifecycle: optional expiry; NULL means non-expiring (legacy keys).
+    expires_at: Mapped[datetime | None] = mapped_column(AwareDateTime(), nullable=True)
 
 
 class OutboxEvent(Base):

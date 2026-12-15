@@ -1,0 +1,12 @@
+MD018 Journey G12 (scientific validation) — base=http://127.0.0.1:8390 tag=f4ec2845
+  step  1 [PASS] frozen simulation suite passes and is byte-identical across runs — cases=2
+  step  2 [PASS] Genesis sequential plan EVPI=20, net VOI=1 (exact Fraction math) — evpi=20
+  step  3 [PASS] fixed-policy comparison on same declared model returns delta + disclaimer — delta=1
+  step  4 [PASS] undeclared/invalid distribution rejected (422), never renormalized — code=422
+  step  5 [PASS] cost-per-conforming-output exact (87.40 conforming of 100) — cpc=5.720823798627002288329519451
+  step  6 [PASS] replay journeys B (11), C2 (14), G07 (7) all PASS — {'demo_md018_journey_b.py': True, 'demo_md018_journey_c2.py': True, 'demo_md018_journey_g07.py': True}
+  step  7 [PASS] unauthenticated refused (401) — code=401
+  step  8 [PASS] cross-tenant/unknown session -> 404, no existence leak — code=404
+  step  9 [PASS] generative layer advisory/synthetic-labeled when active; deterministic intact — generative=None
+
+=== MD018 JOURNEY G12: 9/9 PASS ===

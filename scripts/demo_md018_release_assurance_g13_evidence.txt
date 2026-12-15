@@ -1,0 +1,11 @@
+MD018 G13 release assurance — base=http://127.0.0.1:8390 tag=8f4c995d
+  step  1 [PASS] in-process assurance checks (imports, frozen cases, VOI, economics, jobs, i18n) — 7/7
+  step  2 [PASS] unauthenticated API call refused (401) — code=401
+  step  3 [PASS] unknown/cross-tenant session -> 404 (no existence leak) — code=404
+  step  4 [PASS] read endpoints 200 within 1500 ms declared budget — worst=5 ms; codes=[200, 200, 200]
+  step  5 [PASS] atomic reserve idempotent replay (same reservation id) — id=res_g13-8f4c995d
+  step  6 [PASS] settle consumes exactly reserved amount (remaining=45) — remaining=45
+  step  7 [PASS] restore-verified recovery bundle exists at current HEAD — HEAD=b055e273 bundles=3
+  step  8 [PASS] evidence journeys replay green (B, C2, G07, G12) — {'demo_md018_journey_b.py': True, 'demo_md018_journey_c2.py': True, 'demo_md018_journey_g07.py': True, 'demo_md018_journey_g12.py': True}
+
+=== MD018 G13 RELEASE ASSURANCE: 8/8 PASS ===

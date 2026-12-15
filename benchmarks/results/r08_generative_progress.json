@@ -1,0 +1,79 @@
+{
+ "cases": {
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-0": {
+   "case": "dem-org-000-0",
+   "error": "ProviderProtocolError"
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-1": {
+   "case": "dem-org-000-1",
+   "error": "ProviderProtocolError"
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-2": {
+   "case": "dem-org-000-2",
+   "error": "ProviderProtocolError"
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-3": {
+   "case": "dem-org-000-3",
+   "error": "ProviderProtocolError"
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-001-0": {
+   "case": "dem-org-001-0",
+   "error": "ProviderProtocolError"
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-1.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-0": {
+   "case": "dem-org-000-0",
+   "choice": "GLASS",
+   "correct": true,
+   "latency_ms": 40115.456900002755,
+   "output_tokens": 40
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-1.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-1": {
+   "case": "dem-org-000-1",
+   "choice": "LDPE",
+   "correct": true,
+   "latency_ms": 34566.137299996626,
+   "output_tokens": 20
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-1.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-2": {
+   "case": "dem-org-000-2",
+   "choice": "PVC",
+   "correct": true,
+   "latency_ms": 33371.418800001265,
+   "output_tokens": 20
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-1.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-3": {
+   "case": "dem-org-000-3",
+   "choice": "PVC",
+   "correct": true,
+   "latency_ms": 33372.736299999815,
+   "output_tokens": 20
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-1.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-001-0": {
+   "case": "dem-org-001-0",
+   "choice": "STEEL",
+   "correct": true,
+   "latency_ms": 34693.04040000134,
+   "output_tokens": 20
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-0": {
+   "case": "dem-org-000-0",
+   "error": "ProviderProtocolError"
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-1": {
+   "case": "dem-org-000-1",
+   "error": "ProviderProtocolError"
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-2": {
+   "case": "dem-org-000-2",
+   "error": "ProviderProtocolError"
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-000-3": {
+   "case": "dem-org-000-3",
+   "error": "ProviderProtocolError"
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:main:53a684e13fbf4f13dac03d1f33c014220b029a739ec212d02b726a5c189df6a4:dem-org-001-0": {
+   "case": "dem-org-001-0",
+   "error": "ProviderProtocolError"
+  }
+ }
+}

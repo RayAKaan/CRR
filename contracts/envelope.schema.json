@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CRR v1 success envelope",
+  "type": "object",
+  "required": ["data", "meta"],
+  "properties": {
+    "data": {},
+    "meta": {
+      "type": "object",
+      "required": ["request_id", "api_version", "schema_version"],
+      "properties": {
+        "request_id": {"type": "string", "minLength": 1},
+        "api_version": {"const": "v1"},
+        "schema_version": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

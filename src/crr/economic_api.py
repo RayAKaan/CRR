@@ -389,3 +389,154 @@ def get_economic_model(
     if item is None:
         _fail(request, 404, "NOT_FOUND", "NOT_FOUND", "EconomicModel not found.")
     return _envelope(request, _data(item))
+
+
+# ---------------------------------------------------------------------------
+# MD018 G07: industrial economic computation (stateless, exact, advisory)
+# ---------------------------------------------------------------------------
+
+
+@router.post("/v1/industrial-economics/stage")
+def industrial_stage_economics(
+    request: Request,
+    body: dict[str, Any],
+    session: Annotated[Session, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("economic_models:read"))],
+):
+    """G07: cost per conforming output for one transformation stage.
+
+    Exact Decimal arithmetic; mass conservation enforced; zero conforming
+    output reports cost-per-unit as null (infinite), never 0.
+    """
+    from crr.industrial_economics import IndustrialEconomicsError, cost_per_conforming_output
+
+    try:
+        se = cost_per_conforming_output(
+            input_amount=body["input_amount"],
+            yield_rate=body["yield_rate"],
+            rejection_rate=body.get("rejection_rate", "0"),
+            residual_rate=body.get("residual_rate", "0"),
+            stage_cost=body["stage_cost"],
+        )
+    except (IndustrialEconomicsError, KeyError) as exc:
+        _fail(request, 422, "INDUSTRIAL_ECONOMICS_INVALID", "VALIDATION_FAILURE", str(exc))
+    return _envelope(
+        request,
+        {
+            "input_amount": str(se.input_amount),
+            "conforming_output": str(se.conforming_output),
+            "rejected_output": str(se.rejected_output),
+            "residual_output": str(se.residual_output),
+            "total_stage_cost": str(se.total_stage_cost),
+            "cost_per_conforming_unit": (
+                str(se.cost_per_conforming_unit)
+                if se.cost_per_conforming_unit is not None
+                else None
+            ),
+            "effective_yield": str(se.effective_yield),
+            "invariant": "conforming + rejected + residual <= input (exact)",
+        },
+    )
+
+
+@router.post("/v1/industrial-economics/multi-stage")
+def industrial_multi_stage(
+    request: Request,
+    body: dict[str, Any],
+    session: Annotated[Session, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("economic_models:read"))],
+):
+    """G07: supported multi-stage transformation computation.
+
+    Exact mass conservation across stages; only conforming output advances;
+    rejected/residual/unaccounted are reported explicitly. A transformation
+    definition never proves execution happened. No contracts/reservations/
+    executions are created (B1-B6 remain BLOCKED_DECISION).
+    """
+    from crr.industrial_economics import (
+        IndustrialEconomicsError,
+        Stage,
+        multi_stage_transformation,
+    )
+
+    try:
+        stages = [
+            Stage(
+                name=s["name"],
+                yield_rate=s["yield_rate"],
+                rejection_rate=s.get("rejection_rate", "0"),
+                residual_rate=s.get("residual_rate", "0"),
+                stage_cost=s.get("stage_cost", "0"),
+            )
+            for s in body["stages"]
+        ]
+        ms = multi_stage_transformation(
+            input_amount=body["input_amount"],
+            stages=stages,
+            input_unit=body.get("input_unit", "t"),
+        )
+    except (IndustrialEconomicsError, KeyError) as exc:
+        _fail(request, 422, "INDUSTRIAL_ECONOMICS_INVALID", "VALIDATION_FAILURE", str(exc))
+    return _envelope(request, ms)
+
+
+@router.post("/v1/industrial-economics/portfolio")
+def industrial_portfolio(
+    request: Request,
+    body: dict[str, Any],
+    session: Annotated[Session, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("economic_models:read"))],
+):
+    """G07: competing opportunity portfolio, exact 0/1 oracle under capacity."""
+    from crr.industrial_economics import (
+        IndustrialEconomicsError,
+        OpportunityItem,
+        select_opportunity_portfolio,
+    )
+
+    try:
+        items = [
+            OpportunityItem(id=i["id"], value=i["value"], capacity_required=i["capacity_required"])
+            for i in body["items"]
+        ]
+        res = select_opportunity_portfolio(
+            items=items, capacity=body["capacity"], max_items=body.get("max_items")
+        )
+    except (IndustrialEconomicsError, KeyError) as exc:
+        _fail(request, 422, "INDUSTRIAL_ECONOMICS_INVALID", "VALIDATION_FAILURE", str(exc))
+    return _envelope(request, res)
+
+
+@router.post("/v1/industrial-economics/robust")
+def industrial_robust(
+    request: Request,
+    body: dict[str, Any],
+    session: Annotated[Session, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("economic_models:read"))],
+):
+    """G07: probability-free min-max-regret selection over DECLARED scenarios.
+
+    Payoffs are declared per (choice, scenario); no probabilities are invented.
+    Optimality boundary: declared scenario set only.
+    """
+    from crr.industrial_economics import IndustrialEconomicsError, Scenario, robust_optimize
+
+    try:
+        choices = body["choices"]
+        scenarios = [
+            Scenario(name=s["name"], params=s.get("params", {})) for s in body["scenarios"]
+        ]
+        payoff_table = body["payoffs"]  # {choice: {scenario: "amount"}}
+
+        def payoff(choice: str, params: dict[str, Any]) -> Decimal:
+            # scenario name is carried in params under the reserved key
+            name = params.get("__scenario__")
+            return Decimal(payoff_table[choice][name])
+
+        scenarios2 = [
+            Scenario(name=s.name, params={**s.params, "__scenario__": s.name}) for s in scenarios
+        ]
+        res = robust_optimize(choices=choices, scenarios=scenarios2, payoff=payoff)
+    except (IndustrialEconomicsError, KeyError, ValueError) as exc:
+        _fail(request, 422, "INDUSTRIAL_ECONOMICS_INVALID", "VALIDATION_FAILURE", str(exc))
+    return _envelope(request, res)

@@ -1,0 +1,80 @@
+{
+  "experiment": "MD018 evidence-reuse comparison (synthetic, deterministic)",
+  "config_A": {
+    "config": "A_no_reusable_evidence",
+    "requirement_outcomes": {
+      "req_density": "UNKNOWN",
+      "req_ash": "UNKNOWN",
+      "req_color": "NOT_APPLICABLE"
+    },
+    "mandatory_resolved": 0,
+    "mandatory_remaining": 2,
+    "investigation_actions_required": 2,
+    "redundant_suppressed": 0,
+    "modeled_expenditure": "0",
+    "applicability_errors": 0,
+    "decision_correct": null
+  },
+  "config_B": {
+    "config": "B_with_applicable_reusable",
+    "requirement_outcomes": {
+      "req_density": "PASS",
+      "req_ash": "UNKNOWN",
+      "req_color": "NOT_APPLICABLE"
+    },
+    "mandatory_resolved": 1,
+    "mandatory_remaining": 1,
+    "investigation_actions_required": 1,
+    "redundant_suppressed": 1,
+    "modeled_expenditure": "0",
+    "applicability_errors": 0,
+    "decision_correct": false
+  },
+  "negative_control": {
+    "config": "C_negative_control_inapplicable",
+    "requirement_outcomes": {
+      "req_density": "UNKNOWN",
+      "req_ash": "UNKNOWN",
+      "req_color": "NOT_APPLICABLE"
+    },
+    "mandatory_resolved": 0,
+    "mandatory_remaining": 2,
+    "investigation_actions_required": 2,
+    "redundant_suppressed": 0,
+    "modeled_expenditure": "0",
+    "applicability_errors": 0,
+    "decision_correct": false
+  },
+  "applicability": {
+    "ev_good": {
+      "evidence_id": "ev_good",
+      "applicable": true,
+      "reasons": [
+        "SYNTHETIC_DEMO_EVIDENCE_LIMITATION"
+      ],
+      "limitations": [
+        "relevant but not sufficient \u2014 review required"
+      ]
+    },
+    "ev_bad": {
+      "evidence_id": "ev_bad",
+      "applicable": false,
+      "reasons": [
+        "SITE_MISMATCH",
+        "NOT_REVIEWED",
+        "SYNTHETIC_DEMO_EVIDENCE_LIMITATION"
+      ],
+      "limitations": []
+    }
+  },
+  "checks": {
+    "B_resolves_more_mandatory_than_A": true,
+    "B_needs_fewer_actions_than_A": true,
+    "B_suppresses_redundant": true,
+    "negative_control_does_not_reduce_mandatory_investigations": true,
+    "negative_control_flagged_inapplicable": true,
+    "applicable_evidence_flagged_applicable": true
+  },
+  "disclaimer": "Synthetic controlled experiment only; does not establish real industrial savings."
+}
+EXPERIMENT: ALL CHECKS PASS

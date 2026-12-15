@@ -1,0 +1,133 @@
+{
+ "benchmark_version": "1.0",
+ "frozen_seed": "md018-final-bench-001",
+ "label": "SYNTHETIC benchmarks \u2014 no real-world superiority claimed",
+ "measures": [
+  "discovery usefulness",
+  "decision quality",
+  "economic correctness",
+  "investigation cost",
+  "evidence quality",
+  "uncertainty handling",
+  "computational efficiency",
+  "robustness"
+ ],
+ "methodology": {
+  "A": "conventional greedy price matching, no investigation",
+  "B": "deterministic CRR core exact portfolio oracle (top-16 items)",
+  "C": "general-purpose AI \u2014 BLOCKED on VPS (inference requires local hardware)",
+  "D": "fixed investigation policy + Core executable; generative layer blocked",
+  "E": "full VOI-sequential Genesis (exact Fraction EVSI, atomic budget)",
+  "F": "qualification reuse with cross-tenant leak checks",
+  "G": "reviewed learning via permission-gated episodes"
+ },
+ "output_schema": {
+  "arm": "str",
+  "blocked_stage": "str",
+  "digest": "sha256",
+  "metrics": "object",
+  "status": "EXECUTED|BLOCKED|PARTIAL"
+ },
+ "population_digest": "94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4",
+ "results": [
+  {
+   "arm": "A",
+   "blocked_stage": "",
+   "digest": "d3896908c7d6564f5a4c67d0216973e569c82c1b11f86f031151f1c89bb74fc3",
+   "metrics": {
+    "demands": 495,
+    "elapsed_seconds": 0.016086,
+    "gross_value": "22906415.7",
+    "investigation_cost": "0",
+    "match_rate": "1",
+    "matched": 495
+   },
+   "status": "EXECUTED"
+  },
+  {
+   "arm": "B",
+   "blocked_stage": "",
+   "digest": "aa6260e66fc9df2b2c1e8e0c56460e392873e46ad54e81428f7ad2049d3f76b5",
+   "metrics": {
+    "capacity_used": "733",
+    "decision_quality": "0.6875",
+    "elapsed_seconds": 2.883412,
+    "investigation_cost": "0",
+    "selected": 16,
+    "successful_choices": 11,
+    "total_value": "13728.4"
+   },
+   "status": "EXECUTED"
+  },
+  {
+   "arm": "C",
+   "blocked_stage": "BLOCKED_HARDWARE: requires actual model inference on suitable local hardware with authorized model access (VPS cannot execute it; Laya hardware blocker preserved)",
+   "digest": "d85a7ed063151554e6d4579e1004e2cd2d21f8b80a7e83454bdf8bb1c0151ab1",
+   "metrics": {},
+   "status": "BLOCKED"
+  },
+  {
+   "arm": "D",
+   "blocked_stage": "generative hypothesis inference BLOCKED_HARDWARE: requires actual model inference on suitable local hardware with authorized model access (VPS cannot execute it; Laya hardware blocker preserved)",
+   "digest": "2ad19dedcd3185a29498be68e7ec6fa6f3ac95cc366db2985cc69c2d05eef2a5",
+   "metrics": {
+    "evsi_exact": "6",
+    "fixed_policy": "RETRIEVAL-then-decide",
+    "generative_layer": "BLOCKED on VPS (advisory-only when active)",
+    "investigation_cost": "5",
+    "net_voi": "1"
+   },
+   "status": "PARTIAL"
+  },
+  {
+   "arm": "E",
+   "blocked_stage": "",
+   "digest": "c2f537f4a5e657b2c1f354462ac9afc21e40b20be29020434c0517c98fa76205",
+   "metrics": {
+    "evpi": "20",
+    "expected_net_value": "21",
+    "first_action": "RETRIEVAL",
+    "investigation_cost": "5 (atomic ledger only)",
+    "portfolio": [
+     "RETRIEVAL"
+    ],
+    "stop_decision": false,
+    "uncertainty_handling": "declared joint model, exact EVSI; bounds never labeled EVSI"
+   },
+   "status": "EXECUTED"
+  },
+  {
+   "arm": "F",
+   "blocked_stage": "",
+   "digest": "08fe8c6121d144fb90dd70e39a8b52c5311010e3d8f73596fdc0b1af2a21371d",
+   "metrics": {
+    "cross_tenant_leak": 0,
+    "investigation_cost_saved": "reuses recorded evidence instead of re-running",
+    "learning_episodes": 1,
+    "reuse_suppressed": 1
+   },
+   "status": "EXECUTED"
+  },
+  {
+   "arm": "G",
+   "blocked_stage": "",
+   "digest": "16b53913dd6c56f31a8463d4216c583a8666d882aa4b7ff2026a5e6d2aa2c1b3",
+   "metrics": {
+    "action_stats": {
+     "LAB_QUALIFICATION_PROPOSAL": {
+      "supported": 1,
+      "total": 1
+     },
+     "RETRIEVAL": {
+      "supported": 1,
+      "total": 2
+     }
+    },
+    "episodes_considered": 2,
+    "episodes_excluded": 1
+   },
+   "status": "EXECUTED"
+  }
+ ],
+ "suite_digest": "e36f2adb65a7678570ac3495888aaefc89ddfa03ac9d1cc9c2fadeba3a3e952e"
+}

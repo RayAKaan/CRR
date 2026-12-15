@@ -1121,3 +1121,100 @@ Agreement creation requires an accepted Offer and a matching outbox event attrib
 - `PATCH /v1/reservations/{id}` requires `reservations:write`, `If-Match`, and an `Idempotency-Key`. An Agreement participant may release; expiry requires `reservations:expire`.
 - PostgreSQL allocation serializes on the owning Resource row and recomputes active holds within the same transaction. ResourceState transitions lock that same row and reject while active holds exist.
 - Reservations are allocation holds only. They do not mutate ResourceState or imply custody transfer, execution, payment, or delivery.
+
+## Assessment API (MVP-7, extended MVP-10)
+
+- `POST /v1/assessments/resource` and `POST /v1/assessments/demand` require `assessments:compute`, are tenant-scoped and read-only: no canonical mutation, no commercial objects, no authorization. Both share one evaluation path; results include candidates with rejections, categorized blockers, `ranking` (feasible + COMPARABLE economics only; PARTIAL/UNKNOWN excluded), `completeness` (`records_available_for_consideration` vs `records_scanned`, `truncated`), and `provenance` (contract version, unit-registry version, `knowledge_revision`, subject versions, evaluated routes, limits).
+- Blockers carry `category`, `code`, `object_id`, `message`, `quantified_requirement` (when derivable, in the source unit) and — since MVP-10 — an advisory `remediation` hint. Hints never guarantee feasibility and never authorize operations.
+- `POST /v1/assessments/scenario` (MVP-10) requires `assessments:compute` and is read-only and non-mutating: `hypothetical` overrides (`additional_quantity`, `established_quality_keys`, `transport_cost_per_unit`) apply to in-memory copies only. At least one override is required (else 422); a transport override requires `economics` (else 422). The response data is the standard assessment shape plus `hypothetical: {active: true, overrides, mutates_canonical_state: false, authorizes_operations: false, establishes_verified_knowledge: false, note}`. Scenario results never establish feasibility, suitability, safety, regulatory eligibility or any real-world outcome.
+- Economics semantics: buyer total = material + processing + transport + fixed (delivered cost); supplier total = material − (processing + transport + fixed) (net recovery; corrected in MVP-10). Basis = demand `quantity_target`; transformation required input = target ÷ `yield_target` (exact; non-terminating → UNKNOWN). Omitted applicable components → PARTIAL (disclosed, unranked); omitted + declared not applicable → disclosed, COMPARABLE unaffected; missing mandatory → UNKNOWN; currency/unit conflict → INCOMPARABLE. No FX. Ranking is per-output-unit (buyer ascending, supplier descending), deterministic tie-break by candidate id, never network-wide optimization, never overrides a physical rejection.
+
+## MD011 additions (additive; `assessment-0.1` preserved)
+
+- `POST /v1/assessments/resource` and `/v1/assessments/demand` accept
+  `limits.max_depth` (1 = accepted baseline default, 2 = bounded two-transformation
+  routes; server cap 2, deeper values are 422). Depth-2 candidates carry
+  `provenance.route_depth = 2`, a two-leg `legs` array and a conservative
+  `cycle_policy` disclosure (no repeated transformation id; no return to the
+  source state type). Route ids: `route_{src}_{t1}_{t2}_{demand}`.
+- `economics.perspective` additionally accepts `PROCESSOR` (MD011-C):
+  contribution = declared output price − declared input acquisition − processing
+  − transport − fixed. `economics.acquisition_cost_per_unit` is the only way input
+  acquisition enters; it is never inferred, and without it PROCESSOR economics
+  are `UNKNOWN` (never ranked).
+- `POST /v1/assessments/scenario/compare` (scope `assessments:compute`): baseline
+  vs hypothetical in one call. `hypothetical` additionally accepts
+  `demand_target_overrides`, `output_price_per_unit`, `acquisition_cost_per_unit`,
+  `processing_cost_per_unit`, `additional_capacity`, `disable_transformation_ids`.
+  All overrides apply to in-memory copies only; the response is marked
+  `non_mutating` / `hypothetical_only` and is never verified evidence.
+- `POST /v1/assessments/optimize` (scope `assessments:compute`, MD011-D):
+  bounded read-only planning over assessment candidates. Body requires
+  `economics`; optional `shared_capability_id` + `shared_capacity_override`
+  (must not exceed the capability's declared capacity) declare one shared
+  capacity constraint. Exact Fraction greedy under a single binding constraint;
+  optimality is claimed only as `OPTIMAL_WITHIN_DECLARED_MODEL` and never when
+  the source constraint also binds. Search completeness
+  (`assessment_completeness`) is disclosed separately from optimization candidate
+  truncation (`candidates_truncated`, server bound 24). The endpoint reserves,
+  mutates and authorizes nothing; negative non-mutation tests assert persisted
+  state is unchanged.
+
+## MD012 additions (additive)
+
+- `POST /v1/opportunities/{opportunity_id}/revalidate` (scope `opportunities:read`):
+  advisory, read-only freshness revalidation. Re-runs the deterministic
+  resource-first assessment server-side against current canonical state
+  (depth taken from the stored route provenance, capped at 2) and returns
+  `FRESH` / `STALE` with explicit `reasons` (source/demand version change,
+  demand not ACTIVE, route no longer generated or now infeasible, expired
+  validity window) plus the recomputed basis. Never mutates, never trusts
+  client-supplied feasibility, never authorizes.
+- `GET /v1/opportunities/{opportunity_id}/workflow` (scope `opportunities:read`):
+  tenant-scoped read-only reference graph opportunity -> offers -> agreements
+  -> reservations / transactions / executions -> operations -> verification
+  records, with the computed/proposed/agreed/reserved/planned/reported/verified
+  distinction stated explicitly.
+
+## MD013 additions (additive; intelligence subsystem "Jev")
+
+All endpoints are read-only, tenant-scoped, deny-by-default, and advisory-only.
+No endpoint accepts arbitrary prompts, no unapproved model is used, no raw
+confidential prompt is logged or returned, and no intelligence response can
+mutate canonical state or authorize anything.
+
+- `GET /v1/intelligence/tasks` (scope `intelligence:read`): versioned task
+  registry metadata — task_id, version, lifecycle
+  (draft/evaluated/qualified/suspended/retired), risk class, input fields,
+  per-question output kinds, candidate vocabulary, limits, deterministic
+  authority. `QUALIFIED` always means synthetic/dev scope only.
+- `GET /v1/intelligence/models` (scope `intelligence:read`): versioned model
+  registry metadata with artifact pins (source repo, immutable revision,
+  license evidence, weight format, access date), status
+  (proposed/admitted_dev/qualified_synthetic/suspended/rejected), supported
+  tasks and languages, calibration status.
+- `GET /v1/intelligence/metrics` (scope `intelligence:read`): monitoring/audit
+  counters for the advisory path (calls by status, cache hits/misses,
+  truncation-to-review, measured latency, kill-switch state).
+- `POST /v1/intelligence/advise` (scope `intelligence:advise`): body
+  `{task_id, task_version?, payload, source_label?}`. Only registered,
+  EVALUATED/QUALIFIED tasks are accepted (`TASK_UNSUPPORTED` /
+  `TASK_NOT_QUALIFIED` otherwise, HTTP 400). Response: the advisory envelope —
+  status (PROVIDED/ABSTAINED/UNSUPPORTED_TASK/MODEL_UNAVAILABLE/
+  OUTPUT_REJECTED/FALLBACK_DETERMINISTIC/DISABLED), normalized answers with
+  native semantics (noul = P(true), score = ordinal level, choice within the
+  versioned vocabulary), `answer_confidence` distinct from `confidence`,
+  `act_probability` as a routing hint only, `authorization: "NONE"`,
+  `human_review_required: true`, `synthetic_labeled: true`, provenance
+  (provider/model/revision, no verified spans unless the provider verifiably
+  supports them), diagnostics (missing = unavailable, never zero), input
+  digest, measured latency, and an explicit advisory notice. Input limits
+  (bytes/questions/context budget) are enforced before inference; over-budget
+  input routes to human review.
+- `POST /v1/intelligence/control/kill-switch` (scope `intelligence:admin`):
+  body `{enabled}`. Disables/enables model providers only; the deterministic
+  core (routing, assessment, verification, commercial APIs) is unaffected and
+  keeps operating.
+
+Additive-only guarantee: no endpoint or method present at main `2a782b1…` is
+removed or changed (asserted by the base-surface tests).

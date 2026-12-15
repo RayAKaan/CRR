@@ -20,6 +20,9 @@ from sqlalchemy.orm import Session, sessionmaker
 import crr.catalogue_model  # noqa: F401
 import crr.execution_model  # noqa: F401
 import crr.execution_operation_model  # noqa: F401
+import crr.genesis_model  # noqa: F401
+import crr.knowledge_model  # noqa: F401
+import crr.qualification_model  # noqa: F401
 import crr.transaction_model  # noqa: F401
 import crr.verification_model  # noqa: F401
 from crr.database import SessionLocal
@@ -166,6 +169,11 @@ def principal_for(
     )
     if key is None:
         _fail(request, 401, "INVALID_CREDENTIAL", "AUTHENTICATION", "API key is invalid.")
+    # MD008-F credential lifecycle: expired keys fail closed with a distinct code.
+    from crr.security import key_is_usable
+
+    if not key_is_usable(key):
+        _fail(request, 401, "KEY_EXPIRED", "AUTHENTICATION", "API key has expired.")
     actor = session.scalar(
         select(Actor).where(
             Actor.id == key.actor_id,
@@ -1121,6 +1129,28 @@ def create_app(
                 "Database operation failed.",
             )
         response.headers["ETag"] = f'"version-{successor.resource_version}"'
+        # R05: ordinary authorized change -> durable monitoring reassessment.
+        # Runs in its own transaction AFTER the canonical commit so a monitoring
+        # failure can never roll back or block the canonical state transition.
+        try:
+            from crr.monitoring_reassessment import (
+                schedule_reassessment_for_resource_change,
+            )
+
+            schedule_reassessment_for_resource_change(
+                session,
+                organization_id=principal.organization_id,
+                resource_id=resource.id,
+                new_revision=new.version,
+                previous_state={"quantity": str(predecessor.quantity_value)},
+                current_state={"quantity": str(new.quantity.value)},
+                change_type="RESOURCE_AVAILABILITY",
+                now=datetime.now(UTC),
+            )
+            session.commit()
+        except Exception:  # noqa: BLE001 - monitoring is secondary
+            session.rollback()
+            request_log.warning("monitoring reassessment scheduling failed", exc_info=True)
         return _envelope(request, _state_data(successor))
 
     @app.get("/v1/resources/{resource_id}/resource-states")
@@ -1149,16 +1179,59 @@ def create_app(
         return _envelope(request, [_state_data(item) for item in states])
 
     from crr.agreement_api import router as agreement_router
+    from crr.assessment_api import router as assessment_router
     from crr.demand_api import router as demand_router
     from crr.execution_api import router as execution_router
+    from crr.intelligence.api import router as intelligence_router
     from crr.reservation_api import router as reservation_router
     from crr.transaction_api import router as transaction_router
+    from crr.workspace_api import router as workspace_router
 
     app.include_router(demand_router)
+    app.include_router(intelligence_router)
     app.include_router(agreement_router)
     app.include_router(reservation_router)
     app.include_router(transaction_router)
     app.include_router(execution_router)
+    app.include_router(assessment_router)
+    app.include_router(workspace_router)
+    from crr.genesis_api import router as genesis_router
+    from crr.knowledge_api import router as knowledge_router
+    from crr.qualification_api import router as qualification_router
+
+    app.include_router(genesis_router)
+    app.include_router(knowledge_router)
+    app.include_router(qualification_router)
+    from crr.cloud_api import router as cloud_router
+    from crr.cloud_durable_api import router as cloud_durable_router
+    from crr.simulation_api import router as simulation_router
+
+    app.include_router(cloud_router)
+    app.include_router(cloud_durable_router)
+    app.include_router(simulation_router)
+    from crr.capability_api import router as capability_router
+    from crr.economic_api import router as economic_router
+    from crr.offer_api import router as offer_router
+    from crr.opportunity_api import router as opportunity_router
+    from crr.routing_api import router as routing_router
+    from crr.transformation_api import router as transformation_router
+    from crr.workflow_api import router as workflow_router
+
+    app.include_router(capability_router)
+    app.include_router(economic_router)
+    app.include_router(offer_router)
+    app.include_router(opportunity_router)
+    app.include_router(routing_router)
+    app.include_router(transformation_router)
+    app.include_router(workflow_router)
+    from crr.cloud_jobs import CloudRuntime
+
+    app.state.cloud_runtime = CloudRuntime()
+    from crr.security import configure_security
+    from crr.security import router as security_router
+
+    configure_security(app)
+    app.include_router(security_router)
     if catalogue_development_tenant is not None:
         from crr.catalogue_api import router as catalogue_router
 

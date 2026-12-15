@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CRR Workspace — Intelligence (synthetic-labeled, advisory only)</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem; color: #1c2733; background: #f7f9fb; }
+  h1 { font-size: 1.3rem; }
+  .banner { background: #fff4ce; border: 1px solid #e0c25a; padding: .6rem .9rem;
+            border-radius: 6px; font-size: .9rem; }
+  select, button { font-size: .95rem; padding: .35rem .6rem; }
+  textarea { width: 100%; min-height: 5rem; font-size: .9rem; }
+  pre { background: #fff; border: 1px solid #d5dde5; border-radius: 6px; padding: .8rem;
+        overflow-x: auto; font-size: .8rem; }
+  .tag { display: inline-block; background: #e8f0fe; color: #1a4fa0; border-radius: 4px;
+         padding: .1rem .45rem; font-size: .75rem; margin-right: .3rem; }
+</style>
+</head>
+<body>
+<h1>Workspace intelligence view <span class="tag">SYNTHETIC</span> <span class="tag">ADVISORY ONLY</span></h1>
+<div class="banner">
+  Every result below is a synthetic-labeled model advisory. It is <b>not</b> a canonical
+  command, <b>not</b> an authorization, <b>not</b> a certification score and <b>not</b> a
+  verification determination. Human review is required. AI confidence is never shown as a
+  certification. Intake suggestions would require explicit confirmation through existing
+  authorized commands.
+</div>
+<p>
+  Task: <select id="task">
+    <option>material-classification</option>
+    <option>origin-classification</option>
+    <option>condition-classification</option>
+    <option>demand-intent</option>
+    <option>capability-intent</option>
+    <option>evidence-triage</option>
+    <option>exception-priority</option>
+    <option>compatibility-advisory</option>
+  </select>
+  <button onclick="run()">Request advisory</button>
+</p>
+<textarea id="state" placeholder="Declared text (synthetic demo only), e.g. HDPE plastic bottles, clean"></textarea>
+<pre id="out">No advisory requested yet.</pre>
+<script>
+// Minimal demo: calls the bounded task API. Arabic localization direction: the
+// same envelope carries `language`, and the UI would render RTL for ar payloads.
+async function run() {
+  const out = document.getElementById("out");
+  const task = document.getElementById("task").value;
+  const state = document.getElementById("state").value || "HDPE plastic bottles, clean";
+  out.textContent = "requesting…";
+  try {
+    const resp = await fetch("/v1/intelligence/advise", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({task_id: task, payload: {state_text: state}, source_label: "DECLARED"})
+    });
+    const body = await resp.json();
+    out.textContent = JSON.stringify(body.data ?? body, null, 2).slice(0, 2000);
+  } catch (err) {
+    out.textContent = "request failed: " + err;
+  }
+}
+</script>
+</body>
+</html>

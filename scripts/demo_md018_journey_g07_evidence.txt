@@ -1,0 +1,10 @@
+MD018 Journey G07 (industrial economics) — base=http://127.0.0.1:8390 tag=0404cb5f
+  step  1 [PASS] cost per conforming output (100*0.92*0.95=87.40, cpc=500/87.40) — code=200 cpc=5.720823798627002288329519451
+  step  2 [PASS] zero conforming output -> cost-per-unit null (infinite, never 0) — code=200
+  step  3 [PASS] mass-conservation violation rejected (422) — code=422
+  step  4 [PASS] multi-stage: exact conservation final+rej+res+unacc == input — final=87.4 accounted=100.00
+  step  5 [PASS] portfolio oracle picks exact optimum within capacity — selected=['y', 'w'] value=21
+  step  6 [PASS] robust min-max-regret over declared scenarios (probability-free) — chosen=expand max_regret=20
+  step  7 [PASS] unauthenticated refused (401) — code=401
+
+=== MD018 JOURNEY G07: 7/7 PASS ===

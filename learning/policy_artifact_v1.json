@@ -1,0 +1,108 @@
+{
+  "schema_version": "crr-policy-artifact-v1",
+  "algorithm": "ridge-linear-action-value",
+  "feature_schema": {
+    "version": "crr-investigation-features-v1",
+    "names": [
+      "cost",
+      "budget",
+      "cost_over_budget",
+      "n_states",
+      "n_observations",
+      "prior_entropy",
+      "payoff_spread",
+      "has_observation_model",
+      "action_position"
+    ]
+  },
+  "preprocessing": {
+    "mean": [
+      17.073809523809523,
+      229.27857142857144,
+      0.0917568637263641,
+      2.4785714285714286,
+      0.6666666666666666,
+      1.1424804078595745,
+      141.35476190476192,
+      0.3333333333333333,
+      0.5
+    ],
+    "std": [
+      16.985898346286707,
+      92.18406027827021,
+      0.11197636246813568,
+      0.49954060528302463,
+      0.9428090415820634,
+      0.29644418130093153,
+      145.04846595991378,
+      0.4714045207910317,
+      0.408248290463863
+    ]
+  },
+  "parameters": {
+    "intercept": -16.09758333333333,
+    "weights": [
+      -13.42180852332681,
+      -1.0432455167767347,
+      -5.158474122281601,
+      1.0313407102955372,
+      0.5966403829757868,
+      -1.8420159369562104,
+      -0.8510238027630865,
+      0.5966403829757881,
+      -2.059782200637325
+    ]
+  },
+  "training_config": {
+    "algorithm": "ridge",
+    "lambda": 10.0,
+    "seed": 20261215,
+    "group_count": 200,
+    "split_ratios": [
+      0.7,
+      0.15,
+      0.15
+    ]
+  },
+  "dataset_digest": "c500059247a6b0c6e3a661aea2f80bbc0f34092ee9ca701234eb2da8e74c1bb5",
+  "split_digest": "73d5ff98404229c652d9a8402ed3653ea3d9a3c25b3db33ecfab0e18526adfd4",
+  "evaluation": {
+    "dev": {
+      "lambda": 10.0,
+      "mean_regret": 12.773583333333335
+    },
+    "heldout": {
+      "groups": 30,
+      "learned_regret": {
+        "mean": 7.914583333333334,
+        "median": 0.0,
+        "worst": 76.35
+      },
+      "fixed_order_regret": {
+        "mean": 31.21075,
+        "median": 18.0,
+        "worst": 140.625
+      },
+      "lowest_cost_regret": {
+        "mean": 5.8425,
+        "median": 0.0,
+        "worst": 74.35
+      },
+      "oracle_policy_regret": {
+        "mean": 0.0,
+        "median": 0.0,
+        "worst": 0.0
+      },
+      "correct_selection_rate": 0.6666666666666666,
+      "appropriate_stopping_rate": 0.8260869565217391,
+      "stop_scenarios": 23,
+      "expenditure_learned": 19.0,
+      "expenditure_oracle": 139.0,
+      "mandatory_constraint_violations": 0,
+      "budget_violations": 0
+    }
+  },
+  "scope": "synthetic-oracle-supervised investigation selection",
+  "admission_status": "RESEARCH_ONLY",
+  "notes": "Advisory only. Never reintroduces an action excluded by mandatory constraints. Not admissible for authoritative use without review."
+}
