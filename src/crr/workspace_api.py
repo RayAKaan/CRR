@@ -2114,7 +2114,8 @@ def workspace_section(
         rows = (
             "".join(
                 f"<tr><td>{_esc(d.id)}</td><td>{_esc(d.required_state)}</td>"
-                f"<td>{_esc(d.quantity_target_value)} {_esc(d.unit)}</td><td>{_esc(d.status)}</td></tr>"
+                f"<td>{_esc(d.quantity_target_value)} {_esc(d.unit)}</td>"
+                f"<td>{_esc(d.status)}</td></tr>"
                 for d in session.scalars(select(Demand).where(Demand.organization_id == org)).all()
             )
             or '<tr><td colspan="4">none yet</td></tr>'
