@@ -22,13 +22,12 @@ import json
 import os
 import subprocess
 import sys
-import time
 from datetime import UTC, datetime, timedelta
 
 sys.path.insert(0, "src")
 sys.path.insert(0, "scripts")
 
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 PY = sys.executable
@@ -53,7 +52,7 @@ def _setup():
     cfg = Config("alembic.ini")
     cfg.set_main_option("sqlalchemy.url", DB_URL)
     command.upgrade(cfg, "head")
-    from crr.models import APIKey, Actor, Base, Organization
+    from crr.models import Actor, APIKey, Base, Organization
 
     eng = create_engine(DB_URL)
     Base.metadata.create_all(eng)
@@ -89,8 +88,9 @@ def _setup():
 
 
 def _client(f):
-    from crr.api import create_app
     from fastapi.testclient import TestClient
+
+    from crr.api import create_app
 
     return TestClient(create_app(session_factory=f))
 
