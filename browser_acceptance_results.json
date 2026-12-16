@@ -33,6 +33,21 @@
       "detail": ""
     },
     {
+      "check": "dataset A loaded via UI",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "assessment produces candidate results",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "workspace data persisted after reload",
+      "passed": true,
+      "detail": ""
+    },
+    {
       "check": "Arabic page renders RTL",
       "passed": true,
       "detail": "dir attr"
@@ -48,6 +63,6 @@
       "detail": "http://127.0.0.1:8390/workspace/login"
     }
   ],
-  "passed": 9,
-  "total": 9
+  "passed": 12,
+  "total": 12
 }
