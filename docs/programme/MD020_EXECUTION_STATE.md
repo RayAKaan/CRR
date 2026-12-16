@@ -72,3 +72,9 @@ registry for disconnected controls (P20-02).
 - P20-04: W1 browser journey verified 12/12 PASS (UI dataset load, real assessment, reload persistence) - commit bf5bae9.
 - P20-10: deterministic performance scaling 10..100000 records executed, 0 errors - commit 814d9fc.
 - Pending: P20-06 process-level worker experiments (Docker daemon was down), W2-W6, scientific A-G evaluation, P20-11 final acceptance.
+
+## Update (P20-06 + acceptance)
+- P20-06: process-level worker experiments 7/7 PASS against PostgreSQL (commit 2ca98bf); evidence p20_worker_experiments.json.
+- Defect fixed: date-fragile offer fixture (hardcoded valid_until 2026-12-15); now relative and bounded within the opportunity window (1ced7c3). crr_ctl worker kinds now include MONITORING_REASSESSMENT.
+- MD020_FINAL_REPORT.md records the incremental acceptance matrix (A-R sections) with honest PARTIAL statuses.
+- Next operations: W2-W6 browser assertions; scientific A-G evaluation with pinned revision; final full regression; regenerate recovery bundle; MD020_FINAL_REPORT final pass.
