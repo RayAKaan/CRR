@@ -66,3 +66,9 @@ registry for disconnected controls (P20-02).
 - W1 browser flow extension added to scripts/lc14_browser_test.py (dataset load via UI, real assessment run, reload persistence) - NOT YET RUN: the local machine is under heavy load from unrelated processes and SQLite seeding hangs on the first migration (observed >10 min vs ~90 s previously).
 - Cloud authority closure committed at 1bdf121; checkpoint doc at 4125dbf.
 - Next operation when the environment is responsive: re-seed a demo SQLite DB (`CRR_DATABASE_URL=sqlite:///H:/CRR/br.env.db python scripts/demo_seed.py`), start `uvicorn crr.api:app --port 8390`, run `python scripts/lc14_browser_test.py`, then continue W2-W6.
+
+## Update (this session)
+- Migration hang investigated: scripts/probe_migration_timing.py shows all 24 migrations take 30.4s on a fresh SQLite DB - the earlier hang was resource pressure, not a migration defect. Demo DB re-seeded successfully once memory recovered.
+- P20-04: W1 browser journey verified 12/12 PASS (UI dataset load, real assessment, reload persistence) - commit bf5bae9.
+- P20-10: deterministic performance scaling 10..100000 records executed, 0 errors - commit 814d9fc.
+- Pending: P20-06 process-level worker experiments (Docker daemon was down), W2-W6, scientific A-G evaluation, P20-11 final acceptance.
