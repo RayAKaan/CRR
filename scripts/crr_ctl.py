@@ -125,7 +125,11 @@ def cmd_start(args) -> int:
     _pid_file("app").write_text(str(app.pid))
 
     if not args.no_worker:
-        worker_kinds = os.getenv("CRR_WORKER_KINDS", "EVSI,PORTFOLIO_OPTIMIZE")
+        # Default kinds cover the durable dispatch registry (cloud_durable.DISPATCH):
+        # computational jobs plus change-driven monitoring reassessment.
+        worker_kinds = os.getenv(
+            "CRR_WORKER_KINDS", "EVSI,PORTFOLIO_OPTIMIZE,MONITORING_REASSESSMENT"
+        )
         worker = subprocess.Popen(
             [PY, str(ROOT / "scripts" / "cloud_worker.py"), "--kinds", worker_kinds,
              "--poll-seconds", "3"],

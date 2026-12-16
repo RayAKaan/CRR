@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 
 from fastapi.testclient import TestClient
@@ -124,8 +124,8 @@ def offer_payload(org_id: str = "org_a") -> dict:
         "timing_terms": {"delivery": "2026-12"},
         "route_assumptions": {"opportunity_version": 1},
         "conditions": {"inspection": "required"},
-        "valid_from": "2026-10-18T12:00:00Z",
-        "valid_until": "2026-12-15T23:59:59Z",
+        "valid_from": (datetime.now(UTC) - timedelta(days=1)).isoformat(),
+        "valid_until": (datetime.now(UTC) + timedelta(days=10)).isoformat(),
         "provenance": {"source_type": "TEST"},
         "status": "OPEN",
     }
