@@ -1,0 +1,92 @@
+{
+  "A_two_workers_compete": {
+    "job": {
+      "id": "jobA",
+      "status": "SUCCEEDED",
+      "attempts": 1,
+      "fencing": 1,
+      "result": {
+        "evsi": "4"
+      },
+      "owner": null,
+      "lease": null
+    },
+    "workers_that_processed": 1,
+    "passed": true
+  },
+  "B_lease_recovery": {
+    "claimed_fencing": 1,
+    "recovered": {
+      "REQUEUED": [
+        "jobB"
+      ],
+      "FAILED": []
+    },
+    "job_after": {
+      "id": "jobB",
+      "status": "QUEUED",
+      "attempts": 1,
+      "fencing": 1,
+      "result": null,
+      "owner": null,
+      "lease": null
+    },
+    "passed": true
+  },
+  "C_reclaimed_completes": {
+    "job": {
+      "id": "jobB",
+      "status": "SUCCEEDED",
+      "attempts": 2,
+      "fencing": 2,
+      "result": {
+        "evsi": "4"
+      },
+      "owner": null,
+      "lease": null
+    },
+    "worker": "worker worker-2cf5f3d6 started; kinds=['EVSI', 'PORTFOLIO_OPTIMIZE', 'MONITORING_REASSESSMENT']; recovered={'REQUEUED': [], 'FAILED': []}\nworker worker-2cf5f3d6: one-shot processed a job\n",
+    "passed": true
+  },
+  "D_stale_rejected": {
+    "old_fencing": 1,
+    "new_fencing": 2,
+    "stale_rejected": true,
+    "final_result": {
+      "valid": true
+    },
+    "passed": true
+  },
+  "E_cancel_queued": {
+    "cancel_status": "CANCELLED",
+    "job": {
+      "id": "jobE",
+      "status": "CANCELLED",
+      "attempts": 0,
+      "fencing": 0,
+      "result": null,
+      "owner": null,
+      "lease": null
+    },
+    "worker": "['EVSI', 'PORTFOLIO_OPTIMIZE', 'MONITORING_REASSESSMENT']; recovered={'REQUEUED': [], 'FAILED': []}\nworker worker-557d1ff2: one-shot no job available\n",
+    "passed": true
+  },
+  "F_retry_exhaustion": {
+    "job": {
+      "id": "jobF",
+      "status": "FAILED",
+      "attempts": 1,
+      "fencing": 1,
+      "result": null,
+      "owner": null,
+      "lease": null
+    },
+    "worker": "worker worker-e55e8383 started; kinds=['EVSI', 'PORTFOLIO_OPTIMIZE', 'MONITORING_REASSESSMENT']; recovered={'REQUEUED': [], 'FAILED': []}\nworker worker-e55e8383: one-shot processed a job\n",
+    "passed": true
+  },
+  "G_restart_persistence": {
+    "before": "QUEUED",
+    "after": "SUCCEEDED",
+    "passed": true
+  }
+}
