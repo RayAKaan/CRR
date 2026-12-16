@@ -1,0 +1,127 @@
+{
+  "generated_at": "2026-12-16T06:15:20.708739+00:00",
+  "backend": "SQLite (in-memory, StaticPool)",
+  "note": "deterministic computation only; no AI inference. Environment: Ryzen 3 3100, 16 GB RAM under concurrent unrelated load.",
+  "scales": [
+    {
+      "records": 10,
+      "retrieval": {
+        "reps": 20,
+        "median_ms": 0.39,
+        "p95_ms": 0.6,
+        "errors": 0
+      },
+      "demand_count_query": {
+        "reps": 20,
+        "median_ms": 0.2,
+        "p95_ms": 1.14,
+        "errors": 0
+      },
+      "core_candidate_generation": {
+        "reps": 1,
+        "median_ms": 5.33,
+        "p95_ms": 5.33,
+        "errors": 0,
+        "candidates_returned": 10,
+        "truncated": false,
+        "top_mem_kb": 14.1
+      }
+    },
+    {
+      "records": 100,
+      "retrieval": {
+        "reps": 20,
+        "median_ms": 1.0,
+        "p95_ms": 2.14,
+        "errors": 0
+      },
+      "demand_count_query": {
+        "reps": 20,
+        "median_ms": 0.16,
+        "p95_ms": 0.21,
+        "errors": 0
+      },
+      "core_candidate_generation": {
+        "reps": 1,
+        "median_ms": 8.56,
+        "p95_ms": 8.56,
+        "errors": 0,
+        "candidates_returned": 25,
+        "truncated": false,
+        "top_mem_kb": 29.2
+      }
+    },
+    {
+      "records": 1000,
+      "retrieval": {
+        "reps": 20,
+        "median_ms": 1.11,
+        "p95_ms": 2.1,
+        "errors": 0
+      },
+      "demand_count_query": {
+        "reps": 20,
+        "median_ms": 0.22,
+        "p95_ms": 0.37,
+        "errors": 0
+      },
+      "core_candidate_generation": {
+        "reps": 1,
+        "median_ms": 10.6,
+        "p95_ms": 10.6,
+        "errors": 0,
+        "candidates_returned": 25,
+        "truncated": false,
+        "top_mem_kb": 27.2
+      }
+    },
+    {
+      "records": 10000,
+      "retrieval": {
+        "reps": 20,
+        "median_ms": 1.26,
+        "p95_ms": 2.53,
+        "errors": 0
+      },
+      "demand_count_query": {
+        "reps": 20,
+        "median_ms": 0.85,
+        "p95_ms": 1.35,
+        "errors": 0
+      },
+      "core_candidate_generation": {
+        "reps": 1,
+        "median_ms": 12.77,
+        "p95_ms": 12.77,
+        "errors": 0,
+        "candidates_returned": 25,
+        "truncated": false,
+        "top_mem_kb": 27.5
+      }
+    },
+    {
+      "records": 100000,
+      "retrieval": {
+        "reps": 20,
+        "median_ms": 1.09,
+        "p95_ms": 1.57,
+        "errors": 0
+      },
+      "demand_count_query": {
+        "reps": 20,
+        "median_ms": 5.62,
+        "p95_ms": 5.82,
+        "errors": 0
+      },
+      "core_candidate_generation": {
+        "reps": 1,
+        "median_ms": 12.12,
+        "p95_ms": 12.12,
+        "errors": 0,
+        "candidates_returned": 25,
+        "truncated": false,
+        "top_mem_kb": 27.2
+      }
+    }
+  ]
+}
