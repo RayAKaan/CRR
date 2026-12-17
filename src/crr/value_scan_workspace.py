@@ -1,82 +1,174 @@
-"""CRR Workspace - Value Scan customer pages (server-rendered HTML).
+"""CRR Value Scan web surface - supplied frontend integrated with the real backend.
 
-One complete customer workflow for a factory operator comparing one recurring
-lot: entry -> input (validated) -> results (explained) -> sensitivity -> report.
-Synthetic data only; no transaction execution; no AI on the decision path.
+Two modes of the same supplied single-page frontend:
+
+- Public preview (`/value-scan`): fully self-contained and synthetic. The landing,
+  six-part tour, FAQ and the example comparison use the bundled local engine only.
+  No tenant key is ever placed in markup and no intake runs against the server.
+- Authenticated Workspace (`/workspace/value-scan`): the same visual design and
+  interactions, but the workspace screens are bound to the authoritative backend
+  through same-origin, cookie-authenticated JSON endpoints that reuse the exact
+  Decimal engine, validation, idempotency and tenant scoping of `/v1/value-scans`.
+
+No credential is stored in JavaScript or in the URL. The HttpOnly workspace cookie
+is the only session, so the browser script calls same-origin bridge routes rather
+than the bearer-authenticated REST API directly.
 """
 
 from __future__ import annotations
 
 import json
-from datetime import UTC, date, datetime
-from decimal import Decimal
-from typing import Annotated
+from datetime import UTC, datetime
+from typing import Annotated, Any
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from crr.models import OutboxEvent
-from crr.value_scan import (
-    ValueScanError,
-    ValueScanInput,
-    evaluate,
-    sample_inputs,
-)
+from crr.value_scan import ValueScanError, ValueScanInput, evaluate
+from crr.value_scan_api import ValueScanCreate, _build_inputs
 from crr.value_scan_model import ValueScan
-from crr.workspace_api import (
-    _api,
-    _esc,
-    _form,
-    _page,
-    _require,
-)
+from crr.workspace_api import _api, _esc, _require
 
 router = APIRouter()
 
-DISCLAIMER_VS = (
-    "Synthetic decision support. Not a confirmed buyer, not legal or regulatory approval, "
-    "not guaranteed profit and not an executable trade. Figures are SAR per month for one lot."
-)
-
-INPUT_FIELDS = [
-    ("lot_id", "Lot reference", "text", ""),
-    ("grade", "Material grade", "text", "HDPE offcut"),
-    ("form", "Form", "text", "baled"),
-    ("contamination", "Contamination", "text", "clean"),
-    ("location", "Location", "text", "Riyadh"),
-    ("currency", "Currency", "text", "SAR"),
-    ("monthly_tonnes", "Monthly input tonnes", "text", "20"),
-    ("baseline_net_per_tonne", "Current net SAR / input tonne", "text", "700"),
-    ("direct_net_per_tonne", "Direct offer net SAR / input tonne (blank = none)", "text", "760"),
-    ("sorted_price_per_accepted_tonne", "Sorted price SAR / accepted tonne", "text", "1100"),
-    ("yield_percent", "Accepted yield %", "text", "90"),
-    ("sorting_per_input_tonne", "Sorting SAR / input tonne", "text", "100"),
-    ("freight_per_lot", "Freight SAR / lot (blank = unknown)", "text", "1800"),
-    ("residue_per_rejected_tonne", "Residue cost SAR / rejected tonne", "text", "0"),
-    ("capacity_accepted_tonnes", "Buyer capacity (accepted tonnes)", "text", "20"),
-    ("sorted_quote_valid_until", "Sorted quote valid until (YYYY-MM-DD)", "date", ""),
-]
+STATIC_URL = "/workspace/value-scan/static"
 
 
-def _vs_nav() -> str:
-    return (
-        '<div class="card"><p>'
-        '<a href="/workspace/value-scan">Value Scan home</a> · '
-        '<a href="/workspace/value-scan/new">New scan</a> · '
-        '<a href="/workspace/datasets">Datasets</a></p></div>'
+def _index_html(*, server_mode: bool, bootstrap: dict[str, Any] | None = None) -> str:
+    boot = json.dumps(bootstrap or {}, default=str)
+    mode = "true" if server_mode else "false"
+    return f"""<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRR - Value Scan</title><meta name="theme-color" content="#061410">
+<link rel="stylesheet" href="{STATIC_URL}/style.css">
+<script>window.CRR_SERVER_MODE = {mode}; window.CRR_BOOTSTRAP = {boot};</script>
+</head><body>
+<div id="app"></div><dialog id="modal"></dialog><div id="notice" role="status"></div>
+<script src="{STATIC_URL}/engine.js"></script><script src="{STATIC_URL}/app.js"></script>
+</body></html>"""
+
+
+@router.get("/value-scan", response_class=HTMLResponse)
+def value_scan_preview():
+    """Public, self-contained synthetic preview - no backend intake, no key."""
+    return HTMLResponse(_index_html(server_mode=False))
+
+
+def _scan_summary(row: ValueScan) -> dict[str, Any]:
+    return {
+        "id": row.id,
+        "lot_id": row.lot_id,
+        "winner": row.winner,
+        "uplift": row.uplift,
+        "status": row.status,
+        "stale": row.stale,
+        "created_at": row.created_at.isoformat(),
+        "t": (row.inputs or {}).get("monthly_tonnes"),
+    }
+
+
+def _scan_full(row: ValueScan) -> dict[str, Any]:
+    data = _scan_summary(row)
+    data.update(
+        {
+            "inputs": row.inputs,
+            "result": row.result,
+            "scenario_id": row.scenario_id,
+            "calculation_version": row.calculation_version,
+            "currency": row.currency,
+        }
+    )
+    return data
+
+
+@router.get("/workspace/value-scan", response_class=HTMLResponse)
+def value_scan_workspace_app(
+    request: Request, session: Annotated[Session, Depends(_api().db_session)]
+):
+    principal, redirect = _require(request, session)
+    if redirect is not None:
+        return redirect
+    rows = session.scalars(
+        select(ValueScan)
+        .where(ValueScan.organization_id == principal.organization_id)
+        .order_by(ValueScan.created_at.desc())
+        .limit(50)
+    ).all()
+    return HTMLResponse(
+        _index_html(server_mode=True, bootstrap={"scans": [_scan_summary(r) for r in rows]})
     )
 
 
-def _persist(
-    session: Session,
-    principal,
-    inputs: ValueScanInput,
-    result,
-    now: datetime,
-) -> ValueScan:
+# --- cookie-authenticated JSON bridge (same service as /v1) ------------------------
+
+
+def _require_json(request: Request, session: Session):
+    principal = _api().Principal
+    raw = request.cookies.get("crr_ws")
+    from hashlib import sha256
+
+    from crr.models import Actor, APIKey
+    from crr.security import key_is_usable
+
+    if not raw:
+        return None
+    key = session.scalar(
+        select(APIKey).where(
+            APIKey.secret_hash == sha256(raw.encode("utf-8")).hexdigest(),
+            APIKey.revoked.is_(False),
+        )
+    )
+    if key is None or not key_is_usable(key):
+        return None
+    actor = session.scalar(
+        select(Actor).where(
+            Actor.id == key.actor_id,
+            Actor.organization_id == key.organization_id,
+            Actor.active.is_(True),
+        )
+    )
+    if actor is None or ("assessments:compute" not in key.scopes and "admin:*" not in key.scopes):
+        return None
+    return principal(key.organization_id, key.actor_id, key.scopes)
+
+
+def _unauthorized() -> JSONResponse:
+    return JSONResponse({"error": {"code": "AUTHENTICATION_REQUIRED"}}, status_code=401)
+
+
+@router.get("/workspace/value-scan/api/scans")
+def api_list(request: Request, session: Annotated[Session, Depends(_api().db_session)]):
+    principal = _require_json(request, session)
+    if principal is None:
+        return _unauthorized()
+    rows = session.scalars(
+        select(ValueScan)
+        .where(ValueScan.organization_id == principal.organization_id)
+        .order_by(ValueScan.created_at.desc())
+        .limit(100)
+    ).all()
+    return {"scans": [_scan_summary(r) for r in rows]}
+
+
+@router.post("/workspace/value-scan/api/scans")
+async def api_create(request: Request, session: Annotated[Session, Depends(_api().db_session)]):
+    principal = _require_json(request, session)
+    if principal is None:
+        return _unauthorized()
+    try:
+        body = ValueScanCreate(**await request.json())
+        inputs = _build_inputs(body)
+        result = evaluate(inputs, today=datetime.now(UTC).date())
+    except (ValueScanError, ValueError, TypeError) as exc:
+        return JSONResponse(
+            {"error": {"code": "VALUE_SCAN_INVALID", "message": str(exc)}}, status_code=422
+        )
+    now = datetime.now(UTC)
     prior_active = (
         session.scalar(
             select(ValueScan)
@@ -135,157 +227,11 @@ def _persist(
             schema_version="0.1",
         )
     )
-    return row
-
-
-@router.get("/workspace/value-scan", response_class=HTMLResponse)
-def value_scan_home(request: Request, session: Annotated[Session, Depends(_api().db_session)]):
-    principal, redirect = _require(request, session)
-    if redirect is not None:
-        return redirect
-    saved = session.scalars(
-        select(ValueScan)
-        .where(ValueScan.organization_id == principal.organization_id)
-        .order_by(ValueScan.created_at.desc())
-        .limit(20)
-    ).all()
-    rows = (
-        "".join(
-            f"<tr><td><a href='/workspace/value-scan/{_esc(r.id)}'>{_esc(r.id)}</a></td>"
-            f"<td>{_esc(r.lot_id or '—')}</td><td>{_esc(r.winner)}</td>"
-            f"<td>{_esc(r.uplift)}</td><td>{_esc(r.status)}</td>"
-            f"<td>{_esc(r.created_at.isoformat())}</td></tr>"
-            for r in saved
-        )
-        or '<tr><td colspan="6">No saved comparisons yet.</td></tr>'
-    )
-    body = f"""
-<div class="card"><h2>Value Scan</h2>
-<p>Compare what you get today with a direct offer and with sorting the lot first.
-One lot, one comparison, one action. Everything here is synthetic.</p>
-<form method="post" action="/workspace/value-scan/sample">
-<button type="submit">Try the sample</button></form>
-<p><a href="/workspace/value-scan/new">Start a new scan</a></p></div>
-<div class="card"><h2>Saved comparisons</h2>
-<table><tr><th>id</th><th>lot</th><th>winner</th><th>uplift SAR/month</th>
-<th>status</th><th>created</th></tr>{rows}</table></div>
-<div class="card"><p class="muted">{_esc(DISCLAIMER_VS)}</p></div>
-{_vs_nav()}"""
-    return _page("Value Scan", body)
-
-
-def _render_form(values: dict[str, str], error: str = "") -> HTMLResponse:
-    fields = "".join(
-        f"<label>{_esc(label)}"
-        f"<input name='{name}' type='{typ}' value='{_esc(values.get(name, default))}'></label>"
-        for name, label, typ, default in INPUT_FIELDS
-    )
-    err = (
-        f"<div class='card' style='border-color:#a12020;color:#a12020'><p>{_esc(error)}</p></div>"
-        if error
-        else ""
-    )
-    body = f"""
-{err}
-<div class="card"><h2>New scan</h2>
-<p class="muted">Leave freight blank if unknown - an unknown freight excludes the sorted route
-rather than assuming it free. Blank direct offer means no direct option.</p>
-<form method="post" action="/workspace/value-scan">
-{fields}
-<label><input type="checkbox" name="grade_accepted" value="1" checked>
-Buyer accepts the sorted grade</label>
-<label><input type="checkbox" name="sorted_quote_valid" value="1" checked>
-Sorted quote is still valid</label>
-<button type="submit">Compare options</button></form></div>
-<div class="card"><p class="muted">{_esc(DISCLAIMER_VS)}</p></div>
-{_vs_nav()}"""
-    return _page("New Value Scan", body)
-
-
-@router.get("/workspace/value-scan/new", response_class=HTMLResponse)
-def value_scan_new(request: Request, session: Annotated[Session, Depends(_api().db_session)]):
-    principal, redirect = _require(request, session)
-    if redirect is not None:
-        return redirect
-    sample = sample_inputs().canonical()
-    prefill = {k: ("" if sample.get(k) is None else str(sample.get(k))) for k in sample}
-    return _render_form(prefill)
-
-
-def _input_from_form(form: dict[str, str]) -> ValueScanInput:
-    def opt(key):
-        v = form.get(key, "").strip()
-        return v or None
-
-    valid_until = None
-    if form.get("sorted_quote_valid_until", "").strip():
-        try:
-            valid_until = date.fromisoformat(form["sorted_quote_valid_until"].strip())
-        except ValueError as exc:
-            raise ValueScanError("Sorted quote valid-until must be YYYY-MM-DD.") from exc
-    return ValueScanInput(
-        monthly_tonnes=Decimal(form.get("monthly_tonnes", "").strip()),
-        baseline_net_per_tonne=Decimal(form.get("baseline_net_per_tonne", "").strip()),
-        direct_net_per_tonne=(
-            Decimal(opt("direct_net_per_tonne")) if opt("direct_net_per_tonne") else None
-        ),
-        sorted_price_per_accepted_tonne=Decimal(
-            form.get("sorted_price_per_accepted_tonne", "").strip()
-        ),
-        yield_percent=Decimal(form.get("yield_percent", "").strip()),
-        sorting_per_input_tonne=Decimal(form.get("sorting_per_input_tonne", "0").strip() or "0"),
-        freight_per_lot=(Decimal(opt("freight_per_lot")) if opt("freight_per_lot") else None),
-        residue_per_rejected_tonne=Decimal(
-            form.get("residue_per_rejected_tonne", "0").strip() or "0"
-        ),
-        capacity_accepted_tonnes=(
-            Decimal(opt("capacity_accepted_tonnes")) if opt("capacity_accepted_tonnes") else None
-        ),
-        grade_accepted=bool(form.get("grade_accepted")),
-        sorted_quote_valid=bool(form.get("sorted_quote_valid")),
-        sorted_quote_valid_until=valid_until,
-        currency=(form.get("currency", "SAR") or "SAR").strip().upper()[:3],
-        lot_id=form.get("lot_id", "").strip(),
-        grade=form.get("grade", "").strip(),
-        form=form.get("form", "").strip(),
-        contamination=form.get("contamination", "").strip(),
-        location=form.get("location", "").strip(),
-    )
-
-
-@router.post("/workspace/value-scan/sample")
-def value_scan_sample(request: Request, session: Annotated[Session, Depends(_api().db_session)]):
-    principal, redirect = _require(request, session)
-    if redirect is not None:
-        return redirect
-    now = datetime.now(UTC)
-    inputs = sample_inputs()
-    result = evaluate(inputs, today=now.date())
-    row = _persist(session, principal, inputs, result, now)
     session.commit()
-    return RedirectResponse(f"/workspace/value-scan/{row.id}", status_code=303)
+    return JSONResponse(_scan_full(row), status_code=201)
 
 
-@router.post("/workspace/value-scan")
-async def value_scan_submit(
-    request: Request, session: Annotated[Session, Depends(_api().db_session)]
-):
-    principal, redirect = _require(request, session)
-    if redirect is not None:
-        return redirect
-    form = await _form(request)
-    try:
-        inputs = _input_from_form(form)
-        result = evaluate(inputs, today=datetime.now(UTC).date())
-    except (ValueScanError, ValueError, ArithmeticError) as exc:
-        return _render_form(form, error=f"Check your inputs: {exc}")
-    now = datetime.now(UTC)
-    row = _persist(session, principal, inputs, result, now)
-    session.commit()
-    return RedirectResponse(f"/workspace/value-scan/{row.id}", status_code=303)
-
-
-def _find_scan(session: Session, principal, scan_id: str) -> ValueScan | None:
+def _find(session: Session, principal, scan_id: str) -> ValueScan | None:
     return session.scalar(
         select(ValueScan).where(
             ValueScan.organization_id == principal.organization_id, ValueScan.id == scan_id
@@ -293,211 +239,116 @@ def _find_scan(session: Session, principal, scan_id: str) -> ValueScan | None:
     )
 
 
-def _option_rows(result: dict) -> str:
-    rows = []
-    for o in result["options"]:
-        net = o["net"] if o["net"] is not None else "Excluded"
-        rows.append(
-            f"<tr><td><b>{_esc(o['route'])}</b></td><td>{_esc(o['status'])}</td>"
-            f"<td>{_esc(net)}</td><td>{_esc(o['reason'])}</td></tr>"
-        )
-    return "".join(rows)
-
-
-@router.get("/workspace/value-scan/{scan_id}", response_class=HTMLResponse)
-def value_scan_result(
+@router.get("/workspace/value-scan/api/scans/{scan_id}")
+def api_get(
     scan_id: str, request: Request, session: Annotated[Session, Depends(_api().db_session)]
 ):
-    principal, redirect = _require(request, session)
-    if redirect is not None:
-        return redirect
-    row = _find_scan(session, principal, scan_id)
+    principal = _require_json(request, session)
+    if principal is None:
+        return _unauthorized()
+    row = _find(session, principal, scan_id)
     if row is None:
-        return _page("Not found", "<p>No such scan in your tenant.</p>", status_code=404)
-    result = row.result
-    stale_banner = (
-        '<div class="card" style="border-color:#b42318;color:#b42318">'
-        "<p>This comparison has been superseded by a newer scan for the same lot. "
-        "It is kept for history but is stale.</p></div>"
-        if row.stale
-        else ""
-    )
-    excluded = ", ".join(result.get("excluded", [])) or "none"
-    switch = result.get("switch_points") or {}
-    switch_txt = ""
-    if "freight_per_lot" in switch:
-        switch_txt = (
-            f"Sorted ties the best of current/direct at freight of "
-            f"SAR {_esc(switch['freight_per_lot']['ties_best_alternative_at'])} per lot. "
-            "A negative threshold means sorting cannot win even at zero freight."
-        )
-    elif "yield_fraction" in switch:
-        switch_txt = (
-            f"Sorted ties the best alternative at an accepted yield of "
-            f"{_esc(switch['yield_fraction']['as_percent'])}%."
-        )
-    gap = result.get("runner_up_gap")
-    freight_val = _esc(row.inputs.get("freight_per_lot") or "")
-    yield_val = _esc(row.inputs.get("yield_percent"))
-    body = f"""
-{stale_banner}
-<div class="card"><h2>{_esc(row.lot_id or "Lot comparison")}</h2>
-<p class="muted">Scenario {_esc(row.scenario_id)} · calculation {_esc(row.calculation_version)} ·
-saved {_esc(row.created_at.isoformat())} · version {row.version} · status {_esc(row.status)}</p>
-<p><b>Recommended:</b> {_esc(result["recommended"])}. {_esc(result["recommendation_text"])}</p>
-<p><b>Incremental net vs today:</b> {_esc(row.uplift)} {_esc(row.currency)} / month ·
-<b>runner-up gap:</b> {_esc(gap if gap is not None else "single option")}</p>
-<p><b>Key uncertainty:</b> {_esc(result["key_uncertainty"])}<br>
-<b>Next action:</b> {_esc(result["next_action"])}</p></div>
-<div class="card"><h3>Options (SAR per month)</h3>
-<table><tr><th>route</th><th>status</th><th>net</th><th>reason</th></tr>
-{_option_rows(result)}</table>
-<p class="muted">Winner(s): {_esc(result["winner"])} ·
-excluded from ranking: {_esc(excluded)}. Alternatives are never summed.</p></div>
-<div class="card"><h3>Sensitivity</h3><p>{_esc(switch_txt or "No switch point available.")}</p>
-<form method="get" action="/workspace/value-scan/{_esc(row.id)}/sensitivity">
-<label>Freight per lot <input name="freight_per_lot" value="{freight_val}"></label>
-<label>Accepted yield % <input name="yield_percent" value="{yield_val}"></label>
-<button type="submit">Recompute (not saved)</button></form></div>
-<div class="card"><p><a href="/workspace/value-scan/{_esc(row.id)}/report">Printable report</a> ·
-<a href="/workspace/value-scan/{_esc(row.id)}/export.json">Export JSON</a></p></div>
-<div class="card"><p class="muted">{_esc(DISCLAIMER_VS)}</p></div>
-{_vs_nav()}"""
-    return _page("Value Scan result", body)
+        return JSONResponse({"error": {"code": "NOT_FOUND"}}, status_code=404)
+    return _scan_full(row)
 
 
-@router.get("/workspace/value-scan/{scan_id}/sensitivity", response_class=HTMLResponse)
-def value_scan_sensitivity(
+@router.get("/workspace/value-scan/api/scans/{scan_id}/sensitivity")
+def api_sensitivity(
     scan_id: str,
     request: Request,
     session: Annotated[Session, Depends(_api().db_session)],
     freight_per_lot: str | None = None,
     yield_percent: str | None = None,
 ):
-    principal, redirect = _require(request, session)
-    if redirect is not None:
-        return redirect
-    row = _find_scan(session, principal, scan_id)
+    principal = _require_json(request, session)
+    if principal is None:
+        return _unauthorized()
+    row = _find(session, principal, scan_id)
     if row is None:
-        return _page("Not found", "<p>No such scan in your tenant.</p>", status_code=404)
+        return JSONResponse({"error": {"code": "NOT_FOUND"}}, status_code=404)
     raw = dict(row.inputs)
-    if freight_per_lot not in (None, ""):
+    if freight_per_lot == "none":
+        raw["freight_per_lot"] = None
+    elif freight_per_lot not in (None, ""):
         raw["freight_per_lot"] = freight_per_lot
     if yield_percent not in (None, ""):
         raw["yield_percent"] = yield_percent
     try:
-        inputs = ValueScanInput(
-            monthly_tonnes=Decimal(raw["monthly_tonnes"]),
-            baseline_net_per_tonne=Decimal(raw["baseline_net_per_tonne"]),
-            direct_net_per_tonne=(
-                Decimal(raw["direct_net_per_tonne"]) if raw.get("direct_net_per_tonne") else None
-            ),
-            sorted_price_per_accepted_tonne=Decimal(raw["sorted_price_per_accepted_tonne"]),
-            yield_percent=Decimal(raw["yield_percent"]),
-            sorting_per_input_tonne=Decimal(raw["sorting_per_input_tonne"]),
-            freight_per_lot=(
-                Decimal(raw["freight_per_lot"]) if raw.get("freight_per_lot") else None
-            ),
-            residue_per_rejected_tonne=Decimal(raw["residue_per_rejected_tonne"]),
-            capacity_accepted_tonnes=(
-                Decimal(raw["capacity_accepted_tonnes"])
-                if raw.get("capacity_accepted_tonnes")
-                else None
-            ),
-            grade_accepted=bool(raw.get("grade_accepted", True)),
-            sorted_quote_valid=bool(raw.get("sorted_quote_valid", True)),
-            currency=raw.get("currency", "SAR"),
-            lot_id=raw.get("lot_id", ""),
-        )
+        inputs = ValueScanInput(**raw)
         result = evaluate(inputs, today=datetime.now(UTC).date())
-    except (ValueScanError, ArithmeticError) as exc:
-        return _page("Sensitivity failed", f"<p>Safe error: {_esc(exc)}</p>", status_code=400)
-    res = result.to_dict()
-    body = f"""
-<div class="card"><h2>Sensitivity (not saved)</h2>
-<p class="muted">Recomputed from scan {_esc(row.id)} with overrides
-freight={_esc(freight_per_lot or "(unchanged)")}, yield={_esc(yield_percent or "(unchanged)")}.
-The saved scan is unchanged and remains authoritative.</p>
-<p><b>Recommended:</b> {_esc(res["recommended"])}. {_esc(res["recommendation_text"])}</p>
-<p><b>Incremental net:</b> {_esc(res["uplift"])} {_esc(res["currency"])} / month</p>
-<table><tr><th>route</th><th>status</th><th>net</th><th>reason</th></tr>{_option_rows(res)}</table></div>
-<div class="card"><p>
-<a href="/workspace/value-scan/{_esc(row.id)}">Back to saved scan</a></p></div>"""
-    return _page("Value Scan sensitivity", body)
+    except (ValueScanError, ValueError, TypeError) as exc:
+        return JSONResponse(
+            {"error": {"code": "VALUE_SCAN_INVALID", "message": str(exc)}}, status_code=422
+        )
+    return {
+        "sensitivity": True,
+        "source_scan_id": row.id,
+        "overrides": {"freight_per_lot": freight_per_lot, "yield_percent": yield_percent},
+        "result": result.to_dict(),
+        "note": "Recomputation only; the saved scan is unchanged.",
+    }
 
 
-@router.get("/workspace/value-scan/{scan_id}/report", response_class=HTMLResponse)
-def value_scan_report(
+@router.get("/workspace/value-scan/report/{scan_id}", response_class=HTMLResponse)
+def api_report(
     scan_id: str, request: Request, session: Annotated[Session, Depends(_api().db_session)]
 ):
-    """Printable one-page management summary. Renders the SAVED snapshot, so a
-    later edit to a newer scan never changes this printed assessment."""
+    """Printable report of the AUTHORIZED saved snapshot (never a client payload)."""
     principal, redirect = _require(request, session)
     if redirect is not None:
         return redirect
-    row = _find_scan(session, principal, scan_id)
+    row = _find(session, principal, scan_id)
     if row is None:
-        return _page("Not found", "<p>No such scan in your tenant.</p>", status_code=404)
-    result = row.result
+        return HTMLResponse("<p>No such scan in your tenant.</p>", status_code=404)
+    r = row.result
     inp = row.inputs
-    rejected = [
-        f"{o['route']}: {o['reason']}" for o in result["options"] if o["status"] == "EXCLUDED"
-    ] or ["none"]
-    inputs_rows = "".join(
+    options = "".join(
+        f"<tr><td>{_esc(o['route'])}</td><td>{_esc(o['status'])}</td>"
+        f"<td>{_esc(o['net'] if o['net'] is not None else 'excluded')}</td>"
+        f"<td>{_esc(o['reason'])}</td></tr>"
+        for o in r["options"]
+    )
+    inp_rows = "".join(
         f"<tr><td>{_esc(k)}</td><td>{_esc(v if v is not None else 'unknown')}</td></tr>"
         for k, v in inp.items()
-        if v not in ("", None) or k in ("freight_per_lot",)
     )
-    report_option_rows = "".join(
-        f"<tr><td>{_esc(o['route'])}</td><td>{_esc(o['status'])}</td>"
-        f"<td>{_esc(o['net'] or 'excluded')}</td></tr>"
-        for o in result["options"]
-    )
-    body = f"""
-<div class="card" style="max-width:800px">
-<div style="display:flex;justify-content:space-between"><b>CRR / VALUE SCAN</b>
-<small class="muted">SYNTHETIC · NOT FOR EXECUTION</small></div>
-<h2>{_esc(row.lot_id or "Lot comparison")}</h2>
+    return HTMLResponse(
+        f"""<!doctype html><html><head><meta charset="utf-8"><title>CRR Value Scan report</title>
+<style>body{{font-family:system-ui;max-width:780px;margin:24px auto;color:#112e35}}
+h2{{margin:.2em 0}}table{{border-collapse:collapse;width:100%;margin:8px 0}}
+td,th{{border:1px solid #ccd9d3;padding:6px 8px;text-align:left;font-size:13px}}
+.muted{{color:#5b6472;font-size:12px}}.tag{{letter-spacing:1px;font-weight:700}}</style></head><body>
+<div class="tag">CRR / VALUE SCAN - SYNTHETIC</div>
+<h2>{_esc(row.result.get("recommended", ""))} - {_esc(row.lot_id or "Lot comparison")}</h2>
 <p class="muted">Scenario {_esc(row.scenario_id)} · calculation {_esc(row.calculation_version)} ·
-saved {_esc(row.created_at.isoformat())} · generated {_esc(datetime.now(UTC).isoformat())}</p>
-<h3>Decision</h3>
-<p><b>{_esc(result["recommended"])}</b> - {_esc(result["recommendation_text"])}</p>
-<p><b>Incremental net vs current:</b> {_esc(row.uplift)} {_esc(row.currency)} per month</p>
-<h3>Inputs</h3>
-<table>{inputs_rows}</table>
-<h3>Assumptions</h3>
-<ul><li>All accepted tonnes sell at the sorted price; no other incremental costs.</li>
-<li>Current and direct figures are already net per input tonne.</li>
-<li>Freight unknown excludes the sorted route (never treated as free).</li></ul>
-<h3>Rejected / excluded options</h3>
-<ul>{"".join(f"<li>{_esc(x)}</li>" for x in rejected)}</ul>
-<h3>Options (SAR per month)</h3>
-<table><tr><th>route</th><th>status</th><th>net</th></tr>{report_option_rows}</table>
-<h3>Next action</h3><p>{_esc(result["next_action"])}</p>
-<p class="muted">{_esc(DISCLAIMER_VS)}</p>
-</div>
-<div class="card"><p><a href="/workspace/value-scan/{_esc(row.id)}">Back to scan</a> ·
-<a href="#" onclick="window.print();return false;">Print this page</a></p></div>"""
-    return _page("Value Scan report", body)
+saved {_esc(row.created_at.isoformat())} · status {_esc(row.status)}
+{" · SUPERSEDED (stale)" if row.stale else ""}</p>
+<p><b>{_esc(r.get("recommendation_text", ""))}</b></p>
+<p>Incremental net vs current: <b>{_esc(row.uplift)} {_esc(row.currency)} / month</b></p>
+<h3>Options (per month)</h3>
+<table><tr><th>route</th><th>status</th><th>net</th><th>reason</th></tr>{options}</table>
+<h3>Inputs</h3><table>{inp_rows}</table>
+<p class="muted">Synthetic decision support. Not a confirmed buyer, legal approval, guaranteed
+profit or an executable trade.</p>
+<p><button onclick="window.print()">Print / Save PDF</button></p>
+</body></html>"""
+    )
 
 
-@router.get("/workspace/value-scan/{scan_id}/export.json")
-def value_scan_export(
+@router.get("/workspace/value-scan/export/{scan_id}.json")
+def api_export(
     scan_id: str, request: Request, session: Annotated[Session, Depends(_api().db_session)]
 ):
     principal, redirect = _require(request, session)
     if redirect is not None:
         return redirect
-    row = _find_scan(session, principal, scan_id)
+    row = _find(session, principal, scan_id)
     if row is None:
         return Response(
-            json.dumps({"error": {"code": "NOT_FOUND"}}),
-            status_code=404,
-            media_type="application/json",
+            '{"error":{"code":"NOT_FOUND"}}', status_code=404, media_type="application/json"
         )
     payload = {
         "id": row.id,
-        "lot_id": row.lot_id,
         "scenario_id": row.scenario_id,
         "calculation_version": row.calculation_version,
         "inputs": row.inputs,

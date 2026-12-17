@@ -3,6 +3,7 @@
 import hashlib
 import json
 import logging
+import os
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -1199,6 +1200,15 @@ def create_app(
     from crr.value_scan_workspace import router as value_scan_workspace_router
 
     app.include_router(value_scan_workspace_router)
+    from fastapi.staticfiles import StaticFiles
+
+    _value_scan_static = os.path.join(os.path.dirname(__file__), "static", "value_scan")
+    if os.path.isdir(_value_scan_static):
+        app.mount(
+            "/workspace/value-scan/static",
+            StaticFiles(directory=_value_scan_static),
+            name="value_scan_static",
+        )
     from crr.genesis_api import router as genesis_router
     from crr.knowledge_api import router as knowledge_router
     from crr.qualification_api import router as qualification_router

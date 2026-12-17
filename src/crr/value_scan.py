@@ -109,6 +109,11 @@ class ValueScanInput:
                 "capacity_accepted_tonnes",
                 _dec(self.capacity_accepted_tonnes, "capacity"),
             )
+        if isinstance(self.sorted_quote_valid_until, str):
+            raw = self.sorted_quote_valid_until.strip()
+            object.__setattr__(
+                self, "sorted_quote_valid_until", date.fromisoformat(raw) if raw else None
+            )
         if self.monthly_tonnes <= 0:
             raise ValueScanError("monthly tonnes must be positive.")
         if not (Decimal(0) <= self.yield_percent <= Decimal(100)):
