@@ -123,7 +123,22 @@ function valueRows() {
       .join("") +
     '</div><div class="lift">' +
     note +
-    "</div>"
+    "</div>" +
+    ratekey()
+  );
+}
+function ratekey() {
+  return (
+    '<div class="ratekey" role="note">' +
+    '<span class="k-baseline">' +
+    T("Usual buyer · baseline|المشتري الحالي · الأساس") +
+    "</span>" +
+    '<span class="k-best">' +
+    T("Best net this load|أفضل صافي لهذه الشحنة") +
+    "</span>" +
+    '<span class="k-blocked">' +
+    T("Blocked · needs quote or capacity|محجوب · يلزم عرض أو سعة") +
+    "</span></div>"
   );
 }
 function chapters(i) {

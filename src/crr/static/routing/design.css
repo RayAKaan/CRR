@@ -979,6 +979,47 @@ h1 {
   --mint: #f4cf89;
   --line: #c6c2b8;
   --pad: 5vw;
+  /* semantic route states (consistent meaning across the experience) */
+  --c-infra: #edebe5;
+  --c-baseline: #6e7474;
+  --c-opportunity: #b5a06a;
+  --c-selected: #365d48;
+  --c-processing: #b65b37;
+  --c-constraint: #a54a3c;
+  --c-text: #222522;
+  --c-text-2: #77766f;
+}
+.ratekey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 10px 0 0;
+  font: 600 12px Sans, Arabic, sans-serif;
+  color: var(--c-text-2);
+}
+.ratekey span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ratekey span::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--c-baseline);
+}
+.ratekey .k-best::before {
+  background: var(--c-selected);
+}
+.ratekey .k-blocked::before {
+  background: var(--c-constraint);
+}
+.rates .best b {
+  color: var(--c-selected);
+}
+.row.win {
+  border-color: var(--c-selected);
 }
 body {
   background: var(--paper);
