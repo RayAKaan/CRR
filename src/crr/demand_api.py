@@ -576,6 +576,25 @@ def patch_demand(
         _database_failure(request)
     item = _find(session, demand_id, principal.organization_id)
     response.headers["ETag"] = f'"version-{item.version}"'
+    # P20-07: an ordinary authorized demand revision -> durable monitoring
+    # reassessment. Runs in its own transaction AFTER the canonical commit so a
+    # monitoring failure can never roll back or block the canonical mutation.
+    try:
+        from crr.monitoring_reassessment import schedule_reassessment_for_resource_change
+
+        schedule_reassessment_for_resource_change(
+            session,
+            organization_id=principal.organization_id,
+            resource_id=demand_id,
+            new_revision=item.version,
+            previous_state={"version": expected},
+            current_state={"version": item.version, "status": item.status},
+            change_type="DEMAND_REVISION",
+            now=datetime.now(UTC),
+        )
+        session.commit()
+    except Exception:  # noqa: BLE001 - monitoring is secondary
+        session.rollback()
     return _envelope(request, _data(item))
 
 
