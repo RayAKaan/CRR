@@ -158,7 +158,8 @@ def _page(title: str, body: str, *, status_code: int = 200) -> HTMLResponse:
  pre {{ background: #eceff3; padding: 8px; overflow-x: auto; font-size: 12px; }}
 </style></head><body>
 <div class="banner">{_esc(BANNER)}</div>
-<nav><a href="/workspace">Dashboard</a><a href="/workspace/datasets">Datasets</a>
+<nav><a href="/workspace">Dashboard</a><a href="/workspace/value-scan">Value Scan</a>
+<a href="/workspace/datasets">Datasets</a>
 <a href="/workspace/enter">Enter synthetic data</a><a href="/workspace/run">Run assessment</a>
 <a href="/workspace/coordination">Coordination</a><a href="/workspace/knowledge">Knowledge</a>
 <a href="/workspace/qualifications">Qualifications</a><a href="/workspace/logout">Sign out</a></nav>
