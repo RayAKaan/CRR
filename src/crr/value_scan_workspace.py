@@ -59,6 +59,27 @@ def value_scan_preview():
     return HTMLResponse(_index_html(server_mode=False))
 
 
+@router.get("/", response_class=HTMLResponse)
+def value_scan_root(request: Request, session: Annotated[Session, Depends(_api().db_session)]):
+    """The supplied frontend is the application entry UI.
+
+    Signed-in visitors get the server-backed Workspace build; everyone else gets
+    the self-contained synthetic preview. Existing internal routes are unchanged.
+    """
+    principal = _require_json(request, session)
+    if principal is None:
+        return HTMLResponse(_index_html(server_mode=False))
+    rows = session.scalars(
+        select(ValueScan)
+        .where(ValueScan.organization_id == principal.organization_id)
+        .order_by(ValueScan.created_at.desc())
+        .limit(50)
+    ).all()
+    return HTMLResponse(
+        _index_html(server_mode=True, bootstrap={"scans": [_scan_summary(r) for r in rows]})
+    )
+
+
 def _scan_summary(row: ValueScan) -> dict[str, Any]:
     return {
         "id": row.id,
