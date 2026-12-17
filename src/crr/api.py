@@ -1200,6 +1200,9 @@ def create_app(
     from crr.value_scan_workspace import router as value_scan_workspace_router
 
     app.include_router(value_scan_workspace_router)
+    from crr.routing_web import router as routing_web_router
+
+    app.include_router(routing_web_router)
     from fastapi.staticfiles import StaticFiles
 
     _value_scan_static = os.path.join(os.path.dirname(__file__), "static", "value_scan")
@@ -1208,6 +1211,13 @@ def create_app(
             "/workspace/value-scan/static",
             StaticFiles(directory=_value_scan_static),
             name="value_scan_static",
+        )
+    _routing_static = os.path.join(os.path.dirname(__file__), "static", "routing")
+    if os.path.isdir(_routing_static):
+        app.mount(
+            "/routing-static",
+            StaticFiles(directory=_routing_static),
+            name="routing_static",
         )
     from crr.genesis_api import router as genesis_router
     from crr.knowledge_api import router as knowledge_router
