@@ -53,10 +53,18 @@ def _index_html(*, server_mode: bool, bootstrap: dict[str, Any] | None = None) -
 </body></html>"""
 
 
+def _spa(server_mode: bool, bootstrap: dict[str, Any] | None = None) -> HTMLResponse:
+    """SPA document with no-store caching so a stale page can never mask the UI."""
+    return HTMLResponse(
+        _index_html(server_mode=server_mode, bootstrap=bootstrap),
+        headers={"Cache-Control": "no-store, must-revalidate"},
+    )
+
+
 @router.get("/value-scan", response_class=HTMLResponse)
 def value_scan_preview():
     """Public, self-contained synthetic preview - no backend intake, no key."""
-    return HTMLResponse(_index_html(server_mode=False))
+    return _spa(False)
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -68,16 +76,14 @@ def value_scan_root(request: Request, session: Annotated[Session, Depends(_api()
     """
     principal = _require_json(request, session)
     if principal is None:
-        return HTMLResponse(_index_html(server_mode=False))
+        return _spa(False)
     rows = session.scalars(
         select(ValueScan)
         .where(ValueScan.organization_id == principal.organization_id)
         .order_by(ValueScan.created_at.desc())
         .limit(50)
     ).all()
-    return HTMLResponse(
-        _index_html(server_mode=True, bootstrap={"scans": [_scan_summary(r) for r in rows]})
-    )
+    return _spa(True, {"scans": [_scan_summary(r) for r in rows]})
 
 
 def _scan_summary(row: ValueScan) -> dict[str, Any]:
@@ -120,9 +126,7 @@ def value_scan_workspace_app(
         .order_by(ValueScan.created_at.desc())
         .limit(50)
     ).all()
-    return HTMLResponse(
-        _index_html(server_mode=True, bootstrap={"scans": [_scan_summary(r) for r in rows]})
-    )
+    return _spa(True, {"scans": [_scan_summary(r) for r in rows]})
 
 
 # --- cookie-authenticated JSON bridge (same service as /v1) ------------------------
