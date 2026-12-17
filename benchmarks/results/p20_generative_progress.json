@@ -1,0 +1,424 @@
+{
+ "cases": {
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-000-0": {
+   "case": "dem-org-000-0",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 20753.5888000275,
+   "output_tokens": 38
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-000-1": {
+   "case": "dem-org-000-1",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 13123.625599982915,
+   "output_tokens": 42
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-000-2": {
+   "case": "dem-org-000-2",
+   "choice": "CONCRETE",
+   "correct": true,
+   "latency_ms": 17767.398299998604,
+   "output_tokens": 52
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-000-3": {
+   "case": "dem-org-000-3",
+   "choice": "PET",
+   "correct": true,
+   "latency_ms": 12288.809399993625,
+   "output_tokens": 43
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-000-4": {
+   "case": "dem-org-000-4",
+   "choice": "COPPER",
+   "correct": true,
+   "latency_ms": 18917.43159998441,
+   "output_tokens": 46
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-001-0": {
+   "case": "dem-org-001-0",
+   "choice": "HDPE",
+   "correct": true,
+   "latency_ms": 16840.297699993243,
+   "output_tokens": 45
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-001-1": {
+   "case": "dem-org-001-1",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 13889.383200003067,
+   "output_tokens": 45
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-001-2": {
+   "case": "dem-org-001-2",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 14142.880600003991,
+   "output_tokens": 55
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-001-3": {
+   "case": "dem-org-001-3",
+   "choice": "COPPER",
+   "correct": true,
+   "latency_ms": 16890.503600006923,
+   "output_tokens": 46
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-002-0": {
+   "case": "dem-org-002-0",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 38177.62990001938,
+   "output_tokens": 173
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-002-1": {
+   "case": "dem-org-002-1",
+   "choice": "CONCRETE",
+   "correct": true,
+   "latency_ms": 9899.284300016006,
+   "output_tokens": 9
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-002-2": {
+   "case": "dem-org-002-2",
+   "choice": "COPPER",
+   "correct": true,
+   "latency_ms": 15453.397300007055,
+   "output_tokens": 47
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-002-3": {
+   "case": "dem-org-002-3",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 29601.798699994106,
+   "output_tokens": 175
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-003-0": {
+   "case": "dem-org-003-0",
+   "choice": "RUBBER",
+   "correct": true,
+   "latency_ms": 15132.332400011364,
+   "output_tokens": 53
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-003-1": {
+   "case": "dem-org-003-1",
+   "choice": "PET",
+   "correct": true,
+   "latency_ms": 15582.437600009143,
+   "output_tokens": 44
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-003-2": {
+   "case": "dem-org-003-2",
+   "choice": "CONCRETE",
+   "correct": true,
+   "latency_ms": 8726.552500011167,
+   "output_tokens": 9
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-003-3": {
+   "case": "dem-org-003-3",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 15390.984000026947,
+   "output_tokens": 81
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-004-0": {
+   "case": "dem-org-004-0",
+   "choice": "COPPER",
+   "correct": true,
+   "latency_ms": 14421.12569999881,
+   "output_tokens": 47
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-004-1": {
+   "case": "dem-org-004-1",
+   "choice": "CONCRETE",
+   "correct": true,
+   "latency_ms": 10996.649899985641,
+   "output_tokens": 9
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-004-2": {
+   "case": "dem-org-004-2",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 13434.401399979834,
+   "output_tokens": 45
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-004-3": {
+   "case": "dem-org-004-3",
+   "choice": "GLASS",
+   "correct": true,
+   "latency_ms": 13494.698199996492,
+   "output_tokens": 48
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-004-4": {
+   "case": "dem-org-004-4",
+   "choice": "LDPE",
+   "correct": true,
+   "latency_ms": 14078.357999998843,
+   "output_tokens": 45
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-004-5": {
+   "case": "dem-org-004-5",
+   "choice": "PET",
+   "correct": true,
+   "latency_ms": 12457.40929999738,
+   "output_tokens": 43
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-005-0": {
+   "case": "dem-org-005-0",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 28415.023099980317,
+   "output_tokens": 173
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-005-1": {
+   "case": "dem-org-005-1",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 13074.052700016182,
+   "output_tokens": 45
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-005-2": {
+   "case": "dem-org-005-2",
+   "choice": "CONCRETE",
+   "correct": true,
+   "latency_ms": 9819.203899998683,
+   "output_tokens": 9
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-005-3": {
+   "case": "dem-org-005-3",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 17138.49859999027,
+   "output_tokens": 54
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-006-0": {
+   "case": "dem-org-006-0",
+   "choice": "CONCRETE",
+   "correct": true,
+   "latency_ms": 17759.18109997292,
+   "output_tokens": 51
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-006-1": {
+   "case": "dem-org-006-1",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 28852.748899982544,
+   "output_tokens": 173
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-006-2": {
+   "case": "dem-org-006-2",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 30272.670999984257,
+   "output_tokens": 168
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-006-3": {
+   "case": "dem-org-006-3",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 14017.526299983729,
+   "output_tokens": 41
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-007-0": {
+   "case": "dem-org-007-0",
+   "choice": "LDPE",
+   "correct": true,
+   "latency_ms": 12752.770299994154,
+   "output_tokens": 46
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-007-1": {
+   "case": "dem-org-007-1",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 28939.62059999467,
+   "output_tokens": 173
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-007-2": {
+   "case": "dem-org-007-2",
+   "choice": "HDPE",
+   "correct": true,
+   "latency_ms": 14357.915100001264,
+   "output_tokens": 46
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-007-3": {
+   "case": "dem-org-007-3",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 30484.87600000226,
+   "output_tokens": 168
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-007-4": {
+   "case": "dem-org-007-4",
+   "choice": "COPPER",
+   "correct": true,
+   "latency_ms": 14499.731799995061,
+   "output_tokens": 46
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-007-5": {
+   "case": "dem-org-007-5",
+   "choice": "COPPER",
+   "correct": true,
+   "latency_ms": 13870.043000002624,
+   "output_tokens": 45
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-008-0": {
+   "case": "dem-org-008-0",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 12609.17330000666,
+   "output_tokens": 35
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-008-1": {
+   "case": "dem-org-008-1",
+   "choice": "CONCRETE",
+   "correct": true,
+   "latency_ms": 9271.890000003623,
+   "output_tokens": 9
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-008-2": {
+   "case": "dem-org-008-2",
+   "choice": "PET",
+   "correct": true,
+   "latency_ms": 12343.143000005512,
+   "output_tokens": 42
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-008-3": {
+   "case": "dem-org-008-3",
+   "choice": "PVC",
+   "correct": true,
+   "latency_ms": 13061.112199997297,
+   "output_tokens": 44
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-009-0": {
+   "case": "dem-org-009-0",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 28659.623699990334,
+   "output_tokens": 173
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-009-1": {
+   "case": "dem-org-009-1",
+   "choice": "RUBBER",
+   "correct": true,
+   "latency_ms": 10382.576100004371,
+   "output_tokens": 21
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-009-2": {
+   "case": "dem-org-009-2",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 30023.122200014768,
+   "output_tokens": 174
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-009-3": {
+   "case": "dem-org-009-3",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 31014.101900014794,
+   "output_tokens": 173
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-009-4": {
+   "case": "dem-org-009-4",
+   "choice": "HDPE",
+   "correct": true,
+   "latency_ms": 13688.09149999288,
+   "output_tokens": 47
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-009-5": {
+   "case": "dem-org-009-5",
+   "choice": "PVC",
+   "correct": true,
+   "latency_ms": 12763.665700011188,
+   "output_tokens": 45
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-010-0": {
+   "case": "dem-org-010-0",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 31211.60820001387,
+   "output_tokens": 173
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-010-1": {
+   "case": "dem-org-010-1",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 27734.86870000488,
+   "output_tokens": 172
+  },
+  "C:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-010-2": {
+   "case": "dem-org-010-2",
+   "choice": "LDPE",
+   "correct": true,
+   "latency_ms": 13136.382099997718,
+   "output_tokens": 46
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-000-0": {
+   "case": "dem-org-000-0",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 16184.248400008073,
+   "output_tokens": 38
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-000-1": {
+   "case": "dem-org-000-1",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 14744.961999997031,
+   "output_tokens": 42
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-000-2": {
+   "case": "dem-org-000-2",
+   "choice": "CONCRETE",
+   "correct": true,
+   "latency_ms": 15980.534300004365,
+   "output_tokens": 52
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-000-3": {
+   "case": "dem-org-000-3",
+   "choice": "PET",
+   "correct": true,
+   "latency_ms": 12866.731099988101,
+   "output_tokens": 43
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-000-4": {
+   "case": "dem-org-000-4",
+   "choice": "COPPER",
+   "correct": true,
+   "latency_ms": 13804.975799983367,
+   "output_tokens": 46
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-001-0": {
+   "case": "dem-org-001-0",
+   "choice": "HDPE",
+   "correct": true,
+   "latency_ms": 14021.34579999256,
+   "output_tokens": 45
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-001-1": {
+   "case": "dem-org-001-1",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 13850.040400022408,
+   "output_tokens": 45
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-001-2": {
+   "case": "dem-org-001-2",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 15982.847000006586,
+   "output_tokens": 55
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-001-3": {
+   "case": "dem-org-001-3",
+   "choice": "COPPER",
+   "correct": true,
+   "latency_ms": 14346.664699987741,
+   "output_tokens": 46
+  },
+  "D:r08-bench-v1:Qwen/Qwen2.5-0.5B-Instruct:7ae557604adf67be50417f59c2c2f167def9a775:94278b7a0f6e0008a133a0c9abafde0160f5cb2033b169ee69c9f0facbd69cb4:dem-org-002-0": {
+   "case": "dem-org-002-0",
+   "choice": null,
+   "correct": false,
+   "latency_ms": 33196.553699992364,
+   "output_tokens": 173
+  }
+ }
+}
