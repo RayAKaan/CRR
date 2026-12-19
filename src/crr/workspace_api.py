@@ -65,6 +65,7 @@ from crr.genesis_model import (
 from crr.genesis_service import GenesisError as GenesisDomainErrorAlias
 from crr.knowledge_model import KnowledgeEntry
 from crr.models import Actor, APIKey, Location, Resource, ResourceState
+from crr.workspace_run_model import WorkspaceRun  # noqa: F401 - registers the table for create_all
 from crr.offer_model import Offer
 from crr.opportunity_model import Opportunity
 from crr.qualification_model import Qualification
@@ -226,8 +227,6 @@ def _save_run(
     Reuses the application's PostgreSQL/SQLite persistence rather than
     process-local state, so a saved run and its report survive a restart.
     """
-    from crr.workspace_run_model import WorkspaceRun
-
     run_id = uuid4().hex[:16]
     session.add(
         WorkspaceRun(
@@ -255,8 +254,6 @@ def _save_run(
 
 def _get_run(session: Session, principal, run_id: str) -> dict[str, Any] | None:
     """Tenant-scoped load of a saved run, in the historical dict shape."""
-    from crr.workspace_run_model import WorkspaceRun
-
     row = session.scalar(
         select(WorkspaceRun).where(
             WorkspaceRun.organization_id == principal.organization_id,
