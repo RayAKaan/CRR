@@ -143,7 +143,8 @@ def _page(title: str, body: str, *, status_code: int = 200) -> HTMLResponse:
  nav {{ background: #1c2330; padding: 8px 16px; }}
  nav a {{ color: #cfe3ff; margin-right: 14px; text-decoration: none; }}
  main {{ padding: 16px 24px; max-width: 1100px; }}
- table {{ border-collapse: collapse; background: #fff; margin: 8px 0; }}
+ table {{ border-collapse: collapse; background: #fff; margin: 8px 0;
+  display: block; overflow-x: auto; max-width: 100%; }}
  th, td {{ border: 1px solid #d4d9e0; padding: 4px 8px; font-size: 13px; text-align: left; }}
  th {{ background: #eceff3; }}
  .card {{ background: #fff; border: 1px solid #d4d9e0; border-radius: 6px;

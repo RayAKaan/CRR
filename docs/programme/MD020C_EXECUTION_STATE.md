@@ -47,3 +47,7 @@ Phase 2 integration trace: inspect `src/crr/api.py` mounted routers vs
 - Recovery bundle H:\CRR-recovery\md020c\crr-md020c.bundle (SHA256 684DE9EF...) restored to an isolated dir: identity/tree/deps/DB/migrations/startup/assessment/persistence all PASS. Browser smoke + report generation not executed in the restored clone.
 - Reports: MD020C_REGRESSION_REPORT.md, MD020C_RECOVERY_REPORT.md.
 - Next: W2-W6 browser assertions; A-G scientific closure; 100 persona journeys; frontend performance; accelerator pack; final 25-question report.
+
+## Update (frontend performance/accessibility)
+- Measured 10 page/viewport/locale combinations: LCP max ~1.4s (<=2.5s), CLS 0 (<=0.1), horizontal overflow 0 after fixing mobile dashboard tables, console clean after adding a favicon route.
+- Defects corrected: mobile dashboard 212px horizontal overflow (table display:block; overflow-x:auto); missing favicon 404.
