@@ -28,9 +28,7 @@ def _index_html() -> str:
 
 
 def _response() -> HTMLResponse:
-    return HTMLResponse(
-        _index_html(), headers={"Cache-Control": "no-store, must-revalidate"}
-    )
+    return HTMLResponse(_index_html(), headers={"Cache-Control": "no-store, must-revalidate"})
 
 
 @router.get("/", response_class=HTMLResponse)

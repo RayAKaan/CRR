@@ -3,6 +3,7 @@
 Saved runs must survive an application restart with identical reports, be
 tenant-isolated, and support concurrent saves.
 """
+
 import hashlib
 import re
 from datetime import UTC, datetime
@@ -15,7 +16,7 @@ from sqlalchemy.pool import StaticPool
 
 import crr.workspace_run_model  # noqa: F401  (register the table)
 from crr.api import create_app
-from crr.models import APIKey, Actor, Base, Organization
+from crr.models import Actor, APIKey, Base, Organization
 
 NOW = datetime(2026, 12, 16, 10, 0, tzinfo=UTC)
 TOKEN_A = "crr_ws_a"
@@ -24,20 +25,37 @@ TOKEN_B = "crr_ws_b"
 
 @pytest.fixture
 def factory():
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False},
-                           poolclass=StaticPool)
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
     Base.metadata.create_all(engine)
     f = sessionmaker(bind=engine, expire_on_commit=False)
     with f.begin() as s:
         for org, tok in (("org_a", TOKEN_A), ("org_b", TOKEN_B)):
             s.add(Organization(id=org, name=org, status="ACTIVE", created_at=NOW))
             s.flush()
-            s.add(Actor(id=f"act_{org}", organization_id=org, name="A",
-                        role="ORG_ADMIN", active=True, created_at=NOW))
+            s.add(
+                Actor(
+                    id=f"act_{org}",
+                    organization_id=org,
+                    name="A",
+                    role="ORG_ADMIN",
+                    active=True,
+                    created_at=NOW,
+                )
+            )
             s.flush()
-            s.add(APIKey(id=f"key_{org}", organization_id=org, actor_id=f"act_{org}",
-                         secret_hash=hashlib.sha256(tok.encode()).hexdigest(),
-                         scopes=["admin:*"], revoked=False, created_at=NOW))
+            s.add(
+                APIKey(
+                    id=f"key_{org}",
+                    organization_id=org,
+                    actor_id=f"act_{org}",
+                    secret_hash=hashlib.sha256(tok.encode()).hexdigest(),
+                    scopes=["admin:*"],
+                    revoked=False,
+                    created_at=NOW,
+                )
+            )
     return f
 
 
@@ -55,11 +73,21 @@ def _run_assessment(client):
     page = client.get("/workspace/run")
     state = re.search(r"option value='(rst_[^']+)'", page.text).group(1)
     demand = re.search(r"option value='(dem_[^']+)'", page.text).group(1)
-    r = client.post("/workspace/run", data={
-        "mode": "resource_first", "resource_state_id": state, "demand_id": demand,
-        "currency": "SAR", "perspective": "BUYER", "transport": "5", "transport_unit": "t",
-        "fixed_label": "handling", "fixed_value": "100",
-    }, follow_redirects=False)
+    r = client.post(
+        "/workspace/run",
+        data={
+            "mode": "resource_first",
+            "resource_state_id": state,
+            "demand_id": demand,
+            "currency": "SAR",
+            "perspective": "BUYER",
+            "transport": "5",
+            "transport_unit": "t",
+            "fixed_label": "handling",
+            "fixed_value": "100",
+        },
+        follow_redirects=False,
+    )
     assert r.status_code == 303, r.text
     return r.headers["location"].rstrip("/").split("/")[-1]
 
