@@ -50,7 +50,7 @@
     {
       "check": "assessment redirects to a saved run",
       "passed": true,
-      "detail": "http://127.0.0.1:8390/workspace/runs/5ef3e1c6b2f94eb8"
+      "detail": "http://127.0.0.1:8390/workspace/runs/f0933aae62c842f9"
     },
     {
       "check": "saved run shows results",

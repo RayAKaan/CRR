@@ -61,3 +61,8 @@ Phase 2 integration trace: inspect `src/crr/api.py` mounted routers vs
 - c8bb8df: Workspace saved runs now persist in the DB (workspace_runs, migration x1c2d3e4f5a6) instead of app.state. Verified save -> reload -> restart -> reopen gives identical JSON/CSV/HTML; cross-tenant 404; concurrent saves distinct; 4 new tests + 30 workspace/migration tests pass.
 - Head is now x1c2d3e4f5a6; the running dev app/DB must be migrated before browser re-verification.
 - Next: restart app on migrated DB, re-run 17/17 browser test; then remaining W2-W6, personas, A-G, final report.
+
+## Update (restart verification)
+- Dev DB migrated w1b2c3d4e5f6 -> x1c2d3e4f5a6 (backup perf.env.db.bak; data intact: orgs 2, states 8, demands 11).
+- Browser journey 17/17 PASS on the migrated DB.
+- Genuine restart verification: run f08e2a2300fc4bbd saved, server process killed and restarted, run page 200, export.json SHA-256 IDENTICAL (2BB38D7D...3A3B26) before and after restart.
