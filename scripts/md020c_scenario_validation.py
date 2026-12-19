@@ -95,7 +95,6 @@ def main() -> int:
             other = _d(rng.randint(0, 100))
             rej = "0"
             current = D("0")
-            classification = ""
             expired = False
             capacity_reject = False
             missing = False
