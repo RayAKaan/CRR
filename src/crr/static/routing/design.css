@@ -2054,3 +2054,49 @@ body:not(.still) button.pin {
 progress {
   accent-color: var(--ink);
 }
+
+/* semantic state clarity (safe increment) */
+.mapLegend{position:absolute;right:12px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px 12px;font:600 10px/1.2 Sans,Arabic,sans-serif;color:#5f5d57;z-index:3;pointer-events:none;max-width:min(52vw,520px)}
+.lg{display:inline-flex;align-items:center;gap:6px}
+.lg::before{content:"";width:14px;height:3px;border-radius:2px;background:#888}
+.lg-base::before{background:#6e7474}.lg-opp::before{background:#b5a06a}.lg-proc::before{background:#b65b37}.lg-sel::before{background:#365d48;height:4px}
+[dir="rtl"] .mapLegend{right:auto;left:12px}
+.eyebrow{font:600 12px/1.3 Sans,Arabic,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#77766f;margin:0 0 12px}
+.storyCue{margin-top:16px;font-size:14px;color:#77766f;max-width:30rem}
+.chapterMeta{min-height:1.2em;margin-bottom:8px}
+.stepNum{display:block;font:600 10px/1 Mono,monospace;letter-spacing:.06em;color:#77766f;margin-bottom:2px}
+.stepLabel{display:block}
+.steps button[aria-current="step"] .stepNum,.steps button[aria-current="step"] .stepLabel{color:var(--ink)}
+.steps button[aria-current="step"]{position:relative}
+.steps button[aria-current="step"]::after{content:"";position:absolute;left:0;right:0;bottom:4px;height:2px;background:#365d48}
+.pin small{display:block;font:600 10px/1.2 Sans,Arabic,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#77766f;margin-bottom:2px}
+.pin .stateTag{display:block;margin-top:4px;font:600 10px/1 Sans,Arabic,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.pin.state-source{border-color:#5a564a}
+.pin.state-baseline{border-color:#6e7474}
+.pin.state-candidate{border-color:#b5a06a}
+.pin.state-selected{background:#365d48;color:#fff;border-color:#365d48;box-shadow:0 0 0 3px rgba(54,93,72,.18)}
+.pin.state-selected small,.pin.state-selected .stateTag{color:rgba(255,255,255,.78)}
+.pin.state-blocked{background:#f3ecea;color:#a54a3c;border-color:#a54a3c}
+.winner{outline:2px solid #365d48;outline-offset:3px}
+.lost{background:#f3ecea;color:#a54a3c;border-color:#a54a3c}
+@media (max-width:900px){.mapLegend{max-width:70vw}}
+@media (max-width:760px){.mapLegend{position:static;margin:6px 12px 0;max-width:none}.storyCue{font-size:13px}}
+/* chapter state lines */
+.stateLine{display:flex;align-items:center;gap:8px;font:600 11px/1.3 Sans,Arabic,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#66645f;margin:0 0 10px}
+.dot{width:8px;height:8px;border-radius:50%;background:#888;flex:0 0 auto}
+.dot-base{background:#6e7474}.dot-opp{background:#b5a06a}.dot-sel{background:#365d48}
+#intro .pill{margin-top:6px}
+
+/* net-value clarity */
+.rateRow{gap:12px}
+.rateName{display:flex;flex-direction:column;gap:2px;min-width:0}
+.rateTitle{color:#2d2c28}
+.rateState{font:600 10px/1.35 Sans,Arabic,sans-serif;letter-spacing:.03em;color:#77766f;text-transform:none}
+.rateRow.best{background:rgba(54,93,72,.08);outline:1px solid rgba(54,93,72,.18);border-radius:2px}
+.rateRow.state-blocked .rateState,.rateRow.state-blocked b{color:#a54a3c}
+.rateRow.state-selected .rateState{color:#365d48;font-weight:700}
+.rateRow.state-baseline .rateState{color:#6e7474}
+.rateRow.state-candidate .rateState{color:#8a7642}
+#returns .lift b{color:#365d48}
+.mapLegend .lg{white-space:nowrap}
+@media (max-width:560px){.rateState{font-size:9px}.mapLegend .lg{white-space:normal}}

@@ -26,14 +26,15 @@ function motion() {
   }
   art.replaceWith(painting);
   art = painting;
-  const hues = [ink, sea, leaf],
+  const C = { baseline:"#6e7474", opportunity:"#b5a06a", processing:"#b65b37", selected:"#365d48", constraint:"#a54a3c", infra:"#d8d5cc" };
+  const hues = [C.baseline, C.opportunity, C.processing],
     ease = (v) => unit(v) ** 2 * (3 - 2 * unit(v));
   // A vehicle follows the actual selected line. Geometry is shared by the routes and animation.
   lines.innerHTML =
     routes
       .map(
         (pts, i) =>
-          `<polyline points="${pts.join(" ")}" fill="none" stroke="${hues[i]}" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1"/>`,
+          `<polyline data-route="${i}" points="${pts.join(" ")}" fill="none" stroke="${hues[i]}" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1"/>`,
       )
       .join("") +
     `<g id="truck" stroke="#1d1c18" stroke-width="1.1"><path d="M-18 2l21-9 15 6-21 10z" stroke="none" fill="#261b1344"/><g transform="translate(0,-4)"><path d="M-18 -2l8 4 23 -10 -8 -4z" fill="#fff"/><path d="M-10 2v7l23-10v-7Z" fill="#45453c"/><path d="M5 -6l8 3 7 -3 -8 -3z" fill="#fff"/><path d="M13 -3v8l7-4v-7z" fill="#403a2f"/><path d="M5 -6v7l8 4v-8z" fill="#fff"/><path d="M6 -5v3l6 3v-3z" fill="#383935"/><path d="M-18 -2v7l8 4v-7z" fill="#eee6d6"/><g fill="#1b1b17"><ellipse cx="-7" cy="8" rx="2" ry="2.6"/><ellipse cx="-2" cy="6" rx="2" ry="2.6"/><ellipse cx="16" cy="4" rx="2" ry="2.6"/></g></g></g>`;
@@ -50,63 +51,42 @@ function motion() {
     best = 0,
     cam,
     dirty = true;
+  function routeState(i, r) {
+    if (active < 2 && i > 0) return "dormant";
+    if (active < 3) return i === 0 ? "baseline" : "candidate";
+    if (i > 0 && r.values[i - 1] === "capacity") return "blocked";
+    if (r.winners.includes(i)) return "selected";
+    return i === 0 ? "baseline" : "candidate";
+  }
   function updateData() {
-    let m = sample(),
-      r = evaluate(m),
-      d = catalog[stream];
+    let m = sample(), r = evaluate(m), d = catalog[stream];
     best = active === 3 ? r.winners[0] : 0;
     let labels = names();
     pins.innerHTML = [T(d[0]), ...labels]
       .map((label, i) => {
         let hidden = i > 1 && active < 2;
-        let sub =
-          i === 0
-            ? T(d[1])
-            : i === 1
-              ? T("Current route|المسار الحالي")
-              : T(d[3][i - 2][2]);
+        let sub = i === 0 ? T(d[1]) : i === 1 ? T("Current route|?????? ??????") : T(d[3][i - 2][2]);
         let limit = i > 1 && r.values[i - 2] === "capacity";
-        if (active === 3 && i !== 0)
-          sub = limit
-            ? T("Over capacity|فوق السعة")
-            : sar(i === 1 ? r.c : r.values[i - 2]);
+        if (active === 3 && i !== 0) sub = limit ? T("Over capacity|??? ?????") : sar(i === 1 ? r.c : r.values[i - 2]);
         if (i === 1 && active === 1) sub = sar(r.c);
-        let text =
-          i === 0 && active === 0 ? T("Factory surplus|فائض المصنع") : label;
+        let text = i === 0 && active === 0 ? T("Factory surplus|???? ??????") : label;
         const tag = i >= 2 ? "button" : "div";
-        return (
-          "<" +
-          tag +
-          (i >= 2 ? ' data-k="via' + i + '"' : "") +
-          ' class="pin pin' +
-          i +
-          (active === 3 && r.winners.includes(i - 1) ? " winner" : "") +
-          (active === 3 && limit ? " lost" : "") +
-          '" ' +
-          (hidden ? "hidden" : "") +
-          "><strong>" +
-          text +
-          (i >= 2 ? icon("out") : "") +
-          "</strong>" +
-          (active === 0 ? "" : "<span>" + sub + "</span>") +
-          "</" +
-          tag +
-          ">"
-        );
-      })
-      .join("");
+        const state = i === 0 ? "source" : routeState(i - 1, r);
+        const stateLabel = state === "selected" ? T("Best net|???? ????") : state === "blocked" ? T("Capacity limit|?? ?????") : state === "candidate" ? T("Candidate|???? ?????") : state === "baseline" ? T("Baseline|??????") : "";
+        return "<" + tag + (i >= 2 ? ' data-k="via' + i + '"' : "") + ' class="pin pin' + i + ' state-' + state + '" data-state="' + state + '" ' + (hidden ? "hidden" : "") + "><small>" + (i === 0 ? T("Source|??????") : T("Destination|??????")) + "</small><strong>" + text + (i >= 2 ? icon("out") : "") + "</strong>" + (active === 0 ? "" : "<span>" + sub + "</span>") + (stateLabel ? '<em class="stateTag">' + stateLabel + "</em>" : "") + "</" + tag + ">";
+      }).join("");
     paths.forEach((path, i) => {
-      let excluded = active === 3 && i > 0 && r.values[i - 1] === "capacity";
-      path.setAttribute("stroke", excluded ? "#8a7f70" : hues[i]);
-      path.setAttribute(
-        "stroke-width",
-        active === 3 && r.winners.includes(i) ? 10 : 6.5,
-      );
-      path.style.opacity = excluded
-        ? 0.16
-        : active === 3 && !r.winners.includes(i)
-          ? 0.45
-          : 1;
+      const st = routeState(i, r);
+      path.dataset.state = st;
+      let stroke = hues[i], width = 6.5, opacity = 1;
+      if (st === "dormant") { stroke = C.infra; opacity = 0.08; width = 4.5; }
+      else if (st === "candidate") { opacity = 0.82; width = 7.2; }
+      else if (st === "blocked") { stroke = C.constraint; opacity = 0.3; width = 6; }
+      else if (st === "selected") { stroke = C.selected; opacity = 1; width = 10.5; }
+      else if (st === "baseline") { opacity = active === 3 ? 0.35 : 1; width = active === 3 ? 6 : 7.5; }
+      path.setAttribute("stroke", stroke);
+      path.setAttribute("stroke-width", width);
+      path.style.opacity = opacity;
     });
     if (cam) place();
   }
@@ -146,29 +126,14 @@ function motion() {
     copy.inert = active === 0;
     intro.inert = active !== 0;
     stage.dataset.beat = active;
-    document
-      .querySelectorAll(".steps button")
-      .forEach((b, i) =>
-        b.setAttribute("aria-current", i === active ? "step" : "false"),
-      );
-    $(".discover").innerHTML =
-      T(
-        active === 3
-          ? "Explore all materials|كل المواد"
-          : active === 0
-            ? "Scroll to follow the story|مرّر لمتابعة القصة"
-            : "Continue|متابعة",
-      ) + icon("down");
+    const descs = ["Discover how one material can move.|????? ??? ???? ????? ????? ?? ?????.","See the current destination and baseline net.|???? ?????? ??????? ????? ??????.","Explore candidate destinations and transformations.|?????? ????? ?????? ??????? ?????.","Compare feasible routes by net value.|???? ???????? ??????? ??? ???? ??????."];
+    const meta = $("#chapterMeta");
+    if (meta) meta.textContent = T("Chapter|???") + " 0" + (active + 1) + " / 04 ? " + T(descs[active] || descs[0]);
+    document.querySelectorAll(".steps button").forEach((b, i) => b.setAttribute("aria-current", i === active ? "step" : "false"));
+    $(".discover").innerHTML = T(active === 3 ? "Explore all materials|?? ??????" : active === 0 ? "Scroll to follow the story|???? ??????? ?????" : "Continue|??????") + icon("down");
     if (active !== 0) $(".narrative").innerHTML = chapters(active);
     if (active === 3) {
-      $("#tons").oninput = (e) => {
-        tonnes = +e.target.value;
-        $("#amount").innerHTML = quantities();
-        $("#returns").innerHTML = valueRows();
-        updateData();
-        travel = 0;
-        scroll();
-      };
+      $("#tons").oninput = (e) => { tonnes = +e.target.value; $("#amount").innerHTML = quantities(); $("#returns").innerHTML = valueRows(); updateData(); travel = 0; scroll(); };
     }
     updateData();
   }
@@ -229,33 +194,26 @@ function motion() {
       "viewBox",
       [x - w / (2 * s), y - h / (2 * s), w / s, h / s].join(" "),
     );
-    // Colour spreads from the supplier along the two potential routes.
-    art.style.clipPath =
-      spread === 1 ? "none" : "circle(" + 980 * spread + "px at 793px 637px)";
+    // Colour spreads from the source as routes are discovered.
+    art.style.clipPath = spread === 1 ? "none" : "circle(" + 980 * spread + "px at 793px 637px)";
     art.style.visibility = spread === 0 ? "hidden" : "visible";
     mono.style.visibility = spread === 1 ? "hidden" : "visible";
     land.style.setProperty("--tone", spread);
     document.querySelector("#story").style.setProperty("--tone", spread);
     let d = Math.abs(q - next);
     let v = 1 - 0.34 * ease((d - 0.36) / 0.14);
-    for (const item of [intro, copy]) {
-      item.style.opacity = item.inert ? 0 : v;
-      item.style.transform = "translateY(" + (next - q) * 19 + "px)";
-    }
+    for (const item of [intro, copy]) { item.style.opacity = item.inert ? 0 : v; item.style.transform = "translateY(" + (next - q) * 19 + "px)"; }
     pins.style.opacity = 0.37 + 0.63 * v;
-    if (active === 2) {
-      pins.children[2].style.opacity = unit((q - 1.42) * 4);
-      pins.children[3].style.opacity = unit((q - 1.55) * 4);
-    } else if (active === 3) {
-      pins.children[2].style.opacity = 1;
-      pins.children[3].style.opacity = 1;
-    }
-    paths.forEach((a, i) =>
-      a.setAttribute(
-        "stroke-dashoffset",
-        1 - (i ? ease((q - 1.11 - (i - 1) * 0.21) / 0.57) : 1),
-      ),
-    );
+    if (active === 2) { pins.children[2].style.opacity = unit((q - 1.42) * 4); pins.children[3].style.opacity = unit((q - 1.55) * 4); }
+    else if (active === 3) { pins.children[2].style.opacity = 1; pins.children[3].style.opacity = 1; }
+    paths.forEach((a, i) => {
+      const st = a.dataset.state;
+      let draw = i === 0 ? 1 : ease((q - 1.11 - (i - 1) * 0.21) / 0.57);
+      if (st === "dormant") draw = 0;
+      a.setAttribute("stroke-dashoffset", 1 - draw);
+      if (st === "candidate" || st === "selected" || st === "blocked") { const sat = 0.35 + 0.65 * (i===0?1:ease((q - (1.05 + (i-1)*0.3)) / 0.5)); a.style.filter = "saturate(" + sat + ")"; }
+      else a.style.filter = "";
+    });
     place();
   }
   function drive() {

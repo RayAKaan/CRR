@@ -49,9 +49,10 @@ let stream = 4,
   tonnes = 10;
 function landing() {
   return `<section id="story"><div class="sticky">
-  <div id="land"><div class="drawing"><canvas id="mono" aria-hidden="true"></canvas><canvas id="district" aria-hidden="true"></canvas><svg id="roads" aria-hidden="true"></svg></div><div class="pins"></div></div>
+  <div id="land"><div class="drawing"><canvas id="mono" aria-hidden="true"></canvas><canvas id="district" aria-hidden="true"></canvas><svg id="roads" aria-hidden="true"></svg></div><div class="pins"></div><div class="mapLegend" aria-hidden="true"><span class="lg lg-base">${T("Baseline route|?????? ???????")}</span><span class="lg lg-opp">${T("Candidate destination|???? ??????")}</span><span class="lg lg-proc">${T("Transformation|?????")}</span><span class="lg lg-sel">${T("Selected / best net|??????? / ???? ????")}</span></div></div>
   ${nav()}
   <article id="intro" class="copy">
+   <p class="eyebrow">${T("Computational Resource Routing|??????? ???????? ???????")}</p>
    <h1>${T("What if waste<br>had a buyer?|مَن يشتري<br>مخلّفاتك؟")}</h1>
    <p>${T("CRR matches factory by‑products to businesses that need them. Compare what you keep after processing and freight.|تساعد المنصة المصانع في العثور على منشآت تستفيد من منتجاتها الثانوية ومقارنة العائد من كل مسار بعد التكاليف.")}</p>
    ${pill("jump1", "Follow a load|تتبّع شحنة", "down")}
@@ -94,32 +95,36 @@ function valueRows() {
     r = evaluate(m),
     all = [r.c, ...r.values],
     best = r.winners[0];
+  const stateFor = (i) => { if (i > 0 && r.values[i - 1] === "capacity") return "blocked"; if (r.winners.includes(i)) return "selected"; return i === 0 ? "baseline" : "candidate"; };
+  const labelFor = (i) => { const st = stateFor(i); if (st === "selected") return T("Best net|???? ????"); if (st === "blocked") return T("Over capacity|??? ?????"); if (st === "baseline") return T("Baseline|??????"); return T("Candidate|???? ?????"); };
   const note =
     r.winners.length > 1
-      ? T("The highest returns are tied.|يتساوى مساران في أعلى عائد.")
+      ? T("The highest returns are tied.|?????? ???? ????????.")
       : best
-        ? T("Extra per load|الزيادة لكل شحنة") +
+        ? T("Extra per load|??????? ??? ????") +
           " <b>" +
           sar(r.best - r.c) +
           "</b>"
         : T(
-            "Keep the current route for this load.|المسار الحالي أفضل لهذه الشحنة.",
+            "Keep the current route for this load.|?????? ?????? ???? ???? ??????.",
           );
   return (
-    '<div class="rates">' +
+    '<div class="rates" aria-label="' + T("Route comparison|?????? ????????") + '">' +
     all
-      .map(
-        (v, i) =>
-          '<div class="' +
-          (r.winners.includes(i) ? "best" : "") +
-          '"><span>' +
-          names()[i] +
-          "</span><b>" +
-          (typeof v === "number"
-            ? sar(v)
-            : T("Max |الحد ") + m.routes[i - 1].cap + T(" t| طن")) +
-          "</b></div>",
-      )
+      .map((v, i) => {
+        const st = stateFor(i);
+        const route = i > 0 ? m.routes[i - 1] : null;
+        const detail = i === 0
+          ? (T("Load|???????") + " " + fmt(m.t) + " t ? " + fmt(m.baseline) + " SAR/t")
+          : (fmt(m.t) + " t ? (" + fmt(route.p) + " ? " + fmt(route.k) + ") ? " + (route.f === null ? "?" : fmt(route.f)) + " ? " + T("cap|???") + " " + fmt(route.cap) + " t");
+        return (
+          '<div class="rateRow state-' + st + (r.winners.includes(i) ? " best" : "") + '">' +
+          '<span class="rateName"><span class="rateTitle">' + names()[i] + '</span><small class="rateState">' + labelFor(i) + " ? " + detail + "</small></span>" +
+          "<b>" +
+          (typeof v === "number" ? sar(v) : T("Max |???? ") + route.cap + T(" t| ??")) +
+          "</b></div>"
+        );
+      })
       .join("") +
     '</div><div class="lift">' +
     note +
@@ -146,19 +151,18 @@ function chapters(i) {
     [a, buyer] = d[3],
     cost = sar(tonnes * d[4]);
   if (i === 1)
-    return `<h2>${T("The usual <br>buyer.|مسار واحد <br>معتاد.")}</h2>
- <p>${T("A " + T(d[0]).toLowerCase() + " sends " + tonnes + (tonnes === 1 ? " tonne" : " tonnes") + " of " + (stream === 5 ? T(d[1]) : T(d[1]).toLowerCase()) + " to its usual buyer. After costs, it keeps|ترسل المنشأة شحنة وزنها " + tonnes + " طن إلى المشتري المعتاد. صافي العائد بعد التكاليف هو")} <b>${cost}</b>.</p><p class="aside">${T("Who else could use this load?|من يمكنه الاستفادة من هذه الشحنة أيضًا؟")}</p>${pill("jump2", "Find other uses|اعثر على استخدامات أخرى", "down")}`;
+    return `<p class="stateLine"><span class="dot dot-base"></span>${T("Current destination shown as baseline|?????? ??????? ???? ?????")}</p><h2>${T("The usual <br>buyer.|?????? ?????? <br>???????.")}</h2>
+ <p>${T("A " + T(d[0]).toLowerCase() + " sends " + tonnes + (tonnes === 1 ? " tonne" : " tonnes") + " of " + (stream === 5 ? T(d[1]) : T(d[1]).toLowerCase()) + " to its usual buyer. After costs, it keeps|???? ??????? ???? ????? " + tonnes + " ?? ??? ??????? ???????. ???? ?????? ??? ???????? ??")} <b>${cost}</b>.</p><p class="aside">${T("Source ? material ? existing destination ? net proceeds.|?????? ? ?????? ? ?????? ??????? ? ???? ??????.")}</p>${pill("jump2", "Find other uses|???? ??? ????????? ????", "down")}`;
   if (i === 2)
-    return `<h2>${T("Two more <br>possibilities.|فرصتان <br>جديدتان.")}</h2>
- <p>${T("CRR compares the material with what other businesses need. It could be used to make|تبدأ المنصة من احتياجات منشآت أخرى. يمكن أن تتحول هذه الشحنة إلى")} <b>${(stream === 4 && !ar ? "a " : "") + T(a[2]).toLowerCase()}</b> ${T("or|أو")} <b>${T(buyer[2]).toLowerCase()}</b>.</p>
- <p class="aside">${T("Required grade|شرط القبول")} &nbsp;·&nbsp; ${T(d[2])}.</p>${pill("jump3", "Compare the returns|قارن العوائد", "down")}`;
-  return `<h2>${T("Which pays more?|أيّها أكثر ربحًا؟")}</h2>
- <p class="ex">${T("Net after preparation and freight. Try " + (a[5] + 1) + " tonnes.|الصافي بعد التجهيز والشحن. جرّب " + (a[5] + 1) + " طن لمعرفة الفرق.")}</p>
- <label class="slider"><span>${T("Load size|حجم الشحنة")} <output id="amount">${quantities()}</output></span><input type="range" min="1" max="45" value="${tonnes}" id="tons"></label>
+    return `<p class="stateLine"><span class="dot dot-opp"></span>${T("Candidate destinations appear as opportunities (not transactions)|??????? ???????? ???? ???? ?? ??????")}</p><h2>${T("Two more <br>possibilities.|?????? <br>???????.")}</h2>
+ <p>${T("CRR compares the material with what other businesses need. It could be used to make|????? ?????? ?? ???????? ????? ????. ???? ?? ????? ??? ?????? ???")} <b>${(stream === 4 && !ar ? "a " : "") + T(a[2]).toLowerCase()}</b> ${T("or|??")} <b>${T(buyer[2]).toLowerCase()}</b>.</p>
+ <p class="aside">${T("Required grade|??? ??????")} &nbsp;?&nbsp; ${T(d[2])}. ${T("Each route is evaluated before it is treated as feasible.|??????? ?? ???? ??? ??????? ??????.")}</p>${pill("jump3", "Compare the returns|???? ???????", "down")}`;
+  return `<p class="stateLine"><span class="dot dot-sel"></span>${T("Selected = best feasible net for this load (illustrative)|??????? = ???? ???? ???? ???? ?????? (???????)")}</p><h2>${T("Which pays more?|?????? ???? ??????")}</h2>
+ <p class="ex">${T("Net after preparation and freight. Try " + (a[5] + 1) + " tonnes to see a capacity limit.|?????? ??? ??????? ??????. ???? " + (a[5] + 1) + " ?? ????? ?? ?????.")}</p>
+ <label class="slider"><span>${T("Load size|??? ??????")} <output id="amount">${quantities()}</output></span><input type="range" min="1" max="45" value="${tonnes}" id="tons" aria-label="${T("Load size in tonnes|??? ?????? ?????")}"></label>
  <div id="returns" aria-live="polite">${valueRows()}</div>
- ${pill("example", "See the calculation|اعرض الحساب")}`;
-}
-function photo(i) {
+ ${pill("example", "See the calculation|???? ??????")}`;
+}function photo(i) {
   const marks = [
     "M3 28 14 7l7 4-11 21zM14 7l12 1 7 4-12-1M21 11l12 1-11 20H10M7 27l8-15m1 16 7-13m-3 13 7-13",
     "M3 19 11 5l18 2 4 14-12 11zM3 19l13-4L11 5m5 10 13-8-5 14-8-6 5 17 3-11h9",
