@@ -126,7 +126,10 @@ def main() -> int:
                     _ = big_state
                     expected = "DECISION_EXPLAINED"
                     observed = "COMPLETES" if sm["candidates"] >= 0 else "FAILED"
-                    note = f"candidates={sm['candidates']} feasible={sm['feasible']} blockers={sm['blockers']}"
+                    note = (
+                        f"candidates={sm['candidates']} feasible={sm['feasible']} "
+                        f"blockers={sm['blockers']}"
+                    )
                 elif persona == "waste_supervisor":
                     expected = "EXPLANATION_PRESENT"
                     observed = (
@@ -166,7 +169,10 @@ def main() -> int:
                 else:
                     expected = "COMPLETES"
                     observed = "COMPLETES" if sm["candidates"] >= 0 else "FAILED"
-                    note = f"candidates={sm['candidates']} feasible={sm['feasible']} best_net={sm['best_net']}"
+                    note = (
+                        f"candidates={sm['candidates']} feasible={sm['feasible']} "
+                        f"best_net={sm['best_net']}"
+                    )
             else:
                 note = f"status={raw.status_code}"
             rows.append(
