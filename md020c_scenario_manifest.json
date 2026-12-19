@@ -1,6 +1,6 @@
 {
   "seed": 20261215,
-  "cases_executed": 300,
+  "cases_executed": 1000,
   "target_cases": 1000,
   "families": [
     "date_seeds",
@@ -15,17 +15,91 @@
     "construction"
   ],
   "family_count": 10,
-  "beneficial_alternatives": 282,
-  "retained_current": 9,
-  "rejected_routes": 9,
-  "exact_ties": 0,
-  "abstained": 9,
-  "unexplained_discrepancies": 0,
-  "edge_cases": {
-    "break_even_quantity": "2000.0",
-    "exact_tie": "0.0",
-    "zero_yield_cpc_is_none": "None",
-    "capacity_boundary_selected": "['a']"
+  "per_category": {
+    "representative": {
+      "beneficial": 293,
+      "retained": 7,
+      "rejected": 0,
+      "abstained": 0,
+      "ties": 0
+    },
+    "high_transport": {
+      "beneficial": 71,
+      "retained": 29,
+      "rejected": 0,
+      "abstained": 0,
+      "ties": 0
+    },
+    "low_demand_pricing": {
+      "beneficial": 22,
+      "retained": 78,
+      "rejected": 0,
+      "abstained": 0,
+      "ties": 0
+    },
+    "contamination_quality": {
+      "beneficial": 63,
+      "retained": 17,
+      "rejected": 0,
+      "abstained": 0,
+      "ties": 0
+    },
+    "insufficient_capacity": {
+      "beneficial": 0,
+      "retained": 0,
+      "rejected": 80,
+      "abstained": 0,
+      "ties": 0
+    },
+    "conversion_losses": {
+      "beneficial": 48,
+      "retained": 32,
+      "rejected": 0,
+      "abstained": 0,
+      "ties": 0
+    },
+    "missing_information": {
+      "beneficial": 18,
+      "retained": 1,
+      "rejected": 0,
+      "abstained": 51,
+      "ties": 0
+    },
+    "existing_arrangement_superior": {
+      "beneficial": 0,
+      "retained": 70,
+      "rejected": 0,
+      "abstained": 0,
+      "ties": 0
+    },
+    "expired_invalid_offers": {
+      "beneficial": 13,
+      "retained": 0,
+      "rejected": 37,
+      "abstained": 0,
+      "ties": 0
+    },
+    "break_even_ties": {
+      "beneficial": 1,
+      "retained": 39,
+      "rejected": 0,
+      "abstained": 0,
+      "ties": 36
+    },
+    "combined_adverse": {
+      "beneficial": 0,
+      "retained": 30,
+      "rejected": 0,
+      "abstained": 0,
+      "ties": 0
+    }
   },
-  "classification": "SYNTHETIC dataset and research-derived assumptions; no verified commercial demand, prices or agreements"
+  "overall_beneficial": 529,
+  "overall_executed": 1000,
+  "overall_beneficial_rate": 0.529,
+  "unexplained_discrepancies": 0,
+  "representative_beneficial_rate": 0.9766666666666667,
+  "stress_vs_representative": "stress categories are deliberately adverse; their rates are not market estimates",
+  "family_logic_note": "all families execute through the same generic CRR production functions (cost_per_conforming_output, portfolio oracle); there is no family-specific production path, so family coverage is a data label, not distinct industrial qualification",
+  "classification": "SYNTHETIC dataset and research-derived assumptions"
 }

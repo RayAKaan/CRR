@@ -35,3 +35,9 @@ Phase 2 integration trace: inspect `src/crr/api.py` mounted routers vs
 ## Update (Phase 3 economic verification)
 - 95e038f: 300 seeded scenarios across 10 families vs independent Decimal oracle: 0 unexplained discrepancies; 282 beneficial, 9 retained-current, 9 abstained; zero-yield -> no unit cost; capacity boundary exact.
 - Next: Phase 2 integration trace (static routing UI vs API) and W2-W6 browser assertions; Phase 4 A-G scientific; Phase 5 UX personas; Phase 7 fresh recovery bundle.
+
+## Update (Phase 3 completed)
+- 1000 scenarios (300 representative + 700 stress) across 10 families vs independent Decimal oracle: 0 unexplained discrepancies.
+- Overall beneficial 529/1000 (52.9%); representative 97.7% (favourable margin structure); stress categories behave correctly: capacity 80/80 rejected, existing-arrangement 70/70 retained, missing-info 51 abstained, break-even 36 exact ties, combined-adverse 30/30 retained.
+- Family coverage is a data label over one generic production engine; no family-specific industrial qualification exists (recorded honestly).
+- Next: Phase 2 W2-W6 browser assertions; Phase 4 A-G; Phase 5 UX personas; Phase 7 recovery bundle.
