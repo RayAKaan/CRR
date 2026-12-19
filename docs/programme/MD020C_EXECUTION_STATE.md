@@ -74,3 +74,8 @@ Phase 2 integration trace: inspect `src/crr/api.py` mounted routers vs
 ## Update (browser W2/W3/auth)
 - lc14_browser_test.py 22/22 PASS on the migrated DB: W2 demand-first assessment, W3 economic change -> different result while the earlier saved run stays immutable, and unauthenticated run access redirects to login.
 - A reported immutability failure was traced to a test bug (APIResponse.text is a method); the HTTP reproduction confirmed exports are identical. No product defect.
+
+## Update (100 persona attempts)
+- scripts/md020c_personas.py: 100 attempts = 10 personas x 10 distinct tasks against the real app. 100/100 completed (15.9 s). Evidence: md020c_persona_attempts.csv, md020c_persona_summary.json. AUTOMATED qualification, NOT human research.
+- Observed behaviour: dataset E (mixed-unit) returns 0 candidates with a top-level AVAILABILITY_UNKNOWN blocker and no fabricated economics - correct fail-closed; the initial 2 FAILs were test-side (candidate-only blocker counting).
+- Next: scientific A-G closure; final regression; fresh recovery bundle; accelerator pack; final 25-question report.
