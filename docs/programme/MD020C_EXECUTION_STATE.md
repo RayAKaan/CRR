@@ -31,3 +31,7 @@ Phase 2 integration trace: inspect `src/crr/api.py` mounted routers vs
 `src/crr/workspace_api.py` section registry and the static routing UI
 (`src/crr/static/routing/`) to find disconnected controls, then extend
 `scripts/lc14_browser_test.py` for W2-W6 assertions.
+
+## Update (Phase 3 economic verification)
+- 95e038f: 300 seeded scenarios across 10 families vs independent Decimal oracle: 0 unexplained discrepancies; 282 beneficial, 9 retained-current, 9 abstained; zero-yield -> no unit cost; capacity boundary exact.
+- Next: Phase 2 integration trace (static routing UI vs API) and W2-W6 browser assertions; Phase 4 A-G scientific; Phase 5 UX personas; Phase 7 fresh recovery bundle.
