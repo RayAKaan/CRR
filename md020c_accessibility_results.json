@@ -1,0 +1,125 @@
+{
+  "base_url": "http://127.0.0.1:8390",
+  "browser": "msedge",
+  "checks": [
+    {
+      "check": "login-en: has h1",
+      "passed": true,
+      "detail": "1"
+    },
+    {
+      "check": "login-en: lang set",
+      "passed": true,
+      "detail": "en"
+    },
+    {
+      "check": "login-en: dir ltr",
+      "passed": true,
+      "detail": "ltr"
+    },
+    {
+      "check": "login-en: inputs labelled",
+      "passed": true,
+      "detail": "0/1"
+    },
+    {
+      "check": "login-en: buttons named",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "check": "login-en: links named",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "check": "dashboard-en: has h1",
+      "passed": true,
+      "detail": "1"
+    },
+    {
+      "check": "dashboard-en: lang set",
+      "passed": true,
+      "detail": "en"
+    },
+    {
+      "check": "dashboard-en: dir ltr",
+      "passed": true,
+      "detail": "ltr"
+    },
+    {
+      "check": "dashboard-en: inputs labelled",
+      "passed": true,
+      "detail": "0/0"
+    },
+    {
+      "check": "dashboard-en: buttons named",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "check": "dashboard-en: links named",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "check": "arabic: has h1",
+      "passed": true,
+      "detail": "1"
+    },
+    {
+      "check": "arabic: lang set",
+      "passed": true,
+      "detail": "ar"
+    },
+    {
+      "check": "arabic: dir rtl",
+      "passed": true,
+      "detail": "rtl"
+    },
+    {
+      "check": "arabic: inputs labelled",
+      "passed": true,
+      "detail": "0/0"
+    },
+    {
+      "check": "arabic: buttons named",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "check": "arabic: links named",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "check": "keyboard: tab reaches api_key input",
+      "passed": true,
+      "detail": "[{'tag': 'A', 'name': ''}, {'tag': 'A', 'name': ''}, {'tag': 'A', 'name': ''}, {'tag': 'A', 'name': ''}, {'tag': 'A', 'name': ''}, {'tag': 'A', 'name': ''}, {'tag': 'A', 'name': ''}, {'tag': 'A', 'name': ''}, {'tag': 'A', 'name': ''}, {'tag': 'INPUT', 'name': 'api_key'}, {'tag': 'BUTTON', 'name': ''}, {'tag': 'BODY', 'name': ''}, {'tag': 'A', 'name': ''}, {'tag': 'A', 'name': ''}]"
+    },
+    {
+      "check": "keyboard: tab reaches submit button",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "keyboard: focus indicator visible",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "reduced-motion: landing content renders",
+      "passed": true,
+      "detail": "1349 chars, 236.4ms"
+    },
+    {
+      "check": "interaction: nav latency <= 200ms",
+      "passed": false,
+      "detail": "[401.4]"
+    }
+  ],
+  "passed": 22,
+  "total": 23,
+  "inp_note": "laboratory interaction latency, not real-user field INP",
+  "wcag_note": "automated checks only; no certified WCAG conformance claimed"
+}

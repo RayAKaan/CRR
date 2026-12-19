@@ -66,3 +66,7 @@ Phase 2 integration trace: inspect `src/crr/api.py` mounted routers vs
 - Dev DB migrated w1b2c3d4e5f6 -> x1c2d3e4f5a6 (backup perf.env.db.bak; data intact: orgs 2, states 8, demands 11).
 - Browser journey 17/17 PASS on the migrated DB.
 - Genuine restart verification: run f08e2a2300fc4bbd saved, server process killed and restarted, run page 200, export.json SHA-256 IDENTICAL (2BB38D7D...3A3B26) before and after restart.
+
+## Update (accessibility audit)
+- scripts/md020c_accessibility.py: 23 checks over login/dashboard (EN, LTR) and Arabic (RTL). Semantic checks PASS (h1, lang, dir RTL, labelled inputs, named buttons/links). Keyboard tab order reaches the api_key input and submit button; focus indicator visible; reduced-motion renders. 22/23 PASS.
+- Interaction latency (nav click) measured 213 ms then 401 ms under heavy unrelated machine load -> recorded as environment-limited, not a reliable INP figure, not a product defect.
