@@ -65,7 +65,6 @@ from crr.genesis_model import (
 from crr.genesis_service import GenesisError as GenesisDomainErrorAlias
 from crr.knowledge_model import KnowledgeEntry
 from crr.models import Actor, APIKey, Location, Resource, ResourceState
-from crr.workspace_run_model import WorkspaceRun  # noqa: F401 - registers the table for create_all
 from crr.offer_model import Offer
 from crr.opportunity_model import Opportunity
 from crr.qualification_model import Qualification
@@ -76,6 +75,7 @@ from crr.transaction_model import Transaction
 from crr.transformation_model import Transformation
 from crr.verification_model import VerificationRecord
 from crr.workflow_api import compute_freshness
+from crr.workspace_run_model import WorkspaceRun  # noqa: F401 - registers the table for create_all
 
 router = APIRouter()
 
