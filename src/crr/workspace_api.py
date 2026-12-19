@@ -212,12 +212,66 @@ def _require(request: Request, session: Session):
     return principal, None
 
 
-def _runs(request: Request) -> dict:
-    store = getattr(request.app.state, "workspace_runs", None)
-    if store is None:
-        store = {}
-        request.app.state.workspace_runs = store
-    return store
+def _save_run(
+    session: Session,
+    principal,
+    *,
+    data: dict[str, Any],
+    mode: str,
+    subject_id: str | None,
+    now: datetime,
+) -> str:
+    """Persist a saved assessment run durably (append-only, tenant-scoped).
+
+    Reuses the application's PostgreSQL/SQLite persistence rather than
+    process-local state, so a saved run and its report survive a restart.
+    """
+    from crr.workspace_run_model import WorkspaceRun
+
+    run_id = uuid4().hex[:16]
+    session.add(
+        WorkspaceRun(
+            id=run_id,
+            organization_id=principal.organization_id,
+            created_by=principal.actor_id,
+            mode=mode,
+            subject_id=subject_id,
+            payload=data,
+            created_at=now,
+        )
+    )
+    # keep a bounded history per tenant (oldest evicted beyond MAX_STORED_RUNS)
+    stale_ids = session.scalars(
+        select(WorkspaceRun.id)
+        .where(WorkspaceRun.organization_id == principal.organization_id)
+        .order_by(WorkspaceRun.created_at.desc())
+        .offset(MAX_STORED_RUNS)
+    ).all()
+    for stale in stale_ids:
+        session.delete(session.get(WorkspaceRun, stale))
+    session.commit()
+    return run_id
+
+
+def _get_run(session: Session, principal, run_id: str) -> dict[str, Any] | None:
+    """Tenant-scoped load of a saved run, in the historical dict shape."""
+    from crr.workspace_run_model import WorkspaceRun
+
+    row = session.scalar(
+        select(WorkspaceRun).where(
+            WorkspaceRun.organization_id == principal.organization_id,
+            WorkspaceRun.id == run_id,
+        )
+    )
+    if row is None:
+        return None
+    return {
+        "data": row.payload,
+        "created_at": row.created_at.isoformat(),
+        "organization_id": row.organization_id,
+        "mode": row.mode,
+        "subject_id": row.subject_id,
+    }
 
 
 def _demo_location(session: Session, org_id: str, actor_id: str) -> str:
@@ -1477,17 +1531,14 @@ async def run_post(
         "records_available_for_consideration": records_available,
         "records_scanned": records_scanned,
     }
-    run_id = uuid4().hex[:16]
-    store = _runs(request)
-    store[run_id] = {
-        "data": data,
-        "created_at": now.isoformat(),
-        "organization_id": principal.organization_id,
-        "mode": mode,
-        "subject_id": resource_state_id if mode == "resource_first" else demand_id,
-    }
-    while len(store) > MAX_STORED_RUNS:
-        store.pop(next(iter(store)))
+    run_id = _save_run(
+        session,
+        principal,
+        data=data,
+        mode=mode,
+        subject_id=resource_state_id if mode == "resource_first" else demand_id,
+        now=now,
+    )
     return RedirectResponse(f"/workspace/runs/{run_id}", status_code=303)
 
 
@@ -1557,11 +1608,11 @@ def run_results(
     principal, redirect = _require(request, session)
     if redirect is not None:
         return redirect
-    run = _runs(request).get(run_id)
+    run = _get_run(session, principal, run_id)
     if run is None or run["organization_id"] != principal.organization_id:
         return _page(
             "Run not found",
-            "<p>No such run in your tenant (runs are in-memory).</p>",
+            "<p>No such run in your tenant.</p>",
             status_code=404,
         )
     data = run["data"]
@@ -1665,7 +1716,7 @@ def run_export_json(
     principal, redirect = _require(request, session)
     if redirect is not None:
         return redirect
-    run = _runs(request).get(run_id)
+    run = _get_run(session, principal, run_id)
     if run is None or run["organization_id"] != principal.organization_id:
         return Response(
             json.dumps(
@@ -1697,7 +1748,7 @@ def run_export_csv(
     principal, redirect = _require(request, session)
     if redirect is not None:
         return redirect
-    run = _runs(request).get(run_id)
+    run = _get_run(session, principal, run_id)
     if run is None or run["organization_id"] != principal.organization_id:
         return Response("run not found in your tenant", status_code=404)
     data = run["data"]
