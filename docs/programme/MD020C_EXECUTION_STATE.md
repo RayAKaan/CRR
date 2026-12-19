@@ -41,3 +41,9 @@ Phase 2 integration trace: inspect `src/crr/api.py` mounted routers vs
 - Overall beneficial 529/1000 (52.9%); representative 97.7% (favourable margin structure); stress categories behave correctly: capacity 80/80 rejected, existing-arrangement 70/70 retained, missing-info 51 abstained, break-even 36 exact ties, combined-adverse 30/30 retained.
 - Family coverage is a data label over one generic production engine; no family-specific industrial qualification exists (recorded honestly).
 - Next: Phase 2 W2-W6 browser assertions; Phase 4 A-G; Phase 5 UX personas; Phase 7 recovery bundle.
+
+## Update (regression + recovery)
+- PG-enabled full regression: 743 passed / 0 failed / 2 skipped (476 s). The conformance PG test passes separately with CRR_DATABASE_URL (744 effective); only the Laya hardware-blocker path remains skipped by design.
+- Recovery bundle H:\CRR-recovery\md020c\crr-md020c.bundle (SHA256 684DE9EF...) restored to an isolated dir: identity/tree/deps/DB/migrations/startup/assessment/persistence all PASS. Browser smoke + report generation not executed in the restored clone.
+- Reports: MD020C_REGRESSION_REPORT.md, MD020C_RECOVERY_REPORT.md.
+- Next: W2-W6 browser assertions; A-G scientific closure; 100 persona journeys; frontend performance; accelerator pack; final 25-question report.
