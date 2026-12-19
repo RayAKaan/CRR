@@ -51,3 +51,8 @@ Phase 2 integration trace: inspect `src/crr/api.py` mounted routers vs
 ## Update (frontend performance/accessibility)
 - Measured 10 page/viewport/locale combinations: LCP max ~1.4s (<=2.5s), CLS 0 (<=0.1), horizontal overflow 0 after fixing mobile dashboard tables, console clean after adding a favicon route.
 - Defects corrected: mobile dashboard 212px horizontal overflow (table display:block; overflow-x:auto); missing favicon 404.
+
+## Update (C03-01 browser journey B/E)
+- Extended lc14_browser_test.py: assessment -> saved run (redirect to /workspace/runs/{id}) -> reopen -> JSON/CSV report retrieval. 17/17 assertions PASS (browser_acceptance_results.json).
+- Limitation recorded: saved runs live in app.state.workspace_runs (in-memory); they survive browser reload but NOT application restart. Journey E restart-durability is therefore PARTIAL.
+- Next: W2-W6 C03-01 remaining assertions; C03-05 capability matrix; C03-04 scientific closure.

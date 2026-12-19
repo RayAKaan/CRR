@@ -48,6 +48,31 @@
       "detail": ""
     },
     {
+      "check": "assessment redirects to a saved run",
+      "passed": true,
+      "detail": "http://127.0.0.1:8390/workspace/runs/5ef3e1c6b2f94eb8"
+    },
+    {
+      "check": "saved run shows results",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "saved run offers report exports",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "JSON report retrievable",
+      "passed": true,
+      "detail": "200"
+    },
+    {
+      "check": "CSV report retrievable",
+      "passed": true,
+      "detail": "200"
+    },
+    {
       "check": "Arabic page renders RTL",
       "passed": true,
       "detail": "dir attr"
@@ -63,6 +88,6 @@
       "detail": "http://127.0.0.1:8390/workspace/login"
     }
   ],
-  "passed": 12,
-  "total": 12
+  "passed": 17,
+  "total": 17
 }
