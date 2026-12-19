@@ -85,3 +85,8 @@ registry for disconnected controls (P20-02).
 - P20-10: model identity pinned: Qwen/Qwen2.5-0.5B-Instruct revision 7ae557604adf67be50417f59c2c2f167def9a775 (cached, offline), transformers 5.27.0, torch 2.15.0+cpu, CPU fp16, 16 GB RAM. Loopback inference server (scripts/inference_server.py @127.0.0.1:8765) executes the generative arms. Arm C/D now run real inference with resumable per-case checkpoints (benchmarks/results/p20_generative_progress.json). Deterministic arms A,B,E,F,G EXECUTED (benchmarks/results/p20_scientific_A_G.json). Population digest 94278b7a… matches the frozen record.
 - P20-07: demand PATCH now schedules DEMAND_REVISION reassessment via the same secondary-transaction pattern as resource changes.
 - Baseline regression on this host: 673 non-PG passed + 25 PG passed, 1 PG test fails only because pg_dump is absent from the Windows PATH (environment, not product), 9 skipped.
+
+## Resume note (after 85c2e18)
+- Repository advanced with authorized frontend integration commits (a01ac06..93e3e29): supplied CRR Routing UI served at /, SPA no-store caching, semantic route-state tokens; plus a WIP preservation commit for uncommitted static/handoff artifacts.
+- Next operation: complete W2-W6 browser assertions, scientific A-G evaluation, final regression, fresh recovery bundle.
+- No founder decision outstanding beyond B1-B6.
