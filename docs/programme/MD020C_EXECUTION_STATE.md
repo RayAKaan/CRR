@@ -70,3 +70,7 @@ Phase 2 integration trace: inspect `src/crr/api.py` mounted routers vs
 ## Update (accessibility audit)
 - scripts/md020c_accessibility.py: 23 checks over login/dashboard (EN, LTR) and Arabic (RTL). Semantic checks PASS (h1, lang, dir RTL, labelled inputs, named buttons/links). Keyboard tab order reaches the api_key input and submit button; focus indicator visible; reduced-motion renders. 22/23 PASS.
 - Interaction latency (nav click) measured 213 ms then 401 ms under heavy unrelated machine load -> recorded as environment-limited, not a reliable INP figure, not a product defect.
+
+## Update (browser W2/W3/auth)
+- lc14_browser_test.py 22/22 PASS on the migrated DB: W2 demand-first assessment, W3 economic change -> different result while the earlier saved run stays immutable, and unauthenticated run access redirects to login.
+- A reported immutability failure was traced to a test bug (APIResponse.text is a method); the HTTP reproduction confirmed exports are identical. No product defect.

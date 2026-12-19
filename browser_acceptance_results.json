@@ -50,7 +50,7 @@
     {
       "check": "assessment redirects to a saved run",
       "passed": true,
-      "detail": "http://127.0.0.1:8390/workspace/runs/f0933aae62c842f9"
+      "detail": "http://127.0.0.1:8390/workspace/runs/1006b4a927f8418a"
     },
     {
       "check": "saved run shows results",
@@ -73,6 +73,31 @@
       "detail": "200"
     },
     {
+      "check": "demand-first assessment executes",
+      "passed": true,
+      "detail": "http://127.0.0.1:8390/workspace/runs/897cd47a14c04221"
+    },
+    {
+      "check": "economic change produces a different result",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "earlier saved run remains immutable",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "earlier saved run still reopens",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "unauthenticated run access redirects to login",
+      "passed": true,
+      "detail": "http://127.0.0.1:8390/workspace/login"
+    },
+    {
       "check": "Arabic page renders RTL",
       "passed": true,
       "detail": "dir attr"
@@ -88,6 +113,6 @@
       "detail": "http://127.0.0.1:8390/workspace/login"
     }
   ],
-  "passed": 17,
-  "total": 17
+  "passed": 22,
+  "total": 22
 }

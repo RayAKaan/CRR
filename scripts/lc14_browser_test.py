@@ -98,6 +98,44 @@ with sync_playwright() as p:
         check("JSON report retrievable", ok_json, str(rep_json.status))
         check("CSV report retrievable", ok_csv and "," in rep_csv.text(), str(rep_csv.status))
 
+        # 4e. W2: demand-first assessment through the UI
+        page.goto(f"{BASE}/workspace/run", timeout=30000)
+        page.select_option("select[name='mode']", value="demand_first")
+        page.select_option("select[name='resource_state_id']", index=0)
+        page.select_option("select[name='demand_id']", index=0)
+        page.click("form button[type='submit']")
+        page.wait_for_load_state("domcontentloaded")
+        check("demand-first assessment executes", "/workspace/runs/" in page.url, page.url)
+
+        # 4f. W3: an economic change changes the result, saved runs stay immutable
+        saved_json_before = page.request.get(f"{BASE}/workspace/runs/{run_id}/export.json").text()
+        page.goto(f"{BASE}/workspace/run", timeout=30000)
+        page.select_option("select[name='mode']", value="resource_first")
+        page.select_option("select[name='resource_state_id']", index=0)
+        page.select_option("select[name='demand_id']", index=0)
+        page.fill("input[name='transport']", "9999")
+        page.click("form button[type='submit']")
+        page.wait_for_load_state("domcontentloaded")
+        changed_id = page.url.rstrip("/").split("/")[-1]
+        changed_json = page.request.get(f"{BASE}/workspace/runs/{changed_id}/export.json").text()
+        check("economic change produces a different result", changed_json != saved_json_before)
+        saved_json_after = page.request.get(f"{BASE}/workspace/runs/{run_id}/export.json").text()
+        if saved_json_after != saved_json_before:
+            open("H:/CRR/.deploy/immut_before.json", "w", encoding="utf-8").write(saved_json_before)
+            open("H:/CRR/.deploy/immut_after.json", "w", encoding="utf-8").write(saved_json_after)
+        check("earlier saved run remains immutable", saved_json_after == saved_json_before)
+        check(
+            "earlier saved run still reopens",
+            page.request.get(f"{BASE}/workspace/runs/{run_id}").ok,
+        )
+
+        # 4g. authorization: a saved run requires an authenticated session
+        anon = browser.new_context()  # no cookies
+        ap = anon.new_page()
+        ap.goto(f"{BASE}/workspace/runs/{run_id}", timeout=30000)
+        check("unauthenticated run access redirects to login", "login" in ap.url, ap.url)
+        anon.close()
+
         # 4d. Arabic / RTL workspace
         page.goto(f"{BASE}/workspace/i18n/ar", timeout=30000)
         html = page.content()
