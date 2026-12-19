@@ -34,9 +34,11 @@ SEM_JS = """() => {
     return true;
   }).length;
   const buttons = [...q('button')];
-  const unnamedBtns = buttons.filter(b => !(b.textContent.trim() || b.getAttribute('aria-label'))).length;
+  const unnamedBtns = buttons.filter(
+    b => !(b.textContent.trim() || b.getAttribute('aria-label'))).length;
   const links = [...q('a')];
-  const unnamedLinks = links.filter(a => !(a.textContent.trim() || a.getAttribute('aria-label'))).length;
+  const unnamedLinks = links.filter(
+    a => !(a.textContent.trim() || a.getAttribute('aria-label'))).length;
   return {
     lang: document.documentElement.lang,
     dir: document.documentElement.dir || getComputedStyle(document.documentElement).direction,
