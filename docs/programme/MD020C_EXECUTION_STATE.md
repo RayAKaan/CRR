@@ -56,3 +56,8 @@ Phase 2 integration trace: inspect `src/crr/api.py` mounted routers vs
 - Extended lc14_browser_test.py: assessment -> saved run (redirect to /workspace/runs/{id}) -> reopen -> JSON/CSV report retrieval. 17/17 assertions PASS (browser_acceptance_results.json).
 - Limitation recorded: saved runs live in app.state.workspace_runs (in-memory); they survive browser reload but NOT application restart. Journey E restart-durability is therefore PARTIAL.
 - Next: W2-W6 C03-01 remaining assertions; C03-05 capability matrix; C03-04 scientific closure.
+
+## Update (Priority 1 - durable persistence)
+- c8bb8df: Workspace saved runs now persist in the DB (workspace_runs, migration x1c2d3e4f5a6) instead of app.state. Verified save -> reload -> restart -> reopen gives identical JSON/CSV/HTML; cross-tenant 404; concurrent saves distinct; 4 new tests + 30 workspace/migration tests pass.
+- Head is now x1c2d3e4f5a6; the running dev app/DB must be migrated before browser re-verification.
+- Next: restart app on migrated DB, re-run 17/17 browser test; then remaining W2-W6, personas, A-G, final report.
