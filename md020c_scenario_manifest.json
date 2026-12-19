@@ -1,0 +1,31 @@
+{
+  "seed": 20261215,
+  "cases_executed": 300,
+  "target_cases": 1000,
+  "families": [
+    "date_seeds",
+    "hdpe",
+    "aluminium",
+    "cardboard",
+    "glass",
+    "wood",
+    "copper",
+    "textile",
+    "food_residue",
+    "construction"
+  ],
+  "family_count": 10,
+  "beneficial_alternatives": 282,
+  "retained_current": 9,
+  "rejected_routes": 9,
+  "exact_ties": 0,
+  "abstained": 9,
+  "unexplained_discrepancies": 0,
+  "edge_cases": {
+    "break_even_quantity": "2000.0",
+    "exact_tie": "0.0",
+    "zero_yield_cpc_is_none": "None",
+    "capacity_boundary_selected": "['a']"
+  },
+  "classification": "SYNTHETIC dataset and research-derived assumptions; no verified commercial demand, prices or agreements"
+}
