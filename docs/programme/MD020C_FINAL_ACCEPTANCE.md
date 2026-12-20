@@ -65,3 +65,11 @@ Scientific A–G closure, W4/W6 browser UI, accelerator materials, Saudi regulat
 
 ## Authorization state
 Production authorization NOT GRANTED · founder acceptance NOT GRANTED (founder's decision) · publication after `78cc85d` unauthorized · B1–B6 BLOCKED_DECISION · MD021 not initiated.
+
+## Session update (final outstanding work)
+- Full SQLite regression after a20896b: 714 passed, 0 failed, 35 skipped. Zero outstanding failures.
+- Recovery environment (H:\CRR-recovery\md020c-final\verify, HEAD 6abd63f): bundle includes a20896b; uv sync OK; tests/test_workspace_runs_persistence.py 4/4 (migrations, persistence across restart, identical reports, tenant isolation); application starts and /health = ok.
+- Browser W4-W6 reconciliation: W4 monitoring has no browser UI (API-verified, test_monitoring_trigger); W6 cross-tenant denial verified at HTTP level (single demo key limits browser cross-tenant); W5 fallback/recovery verified in tests + 7/7 process-level worker experiments. No UI was invented to satisfy a classification.
+- Accelerator package and Saudi regulatory register prepared: docs/launch/MD020C_ACCELERATOR_PACKAGE.md, MD020C_SAUDI_REGULATORY_REGISTER.md (programme dates researched 2026-12-16; legal items flagged for qualified review).
+- Scientific A-G model arms remain PARTIAL (C pilot 5/5 with Qwen2.5-1.5B; D partial; E/F/G not full generative) - genuine resource limitation.
+- PostgreSQL-enabled regression not re-run this session (Docker daemon unavailable at run time); prior PG run: 743 passed / 2 skipped.
