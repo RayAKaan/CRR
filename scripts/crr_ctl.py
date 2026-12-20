@@ -14,6 +14,7 @@ scripts:
 Binds to loopback by default. Never migrates an unrelated database: the operator
 must pass --database-url or set CRR_DATABASE_URL; `init` migrates only that URL.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -64,8 +65,9 @@ def _alive(pid: int | None) -> bool:
     if not pid:
         return False
     try:
-        out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"],
-                             capture_output=True, text=True).stdout
+        out = subprocess.run(
+            ["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True
+        ).stdout
         return str(pid) in out
     except Exception:  # noqa: BLE001
         return False
@@ -96,6 +98,7 @@ def _apply_db_arg(args) -> None:
 # commands
 # ---------------------------------------------------------------------------
 
+
 def cmd_init(args) -> int:
     _apply_db_arg(args)
     url = _require_database_url()
@@ -120,7 +123,10 @@ def cmd_start(args) -> int:
     print(f"Starting application on {BASE} (loopback)")
     app = subprocess.Popen(
         [PY, "-m", "uvicorn", "crr.api:app", "--host", "127.0.0.1", "--port", str(APP_PORT)],
-        cwd=ROOT, env=env, stdout=open(_log_file("app"), "w"), stderr=subprocess.STDOUT,
+        cwd=ROOT,
+        env=env,
+        stdout=open(_log_file("app"), "w"),
+        stderr=subprocess.STDOUT,
     )
     _pid_file("app").write_text(str(app.pid))
 
@@ -131,9 +137,18 @@ def cmd_start(args) -> int:
             "CRR_WORKER_KINDS", "EVSI,PORTFOLIO_OPTIMIZE,MONITORING_REASSESSMENT"
         )
         worker = subprocess.Popen(
-            [PY, str(ROOT / "scripts" / "cloud_worker.py"), "--kinds", worker_kinds,
-             "--poll-seconds", "3"],
-            cwd=ROOT, env=env, stdout=open(_log_file("worker"), "w"), stderr=subprocess.STDOUT,
+            [
+                PY,
+                str(ROOT / "scripts" / "cloud_worker.py"),
+                "--kinds",
+                worker_kinds,
+                "--poll-seconds",
+                "3",
+            ],
+            cwd=ROOT,
+            env=env,
+            stdout=open(_log_file("worker"), "w"),
+            stderr=subprocess.STDOUT,
         )
         _pid_file("worker").write_text(str(worker.pid))
         print(f"Durable worker started (pid {worker.pid}, kinds {worker_kinds})")
@@ -167,6 +182,7 @@ def cmd_status(args) -> int:
             from alembic.runtime.migration import MigrationContext
             from alembic.script import ScriptDirectory
             from sqlalchemy import create_engine
+
             cfg = Config(str(ROOT / "alembic.ini"))
             cfg.set_main_option("script_location", str(ROOT / "migrations"))
             head = ScriptDirectory.from_config(cfg).get_current_head()
@@ -174,12 +190,16 @@ def cmd_status(args) -> int:
             with eng.connect() as conn:
                 current = MigrationContext.configure(conn).get_current_revision()
             eng.dispose()
-            print(f"migration   : current={current} head={head} "
-                  f"{'OK' if current == head else 'PENDING UPGRADE'}")
+            print(
+                f"migration   : current={current} head={head} "
+                f"{'OK' if current == head else 'PENDING UPGRADE'}"
+            )
         except Exception as exc:  # noqa: BLE001
             print(f"migration   : UNVERIFIABLE ({type(exc).__name__})")
-    print(f"models      : deterministic profile always available; "
-          f"intelligence providers configured={bool(os.getenv('CRR_INTELLIGENCE_PROVIDERS'))}")
+    print(
+        f"models      : deterministic profile always available; "
+        f"intelligence providers configured={bool(os.getenv('CRR_INTELLIGENCE_PROVIDERS'))}"
+    )
     return 0
 
 
@@ -207,8 +227,10 @@ def cmd_verify(args) -> int:
 def _tools():
     sys.path.insert(0, str(ROOT / "scripts"))
     from db_tools import DatabaseTools
+
     return DatabaseTools(
-        mode="docker" if PG_CONTAINER else "native", container=PG_CONTAINER or None,
+        mode="docker" if PG_CONTAINER else "native",
+        container=PG_CONTAINER or None,
         host=os.getenv("CRR_PG_HOST", "127.0.0.1"),
         port=int(os.getenv("CRR_PG_PORT", "5432")),
         user=os.getenv("CRR_PG_USER", "crr"),
@@ -240,6 +262,36 @@ def cmd_restore(args) -> int:
     return 0
 
 
+DISPOSABLE_DEMO_PREFIXES = ("demo", "br.env", "perf.env", "journeys.env", "rehearsal")
+
+
+def cmd_reset(args) -> int:
+    """Reset ONLY an explicitly identified disposable demo database."""
+    if not args.yes:
+        print("ERROR: --yes is required to reset a demo database.")
+        return 2
+    url = args.database_url or os.getenv("CRR_DEMO_DATABASE_URL", "")
+    if not url or not url.startswith("sqlite:///"):
+        print(
+            "ERROR: reset requires an explicit disposable SQLite demo URL "
+            "(--database-url or CRR_DEMO_DATABASE_URL); refusing."
+        )
+        return 2
+    path = url.replace("sqlite:///", "", 1)
+    if not path or path == ":memory:":
+        print("ERROR: refusing to reset an in-memory or empty path.")
+        return 2
+    p = Path(path)
+    if p.exists():
+        if not p.name.startswith(DISPOSABLE_DEMO_PREFIXES):
+            print(f"ERROR: {p.name} does not look like a disposable demo database; refusing.")
+            return 2
+        p.unlink()
+        print(f"removed disposable demo database {p}")
+    print("run `init` (with CRR_DATABASE_URL set to the demo URL) to recreate it")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="CRR local operating interface")
     parser.add_argument("--database-url", default=None)
@@ -266,6 +318,15 @@ def main() -> int:
     p.add_argument("--archive", default=str(ROOT / "crr_backup.dump"))
     p.add_argument("--source", default="crr_source")
     p.set_defaults(func=cmd_restore)
+
+    p = sub.add_parser("reset")
+    p.add_argument(
+        "--database-url",
+        default=None,
+        help="explicitly identified DISPOSABLE demo database to reset",
+    )
+    p.add_argument("--yes", action="store_true", help="required confirmation")
+    p.set_defaults(func=cmd_reset)
 
     args = parser.parse_args()
     return args.func(args)
