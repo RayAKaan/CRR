@@ -79,3 +79,8 @@ Phase 2 integration trace: inspect `src/crr/api.py` mounted routers vs
 - scripts/md020c_personas.py: 100 attempts = 10 personas x 10 distinct tasks against the real app. 100/100 completed (15.9 s). Evidence: md020c_persona_attempts.csv, md020c_persona_summary.json. AUTOMATED qualification, NOT human research.
 - Observed behaviour: dataset E (mixed-unit) returns 0 candidates with a top-level AVAILABILITY_UNKNOWN blocker and no fabricated economics - correct fail-closed; the initial 2 FAILs were test-side (candidate-only blocker counting).
 - Next: scientific A-G closure; final regression; fresh recovery bundle; accelerator pack; final 25-question report.
+
+## Update (final regression + recovery + acceptance)
+- Full SQLite regression: 713 passed, 1 failed (test_demo_env: demo_run 500 - regression fixed by module-level workspace_runs import), 35 skipped. Post-fix: demo_run completes; 16 affected tests pass.
+- Recovery bundle H:\CRR-recovery\md020c-final\crr-md020c-final.bundle SHA256 56FD3945... restored to an isolated dir with matching HEAD 6abd63f / tree 8fcaa812 (792 commits).
+- MD020C_FINAL_ACCEPTANCE.md records the W1-W6 coverage map, the 25 questions and readiness verdicts.
