@@ -84,3 +84,10 @@ Phase 2 integration trace: inspect `src/crr/api.py` mounted routers vs
 - Full SQLite regression: 713 passed, 1 failed (test_demo_env: demo_run 500 - regression fixed by module-level workspace_runs import), 35 skipped. Post-fix: demo_run completes; 16 affected tests pass.
 - Recovery bundle H:\CRR-recovery\md020c-final\crr-md020c-final.bundle SHA256 56FD3945... restored to an isolated dir with matching HEAD 6abd63f / tree 8fcaa812 (792 commits).
 - MD020C_FINAL_ACCEPTANCE.md records the W1-W6 coverage map, the 25 questions and readiness verdicts.
+
+## Update (final closure session)
+- P0 baseline: HEAD 168aac5 (tree 5c696e99), clean, Python 3.12.16, 2.9 GB free RAM, H: 100 GB free, Docker daemon DOWN.
+- P10: docs/launch/START_HERE.md delivered (12b3a07).
+- P1 PostgreSQL-enabled regression: BLOCKED this session - Docker Desktop did not become ready within 90 s under current machine load. Qualification remains OPEN (last PG run: 743 passed / 2 skipped). No product defect implied.
+- Next operation: when Docker is responsive, start crr-pg-verify and run `uv run --locked --extra dev pytest -q -rs` with CRR_TEST_POSTGRES_URL=postgresql+psycopg://crr:crr@127.0.0.1:5432/crr_test.
+- Remaining: P4 scientific A-G closure; P7 demonstration rehearsals (9); P8-B pilot pack (drafted in accelerator package); P9 final recovery bundle regeneration.
