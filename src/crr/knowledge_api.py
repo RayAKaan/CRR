@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 
 from crr import knowledge_service as ks
+from crr.application_discovery import discover_applications
 from crr.knowledge_model import PLATFORM_ORG, EvidenceRecord, KnowledgeEntry
 from crr.knowledge_schemas import EvidenceInput, KnowledgeEntryInput, KnowledgeSearchInput
 from crr.knowledge_service import KnowledgeError
@@ -404,3 +405,20 @@ def change_impact(
             "applicable revision and are never silently rewritten.",
         },
     )
+
+
+@router.get("/v1/knowledge/materials/{record_id}/applications")
+def explore_applications(
+    record_id: str,
+    request: Request,
+    session: Annotated[Any, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("knowledge:read"))],
+):
+    """Explore synthetic uses in the configured development tenant, even without demand."""
+    org = principal.organization_id
+    if getattr(request.app.state, "catalogue_development_tenant", None) != org:
+        _fail(request, 403, "AUTHORIZATION_FAILURE", "AUTHORIZATION", "Development tenant only.")
+    result = discover_applications(session, org=org, material_id=record_id, now=_now())
+    if result is None:
+        _fail(request, 404, "NOT_FOUND", "NOT_FOUND", "Current synthetic material not found.")
+    return _envelope(request, result)
