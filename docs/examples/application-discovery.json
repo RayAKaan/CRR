@@ -1,0 +1,52 @@
+[
+  {
+    "kind": "MATERIAL",
+    "entry_id": "demo-date-seeds",
+    "title": "Synthetic date seeds",
+    "family": "agricultural_byproducts",
+    "subfamily": "date_seed",
+    "physical_form": "whole"
+  },
+  {
+    "kind": "APPLICATION",
+    "entry_id": "demo-carbon",
+    "title": "Carbon processor intake",
+    "family": "agricultural_byproducts",
+    "content": {
+      "discovery_v1": {
+        "subfamily": "date_seed",
+        "physical_form": "whole",
+        "processing_steps": ["carbon processing"],
+        "evidence_needed": ["Processor acceptance criteria", "Batch moisture report"]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "entry_id": "demo-roasting",
+    "title": "Roasting feasibility study",
+    "family": "agricultural_byproducts",
+    "content": {
+      "discovery_v1": {
+        "subfamily": "date_seed",
+        "material_condition": "sorted",
+        "processing_steps": ["sorting", "roasting"],
+        "evidence_needed": ["Lot identity", "Independent safety review", "Applicable approvals"]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "entry_id": "demo-baled-straw",
+    "title": "Baled straw intake",
+    "family": "agricultural_byproducts",
+    "content": {
+      "discovery_v1": {
+        "subfamily": "straw",
+        "physical_form": "bales",
+        "processing_steps": [],
+        "evidence_needed": ["Fibre identity"]
+      }
+    }
+  }
+]
