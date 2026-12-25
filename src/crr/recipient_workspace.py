@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import csv
-from datetime import timedelta
+from datetime import datetime, timedelta
 from io import StringIO
 
 from fastapi import APIRouter, Request
@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 
 from crr import recipient_api as api
+from crr import recipient_discovery as discovery
 from crr.domain.errors import DomainError
 from crr.models import OutboxEvent
 from crr.recipient_screen import COLUMNS, Lot, Report
@@ -42,6 +43,14 @@ button:disabled{background:#69727a;cursor:not-allowed}
 .card{padding:18px}
 input,button{max-width:100%;box-sizing:border-box}
 textarea{line-height:1.6}
+.lead-select{cursor:pointer;font-size:16px;font-weight:650;color:#105646;padding:8px 0}
+.lead-select input{accent-color:#105646;vertical-align:middle;width:18px;height:18px}
+.lead-select:not(:has(input:checked)) + .fields{display:none}
+.card:has(.lead-select input:checked){border:2px solid #105646}
+form:has(.lead-select):not(:has(.lead-select input:checked)) .batch{display:none}
+article p{margin:6px 0}
+body nav{line-height:1.8}
+main h1{letter-spacing:-.03em}
 .hero strong{font-size:1.25rem}
 </style>"""
 
@@ -165,12 +174,17 @@ def home(request: Request, db: api.DB, example: bool = False, reuse: str | None 
         f'<li><a href="{ROOT}/{r.aggregate_id}">{r.occurred_at:%Y-%m-%d %H:%M} UTC'
         f" · {_esc(r.aggregate_id[-8:])}</a></li>"
         for r in recent
+        if api.can_discover(principal) or not r.payload.get("demands")
     )
     body = f"<h2>Recent comparisons</h2><ul>{links}</ul>" if links else ""
+    if api.can_discover(principal):
+        body = f'<p><a href="{ROOT}/find">Find recipients from recorded demand</a></p>' + body
     if "admin:*" in principal.scopes or api.WRITE.issubset(principal.scopes):
         values = sample() if example else {"recipients_csv": ",".join(COLUMNS) + "\n"}
         if reuse:
             prior = api.load(request, db, principal, reuse)
+            if prior["recipients"][0].get("demand"):
+                return RedirectResponse(f"{ROOT}/find", 303)
             # Carry forward the quotes only. A new batch needs fresh evidence and review.
             stream = StringIO()
             writer = csv.DictWriter(stream, fieldnames=COLUMNS)
@@ -222,6 +236,196 @@ def details(record):
     return "<dl>" + "".join(cells) + "</dl>"
 
 
+TERMS = {
+    "capacity_t": "Confirmed capacity (t)",
+    "price_sar_t": "Price (SAR/t)",
+    "handling_sar_t": "Handling (SAR/t)",
+    "freight_sar": "Freight (total SAR)",
+    "qa_sar": "QA (total SAR)",
+    "quote_through": "Quote valid through",
+}
+
+
+def hidden(key, value):
+    return f'<input type="hidden" name="{_esc(key)}" value="{_esc(value)}">'
+
+
+def find_form(request, values, error=""):
+    links = " ".join(
+        f'<a href="{ROOT}/find?example={i}">{_esc(item["subfamily"])}</a>'
+        for i, item in enumerate(getattr(request.app.state, "discovery_examples", []))
+    )
+    examples = f"<p>Try an example · {links}</p>" if links else ""
+    alert = f'<p role="alert">{_esc(error)}</p>' if error else ""
+    return page(
+        "Find recipients",
+        f"""
+    <p><a href="{ROOT}">Back to comparisons</a></p>
+    <div class="hero"><strong>What do you have?</strong>
+    <div>Check your whole lot against recorded demand in this organization.
+    Synthetic data only. No contacts or offers are created.</div></div>
+    {alert}{examples}
+    <form method="post" action="{ROOT}/find" class="card">
+    <p>Use the required state code for subfamily. Codes must match exactly.</p>
+    {fields(discovery.Search, values)}
+    <button>Find recipients</button></form>""",
+        422 if error else 200,
+    )
+
+
+@router.get("/find")
+def start_search(request: Request, db: api.DB, example: int | None = None):
+    principal, redirect = _require(request, db)
+    if redirect:
+        return redirect
+    api.require(request, principal, api.READ | {"demands:read"})
+    examples = getattr(request.app.state, "discovery_examples", [])
+    values = examples[example] if example is not None and 0 <= example < len(examples) else {}
+    return find_form(request, values)
+
+
+def _inputs(labels, values, prefix=""):
+    html = ""
+    for key, label in labels.items():
+        name = prefix + key
+        kind = "date" if key == "quote_through" else "text"
+        html += f'<label>{_esc(label)}<input name="{_esc(name)}" type="{kind}" '
+        html += f'value="{_esc(values.get(name, ""))}"></label>'
+    return f'<div class="fields">{html}</div>'
+
+
+def _lead(row, index, allow, values, lot):
+    closes = datetime.fromisoformat(row["closes"]).strftime("%d %b %Y, %H:%M UTC")
+    p = row["profile"]
+    title = f"{p['recipient']} · {p['site']}"
+    body = f'<article class="card"><h2>{_esc(title)}</h2>'
+    body += f"<p>{_esc(p['application'])} · {_esc(p['reference'])}"
+    body += f" · revision {row['version']}</p>"
+    if row["remaining_t"] is not None:
+        body += f"<p>{row['minimum_t']} t minimum · {row['remaining_t']} t remaining"
+        body += f" · closes {closes}</p>"
+    sign = "≤" if p["bound"] == "max" else "≥"
+    criterion = f"{p['property_code']} {sign} {p['limit']} {p['unit']}"
+    body += f"<p>Evidence needed · {_esc(criterion)} using {_esc(p['method'])}"
+    body += f" · specification {_esc(p['specification'])}</p>"
+    if row["blockers"]:
+        why = " · ".join(row["blockers"]).replace("_", " ").lower()
+        body += f'<p class="infeasible">Excluded · {_esc(why)}</p>'
+    elif allow:
+        prefix = f"q{index}_"
+        body += hidden(prefix + "demand_id", row["demand_id"]) + hidden(
+            prefix + "version", row["version"]
+        )
+        if values.get(prefix + "demand_id") != row["demand_id"] or values.get(
+            prefix + "version"
+        ) != str(row["version"]):
+            values = {}
+        checked = "checked" if values.get(prefix + "select") else ""
+        body += f"""<details><summary>What to ask this site</summary>
+        <p>Can the {_esc(p["site"])} site accept {_esc(lot.tonnes)} t of
+        {_esc(lot.subfamily)} (grade {_esc(lot.grade)}, {_esc(lot.physical_form)})
+        before {closes}? Confirm {_esc(criterion)} by {_esc(p["method"])},
+        required documents and any other restrictions. Please specify capacity,
+        price and handling per tonne, total freight and QA in SAR, and quote expiry.</p>
+        </details><label class="lead-select">
+        <input type="checkbox" name="{prefix}select" {checked}>"""
+        body += f" Include {_esc(p['recipient'])} for review</label>"
+        body += _inputs(TERMS, values, prefix)
+    return body + "</article>"
+
+
+def _results(request, db, principal, lot, values, error=""):
+    after = values.get("after") or None
+    data = discovery.search(
+        db, principal.organization_id, lot, request.app.state.unit_registry, api._now(), after
+    )
+    coverage = data["coverage"]
+    count = sum(not r["blockers"] for r in data["results"])
+    allow = "admin:*" in principal.scopes or api.WRITE.issubset(principal.scopes)
+    inputs = "".join(hidden(k, v) for k, v in lot.model_dump().items())
+    noun = "site" if count == 1 else "sites"
+    body = f"""<p><a href="{ROOT}/find">New search</a></p>
+    <div class="hero"><strong>{count} {noun} to check on this page</strong>
+    <div>{_esc(lot.tonnes)} t · {_esc(lot.subfamily)} · grade {_esc(lot.grade)}
+    · {_esc(lot.physical_form)}</div></div>
+    <p>{coverage["scanned"]} records checked · {coverage["skipped"]} skipped.
+    Confirm capacity and price with each site before comparing.</p>"""
+    if error:
+        body += f'<p class="infeasible" role="alert">{_esc(error)}</p>'
+    if not count:
+        body += "<p>No eligible demand here. Check the material codes and exclusions.</p>"
+    if cursor := coverage["next_cursor"]:
+        body += f'<form method="post" action="{ROOT}/find">{inputs}{hidden("after", cursor)}'
+        body += "<button>Next records</button> · Select quotes on one page at a time.</form>"
+    body += f'<form method="post" action="{ROOT}/find/compare">{inputs}'
+    body += hidden("after", after or "")
+    if count and allow:
+        body += "<p>Select sites to enter quoted terms. Use 0 only for a confirmed zero cost.</p>"
+    for i, row in enumerate(data["results"]):
+        body += _lead(row, i, allow, values, lot)
+    if count and allow:
+        body += '<section class="card batch"><h2>Batch and current arrangement</h2>'
+        body += _inputs({"batch": "Batch", "current_net_sar": "Current net (total SAR)"}, values)
+        body += "<h2>Batch report</h2><p>Use one report for all selected sites."
+        body += " Enter absolute uncertainty in the same unit as the reading.</p>"
+        body += fields(Report, values, "lab_")
+        body += "<button>Submit for independent review</button></section>"
+    return page("Recorded demand", body + "</form>", 422 if error else 200)
+
+
+@router.post("/find")
+@router.post("/find/compare")
+async def search_or_submit(request: Request, db: api.DB):
+    principal, redirect = _require(request, db)
+    if redirect:
+        return redirect
+    submit_quotes = request.url.path.endswith("/compare")
+    api.require(request, principal, (api.WRITE if submit_quotes else api.READ) | {"demands:read"})
+    values = await _form(request)
+    if len(values.get("after", "")) > 80:
+        return find_form(request, values, "Invalid page. Search again.")
+    try:
+        lot = discovery.Search.model_validate(
+            {k: values.get(k, "") for k in discovery.Search.model_fields}
+        )
+    except ValidationError:
+        return find_form(request, values, "Use exact material codes and a positive tonnage.")
+    if not submit_quotes:
+        return _results(request, db, principal, lot, values)
+    quotes = []
+    for i in range(discovery.PAGE):
+        prefix = f"q{i}_"
+        if values.get(prefix + "select"):
+            version = values.get(prefix + "version", "")
+            quotes.append(
+                {
+                    **{k: values.get(prefix + k, "") for k in TERMS},
+                    "demand_id": values.get(prefix + "demand_id", ""),
+                    "version": int(version) if version.isdecimal() and len(version) < 16 else 0,
+                }
+            )
+    try:
+        body = discovery.Submission.model_validate(
+            {
+                "lot": {
+                    **lot.model_dump(),
+                    "batch": values.get("batch", ""),
+                    "current_net_sar": values.get("current_net_sar", ""),
+                },
+                "report": {k: values.get("lab_" + k, "") for k in Report.model_fields},
+                "quotes": quotes,
+            }
+        )
+        ref = api.intake(request, db, principal, body)
+    except ValidationError as exc:
+        errors = ", ".join(" ".join(map(str, e["loc"])) for e in exc.errors())
+        # A new result ordering must never attach a previous price to the wrong site.
+        return _results(request, db, principal, lot, values, "Check these fields: " + errors)
+    except DomainError as exc:
+        return _results(request, db, principal, lot, {}, str(exc))
+    return RedirectResponse(f"{ROOT}/{ref}", 303)
+
+
 @router.get("/{ref}")
 def result(ref: str, request: Request, db: api.DB):
     principal, redirect = _require(request, db)
@@ -249,7 +453,9 @@ def result(ref: str, request: Request, db: api.DB):
     <p>Modelled supplier proceeds only. No authorization to transact or ship.</p>
     <h2>Lot and lab declaration</h2>{details(data["lot"])}
     {details(data["report"]) if data["report"] else "No lab report supplied."}"""
-    if "admin:*" in principal.scopes or api.WRITE.issubset(principal.scopes):
+    if rows[0].get("demand"):
+        body += f'<p><a href="{ROOT}/find">Check current demand for a new lot</a></p>'
+    elif "admin:*" in principal.scopes or api.WRITE.issubset(principal.scopes):
         body += f'<p><a href="{ROOT}?reuse={_esc(ref)}">Reuse quotes for another lot</a></p>'
     for row in rows:
         profile = row["profile"]
@@ -257,6 +463,9 @@ def result(ref: str, request: Request, db: api.DB):
         body += (
             f'<article class="card"><h2>{_esc(profile["recipient"])} · {_esc(profile["site"])}</h2>'
         )
+        if source := row.get("demand"):
+            body += f"<p>Demand {_esc(source['demand_id'])} · revision {source['version']}"
+            body += f" · {_esc(source['reference'])}</p>"
         if money := row["economics"]:
             net = money["net_sar"]
             body += f'<p class="feasible result">Net SAR {net} '

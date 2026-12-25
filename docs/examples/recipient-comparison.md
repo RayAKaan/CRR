@@ -1,5 +1,7 @@
 # Which recipient leaves the supplier with more money?
 
+If you have a lot but no quotes yet, [start with recorded demand](recipient-discovery.md).
+
 Compare one indivisible lot against up to 25 quoted direct uses. This opt-in
 exercise follows [application discovery](application-discovery.md). Each quote
 also creates a synthetic discovery profile. An interesting use alone cannot
