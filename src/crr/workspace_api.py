@@ -132,10 +132,13 @@ def _bool_field(form: dict[str, str], key: str, default: bool) -> bool:
     return form[key].lower() not in ("", "0", "false", "off", "unchecked")
 
 
-def _page(title: str, body: str, *, status_code: int = 200) -> HTMLResponse:
+def _page(title: str, body: str, *, status_code: int = 200, mobile: bool = False) -> HTMLResponse:
+    viewport = (
+        '<meta name="viewport" content="width=device-width, initial-scale=1">' if mobile else ""
+    )
     return HTMLResponse(
         f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">{viewport}
 <title>CRR Workspace (synthetic demo) — {_esc(title)}</title>
 <style>
  body {{ font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1c2330; }}
@@ -826,6 +829,12 @@ def dashboard(request: Request, session: Annotated[Session, Depends(_session_dep
 <div class="card"><p>Next: <a href="/workspace/datasets">select a dataset</a>,
 <a href="/workspace/enter">enter synthetic data</a>, or
 <a href="/workspace/run">run an assessment</a>.</p></div>"""
+    if (
+        getattr(request.app.state, "catalogue_development_tenant", None)
+        == getattr(request.app.state, "verification_development_tenant", None)
+        == principal.organization_id
+    ):
+        body = '<p><a href="/workspace/recipients">Compare recipient quotes</a></p>' + body
     return _page("Dashboard", body)
 
 

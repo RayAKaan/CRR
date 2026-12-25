@@ -1232,6 +1232,15 @@ def create_app(
         app.state.verification_development_tenant = verification_development_tenant
         app.state.synthetic_reviewers = synthetic_reviewers
         app.include_router(verification_router)
+    if (
+        catalogue_development_tenant
+        and catalogue_development_tenant == verification_development_tenant
+    ):
+        from crr.recipient_api import router as recipient_router
+        from crr.recipient_workspace import router as recipient_workspace
+
+        app.include_router(recipient_router)
+        app.include_router(recipient_workspace)
     return app
 
 
