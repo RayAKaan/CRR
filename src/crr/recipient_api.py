@@ -5,11 +5,12 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from crr import recipient_discovery as discovery
 from crr import recipient_service as service
 from crr.api import Principal, _envelope, _fail, db_session, principal_for
 from crr.domain.errors import DomainError
@@ -49,10 +50,23 @@ def require(request, principal, scopes):
         )
 
 
+def can_discover(principal):
+    return "admin:*" in principal.scopes or "demands:read" in principal.scopes
+
+
+def registry_for(request, principal):
+    return request.app.state.unit_registry if can_discover(principal) else None
+
+
 def load(request, session, principal, ref):
     require(request, principal, READ)
     result = service.comparison(
-        session, principal.organization_id, ref, _now(), request.app.state.synthetic_reviewers
+        session,
+        principal.organization_id,
+        ref,
+        _now(),
+        request.app.state.synthetic_reviewers,
+        registry_for(request, principal),
     )
     if not result:
         _fail(request, 404, "NOT_FOUND", "NOT_FOUND", "Comparison unavailable.")
@@ -61,17 +75,26 @@ def load(request, session, principal, ref):
 
 def intake(request, session, principal, body):
     require(request, principal, WRITE)
-    rows = parse_recipients(body.recipients_csv)
+    if isinstance(body, discovery.Submission):
+        require(request, principal, {"demands:read"})
 
     def write():
+        now = _now()
+        if isinstance(body, discovery.Submission):
+            rows, sources = discovery.resolve(
+                session, principal.organization_id, body, request.app.state.unit_registry, now
+            )
+        else:
+            rows, sources = parse_recipients(body.recipients_csv), None
         return service.submit(
             session,
             principal.organization_id,
             principal.actor_id,
-            _now(),
+            now,
             body.lot,
             body.report,
             rows,
+            sources,
         )
 
     try:
@@ -105,6 +128,7 @@ def decide(request, session, principal, ref, qid, body):
             qid,
             body.decision == "accept",
             body.reason,
+            registry_for(request, principal),
         )
         session.commit()
     except IntegrityError:
@@ -134,4 +158,30 @@ def review_comparison(
         decide(request, db, principal, ref, qid, body)
     except DomainError as exc:
         _fail(request, 409, "COMPARISON_REVIEW_BLOCKED", "DOMAIN_CONFLICT", str(exc))
+    return _envelope(request, load(request, db, principal, ref))
+
+
+@router.post("/discover")
+def find_recipients(
+    body: discovery.Search,
+    request: Request,
+    db: DB,
+    principal: Caller,
+    after: Annotated[str | None, Query(max_length=80)] = None,
+):
+    require(request, principal, READ | {"demands:read"})
+    return _envelope(
+        request,
+        discovery.search(
+            db, principal.organization_id, body, request.app.state.unit_registry, _now(), after
+        ),
+    )
+
+
+@router.post("/from-demand")
+def compare_discovered(body: discovery.Submission, request: Request, db: DB, principal: Caller):
+    try:
+        ref = intake(request, db, principal, body)
+    except DomainError as exc:
+        _fail(request, 409, "DEMAND_COMPARISON_BLOCKED", "DOMAIN_CONFLICT", str(exc))
     return _envelope(request, load(request, db, principal, ref))

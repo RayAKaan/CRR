@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from crr import knowledge_service as knowledge
 from crr import qualification_service as qualification
+from crr import recipient_discovery as discovery
 from crr.application_discovery import _current
 from crr.domain.errors import DomainError
 from crr.knowledge_model import EvidenceRecord, KnowledgeEntry
@@ -62,12 +63,16 @@ def submit(
     lot: Lot,
     report: Report | None,
     quotes: list[Recipient],
+    sources: list[dict] | None = None,
 ) -> str:
     material = lot.model_dump()
     observed = report.model_dump(mode="json") if report else None
     rows = [q.model_dump(mode="json") for q in quotes]
     # Content-based replay identity includes the tenant and submitting actor.
-    identity = json.dumps([org, actor, material, observed, rows], sort_keys=True)
+    parts = [org, actor, material, observed, rows]
+    if sources:
+        parts.append(sources)
+    identity = json.dumps(parts, sort_keys=True)
     ref = "cmp_" + sha256(identity.encode()).hexdigest()
     if _find(db, org, CASE, ref):
         return ref
@@ -154,7 +159,12 @@ def submit(
         now,
         CASE,
         ref,
-        {"material": source.record_id, "evidence": evidence_id, "pairs": pairs},
+        {
+            "material": source.record_id,
+            "evidence": evidence_id,
+            "pairs": pairs,
+            **({"demands": sources} if sources else {}),
+        },
     )
     return ref
 
@@ -192,12 +202,22 @@ def _report(db, org, source, eid):
 
 
 def comparison(
-    db: Session, org: str, ref: str, now: datetime, reviewers: frozenset[str]
+    db: Session,
+    org: str,
+    ref: str,
+    now: datetime,
+    reviewers: frozenset[str],
+    registry=None,
+    *,
+    lock=False,
 ) -> dict | None:
     event = _find(db, org, CASE, ref)
     if not event:
         return None
     links = event.payload
+    sources = links.get("demands")
+    if sources and registry is None:
+        return None
     source = db.scalar(
         _current(org, "MATERIAL", now).where(KnowledgeEntry.record_id == links["material"])
     )
@@ -242,14 +262,19 @@ def comparison(
             )
         )
     }
+    demand_issues = (
+        discovery.refresh(db, org, sources, lot, registry, now, lock=lock) if sources else {}
+    )
     results = []
-    for app_id, qid in links["pairs"]:
+    for i, (app_id, qid) in enumerate(links["pairs"]):
         if app_id not in apps or qid not in qualifications:
             return None
         q = qualifications[qid]
         app = apps[app_id]
         quote = Recipient.model_validate(app.content["recipient_v1"])
         issues = blockers(lot, quote, report, now.date())
+        if sources:
+            issues.extend(demand_issues[sources[i]["demand_id"]])
         if q.evidence_ids != ([eid] if eid else []):
             issues.append("EVIDENCE_SET_CHANGED")
         receipt = receipts.get(qid)
@@ -274,6 +299,7 @@ def comparison(
             {
                 "qualification_id": qid,
                 "qualification_version": q.version,
+                **({"demand": sources[i]} if sources else {}),
                 "application_record_id": app_id,
                 "profile": quote.model_dump(mode="json"),
                 "review_status": q.status,
@@ -298,9 +324,11 @@ def comparison(
     }
 
 
-def review_recipient(db, org, actor, now, reviewers, ref, qid, accept, reason):
+def review_recipient(db, org, actor, now, reviewers, ref, qid, accept, reason, registry=None):
     event = _find(db, org, CASE, ref)
     if not event or qid not in {pair[1] for pair in event.payload["pairs"]}:
+        raise DomainError("Comparison or recipient unavailable.")
+    if event.payload.get("demands") and registry is None:
         raise DomainError("Comparison or recipient unavailable.")
     if actor not in reviewers or event.actor_id == actor:
         raise DomainError("An independent configured reviewer is required.")
@@ -313,7 +341,7 @@ def review_recipient(db, org, actor, now, reviewers, ref, qid, accept, reason):
         ):
             return
         raise DomainError("A decision already exists. Submit a new comparison for revised inputs.")
-    data = comparison(db, org, ref, now, reviewers)
+    data = comparison(db, org, ref, now, reviewers, registry, lock=True)
     if data is None:
         raise DomainError("Comparison unavailable.")
     row = next(r for r in data["recipients"] if r["qualification_id"] == qid)
