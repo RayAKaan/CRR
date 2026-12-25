@@ -1,6 +1,8 @@
 from datetime import UTC, datetime
 from hashlib import sha256
+from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
@@ -11,6 +13,14 @@ from crr.models import Actor, APIKey, Base, Organization, OutboxEvent
 from crr.opportunity_model import Opportunity
 
 NOW = datetime(2026, 10, 18, 12, tzinfo=UTC)
+
+
+@pytest.fixture(autouse=True)
+def offer_clock():
+    """Keep the API clock inside this module's fixed synthetic validity windows."""
+    with patch("crr.offer_api.datetime", wraps=datetime) as clock:
+        clock.now.return_value = NOW
+        yield clock
 
 
 def make_client(org_id: str = "org_a", scopes: list[str] | None = None):
@@ -254,3 +264,24 @@ def test_offer_does_not_mutate_opportunity():
         opportunity = session.scalar(select(Opportunity).where(Opportunity.id == "opp_org_a"))
         assert opportunity.version == 1
         assert opportunity.status == "OPEN"
+
+
+def test_offer_acceptance_at_exact_expiry_is_rejected(offer_clock):
+    client, token, engine = make_client(scopes=["offers:write", "offers:read"])
+    seed_opportunity(engine)
+    payload = offer_payload()
+    created = client.post(
+        "/v1/offers",
+        json=payload,
+        headers=auth(token) | {"Idempotency-Key": "offer-expiry-create"},
+    )
+    assert created.status_code == 201, created.text
+    offer_clock.now.return_value = datetime.fromisoformat(payload["valid_until"])
+    response = client.patch(
+        "/v1/offers/off_org_a",
+        json={"status": "ACCEPTED"},
+        headers=auth("recipient-secret")
+        | {"Idempotency-Key": "offer-expiry-accept", "If-Match": '"version-1"'},
+    )
+    assert response.status_code == 409, response.text
+    assert response.json()["error"]["code"] == "OFFER_EXPIRED"
