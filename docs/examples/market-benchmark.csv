@@ -1,0 +1,7 @@
+case,arm,revision,input_t,supplier_change,buyer_change,extra_cost,minutes,disposition
+synthetic-a,incumbent,example,10,0,0,0,0,keep
+synthetic-a,crr,example,10,100,50,20,25,switch
+synthetic-a,manual,example,10,100,50,5,40,switch
+synthetic-b,incumbent,example,5,0,0,0,0,keep
+synthetic-b,crr,example,5,0,0,10,10,abstain
+synthetic-b,manual,example,5,-100,25,10,20,switch
