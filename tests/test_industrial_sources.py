@@ -390,3 +390,209 @@ def test_search_queue_pagination_and_hidden_history(client, monkeypatch):
     assert two["next_cursor"] is None
     assert len(discover(client)["use_ideas"]["items"]) == 1
     assert client.get(URL, params={"after": "missing"}, headers=auth(client)).status_code == 409
+
+
+PATHS = "/workspace/paths"
+
+
+def test_resource_workbench(client, monkeypatch):
+    assert client.get(PATHS, follow_redirects=False).status_code == 303
+    client.post("/workspace/login", data={"api_key": client.app.state.test_keys["operator"]})
+    assert PATHS in client.get("/workspace/recipients").text
+    assert "Date seeds" not in client.get(PATHS).text
+    data = {"ref": "demo-material-agriculture", "demo": 1}
+    show = client.get(PATHS, params=data)
+    assert show.headers["cache-control"] == "no-store"
+    assert "Carbon media trial" in show.text and 'class="card INVESTIGATE"' in show.text
+    assert "Evidence needed" in show.text and "ash" in show.text
+    reverse = client.get(PATHS, params={"demo": 1, "ref": "demo-application-agriculture"})
+    assert "Olive pruning chips" in reverse.text and "Date seeds" in reverse.text
+    trial = client.post(PATHS + "/trial", data={**data, "value": "11"})
+    assert 'class="card CONFLICT"' in trial.text
+    assert "What-if reading" not in client.get(PATHS, params=data).text
+    assert client.post(PATHS + "/trial", data={**data, "value": "NaN"}).status_code == 422
+    assert client.get(PATHS, params={"ref": data["ref"]}).status_code == 404
+    result = client.post(
+        PATHS + "/extract",
+        data={"demo": 1, "text": "نوى التمر\nرطوبة: ٨٫٥٪\nash=2 ppm\n<script>\nash=4GB"},
+    )
+    assert "Line 2 · moisture · 8.5 percent" in result.text
+    assert "Line 3 · ash · 2 ppm" in result.text and "2 reading(s)" in result.text
+    assert "Date seeds" in result.text and "&lt;script&gt;" in result.text
+    assert "<script>" not in result.text
+    service = IntelligenceService(allowlist=frozenset())
+    service.kill_switch_tenant("comparison-demo", "operator", False)
+    monkeypatch.setattr(commands, "default_service", lambda: service)
+    data["provider"] = "deterministic-fallback"
+    assert client.post(PATHS + "/hint", data=data).status_code == 403
+    disabled = client.post(PATHS + "/hint", data=data, headers={"Origin": "http://testserver"})
+    assert "Jev disabled" in disabled.text and "Carbon media trial" in disabled.text
+    client.post("/workspace/login", data={"api_key": "other"})
+    assert client.get(PATHS, params={"demo": 1}).status_code == 404
+
+
+def test_explicit_advisory_preserves_screen(client, monkeypatch):
+    monkeypatch.setenv("CRR_INTELLIGENCE_TASKS_EVALUATED", "1")
+    service = IntelligenceService(
+        allowlist=frozenset(), session_factory=client.app.state.session_factory
+    )
+    monkeypatch.setattr(commands, "default_service", lambda: service)
+    with client.app.state.session_factory.begin() as db:
+        service.create_budget(
+            db, org="comparison-demo", actor="operator", max_calls=2, label="demo"
+        )
+    client.post("/workspace/login", data={"api_key": client.app.state.test_keys["operator"]})
+    for kind in ("material", "application"):
+        response = client.post(
+            PATHS + "/hint",
+            headers={"Origin": "http://testserver"},
+            data={
+                "ref": f"demo-{kind}-copper",
+                "demo": "1",
+                "provider": "deterministic-fallback",
+            },
+        )
+        assert "Advisory only" in response.text and 'class="card INVESTIGATE"' in response.text
+        assert "material_class · metal" in response.text
+    with client.app.state.session_factory.begin() as db:
+        assert db.scalar(select(func.count()).select_from(InferenceRun)) == 2
+
+
+def test_saved_path_matrix(client, monkeypatch):
+    """32 real lookups, checking all 256 expected edges/nonedges in both directions."""
+    from crr import knowledge_api
+    from crr.resource_workspace import library
+
+    monkeypatch.setattr(knowledge_api, "_now", lambda: NOW)
+    samples, _, _ = library(None, None, True)
+    ids = {}
+    for row, _ in samples:
+        fields = (
+            "kind",
+            "entry_id",
+            "title",
+            "family",
+            "content",
+            "source_identity",
+            "source_revision",
+        )
+        payload = {k: getattr(row, k) for k in fields}
+        response = client.post(
+            "/v1/knowledge/entries", json=payload, headers=auth(client, "operator")
+        )
+        assert response.status_code == 200, response.text
+        ids[row.kind, row.family] = response.json()["data"]["record_id"]
+    assert len(ids) == 32
+    checks = 0
+    for (kind, family), ref in ids.items():
+        path = "/v1/knowledge/resource-paths/" + ref
+        response = client.get(path, headers=auth(client, "operator"))
+        assert response.status_code == 200
+        data = response.json()["data"]
+        assert data["coverage"]["scanned"] == 16
+        assert not data["coverage"]["truncated"]
+        side = "application" if kind == "MATERIAL" else "material"
+        by_family = {x[side]["family"]: x["status"] for x in data["results"]}
+        assert len(by_family) == len(data["results"])
+        for target, candidate in ids:
+            if target == kind:
+                continue
+            source, dest = (family, candidate) if kind == "MATERIAL" else (candidate, family)
+            expected = None
+            if source == dest or (source, dest) == ("construction", "mining"):
+                expected = "INVESTIGATE"
+            elif (source, dest) == ("mining", "construction"):
+                expected = "CONFLICT"
+            elif {source, dest} == {"agriculture", "wood"}:
+                expected = "MISSING_INPUT"
+            assert by_family.get(candidate) == expected, (kind, source, dest)
+            checks += 1
+    assert checks == 512
+    client.post("/workspace/login", data={"api_key": client.app.state.test_keys["operator"]})
+    saved = client.get(PATHS, params={"ref": ids["APPLICATION", "agriculture"]})
+    assert "Date seeds" in saved.text and "Olive pruning chips" in saved.text
+    assert "Fictional sample" not in saved.text
+
+
+PLANNER = "/workspace/planner"
+PREVIEW = "/v1/opportunity-plans/preview"
+
+
+def test_planner_workspace_and_tenant(client):
+    from crr.planner_workspace import defaults, sample
+
+    assert client.get(PLANNER, follow_redirects=False).status_code == 303
+    data = sample().model_dump(mode="json")
+    assert client.post(PREVIEW, json=data, headers=auth(client, "other")).status_code == 404
+    assert (
+        client.post(PREVIEW, json={**data, "demo": False}, headers=auth(client)).status_code == 404
+    )
+    assert (
+        client.post(PREVIEW, json={**data, "approved": True}, headers=auth(client)).status_code
+        == 422
+    )
+    client.post("/workspace/login", data={"api_key": client.app.state.test_keys["operator"]})
+    with client.app.state.session_factory.begin() as db:
+        before = db.scalar(select(func.count()).select_from(OutboxEvent))
+    preview = client.post(PREVIEW, json=data, headers=auth(client))
+    assert preview.status_code == 200 and preview.headers["cache-control"] == "no-store"
+    result = preview.json()["data"]
+    assert result["review_first"] == ["R4"]
+    assert client.get(PLANNER + "?demo=1").status_code == 200
+    packet = client.post(PLANNER, data={**defaults(), "download": "yes"})
+    assert packet.json() == result
+    assert "attachment" in packet.headers["content-disposition"]
+    assert not result["execution_allowed"]
+    with client.app.state.session_factory.begin() as db:
+        assert db.scalar(select(func.count()).select_from(OutboxEvent)) == before
+    invalid = client.post(PLANNER, data={**defaults(), "r0_name": "<script>", "r0_distance_km": ""})
+    assert invalid.status_code == 422 and "distance_km" in invalid.text
+    assert "&lt;script&gt;" in invalid.text and "<script>" not in invalid.text
+
+
+def test_saved_planner_reloads_current_evidence(client, monkeypatch):
+    from crr import knowledge_api
+    from crr.planner_workspace import sample
+    from crr.resource_workspace import library
+
+    monkeypatch.setattr(knowledge_api, "_now", lambda: NOW)
+    body = sample().model_dump(mode="json")
+    body["demo"] = False
+    replace = {}
+    entries = {}
+    for row, _ in library(None, None, True)[0]:
+        if row.family not in ("construction", "mining"):
+            continue
+        fields = (
+            "kind",
+            "entry_id",
+            "title",
+            "family",
+            "content",
+            "source_identity",
+            "source_revision",
+        )
+        item = {k: getattr(row, k) for k in fields}
+        entries[row.entry_id] = item
+        response = client.post("/v1/knowledge/entries", json=item, headers=auth(client))
+        replace[row.entry_id] = response.json()["data"]["record_id"]
+    for r in body["routes"]:
+        r["application_id"] = replace[r["application_id"]]
+    for s in body["supplies"]:
+        s["material_id"] = replace[s["material_id"]]
+    data = client.post(PREVIEW, json=body, headers=auth(client)).json()["data"]
+    assert data["review_first"] == ["R4"]
+    review = data["options"][2]["reviews"][0]
+    assert review["batch"] == "construction" and review["regulatory"]
+    q = review["qualification_request"]
+    assert q["requirements"][0]["mandatory"] and not q["evidence_ids"]
+    response = client.post("/v1/qualifications/evaluate", json=q, headers=auth(client, "outsider"))
+    assert response.json()["data"]["results"][0]["outcome"] == "UNKNOWN"
+    outdated = entries["demo-material-construction"]
+    assert (
+        client.post(
+            "/v1/knowledge/entries", json={**outdated, "content": {}}, headers=auth(client)
+        ).status_code
+        == 200
+    )
+    assert client.post(PREVIEW, json=body, headers=auth(client)).status_code == 404

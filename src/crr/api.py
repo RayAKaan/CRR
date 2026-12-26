@@ -1238,13 +1238,17 @@ def create_app(
     ):
         from crr.industrial_source_api import router as industrial_sources
         from crr.industrial_source_workspace import router as source_workspace
+        from crr.planner_workspace import router as planner_workspace
         from crr.recipient_api import router as recipient_router
         from crr.recipient_workspace import router as recipient_workspace
+        from crr.resource_workspace import router as resource_workspace
 
         app.include_router(industrial_sources)
         app.include_router(source_workspace)
         app.include_router(recipient_router)
         app.include_router(recipient_workspace)
+        app.include_router(resource_workspace)
+        app.include_router(planner_workspace)
     return app
 
 
