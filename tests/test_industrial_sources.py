@@ -787,3 +787,90 @@ def test_server_monitor_lifecycle(tmp_path, monkeypatch):
             db.get(APIKey, "operator").revoked = True
         assert sweep(app)["paused"] == 1
     engine.dispose()
+
+
+def test_pilot_reporting(client):
+    h = auth(client)
+    route = "/v1/pilot-outcomes"
+    body = client.get("/v1/network/example", headers=h).json()["data"]
+
+    def watch():
+        return client.post("/v1/network/watches", headers=h, json=body).json()["data"]["ref"]
+
+    ref = watch()
+    url = route + "/" + ref
+    entry = dict(
+        disposition="switch",
+        supplier_before="100",
+        supplier_after="80",
+        buyer_before="500",
+        buyer_after="450",
+        review_cost="10",
+        fee="25",
+        evidence="Fictional ticket A",
+        share_with_reviewer="synthetic-summary",
+    )
+
+    def record(key="operator", **terms):
+        return client.post(url, headers=auth(client, key), json=entry | terms)
+
+    assert record("other").status_code == 404
+    assert record("outsider").status_code == 404
+    assert record(disposition="keep").status_code == 422
+    assert record(share_with_reviewer="no").status_code == 422
+    assert record(fee="-1").status_code == 422
+    result = record().json()["data"]
+    assert result["summary"]["net_sar"] == "-5"
+    assert result["summary"]["break_even_fee_sar"] == "20"
+    assert result["summary"]["either_party_loses"]
+    assert result["summary"]["forecast_sar"] == "4508.00"
+    assert record().json()["data"] == result
+    assert record(fee="0").status_code == 409
+
+    def ledger(key):
+        return client.get(route, headers=auth(client, key)).json()["data"]
+
+    assert not ledger("outsider")["items"]
+    assert ledger("operator")["accepted_net_sar"] is None
+
+    def review(key, decision="accept"):
+        return client.post(
+            url + "/review",
+            headers=auth(client, key),
+            json=dict(decision=decision, reason="Reviewed synthetic records"),
+        )
+
+    assert review("operator").status_code == 403
+    assert review("outsider").status_code == 403
+    assert review("reviewer").status_code == 200
+    assert review("reviewer").status_code == 200
+    assert review("reviewer", "reject").status_code == 409
+    assert ledger("operator")["accepted_net_sar"] == "-5"
+    body["plants"][0]["capacity_t"] = "0"
+    url = route + "/" + watch()
+    assert record().status_code == 409
+    assert record(evidence="Ticket B").status_code == 200
+    assert review("reviewer", "reject").status_code == 200
+    assert ledger("operator")["accepted"] == ledger("operator")["losses"] == 1
+
+
+def test_pilot_zero_cost_and_private_view(client):
+    from crr.pilot_outcomes import Observation, reconcile
+
+    data = Observation(
+        disposition="abstain",
+        supplier_before="0",
+        supplier_after="0",
+        buyer_before="100",
+        buyer_after="100",
+        review_cost="0",
+        fee="0",
+        evidence="Fictional register",
+        share_with_reviewer="synthetic-summary",
+    )
+    assert reconcile(data, "0")["return_multiple"] is None
+    assert client.get("/workspace/pilot", follow_redirects=False).status_code == 303
+    client.post("/workspace/login", data={"api_key": client.app.state.test_keys["operator"]})
+    page = client.get("/workspace/pilot?ar=1")
+    assert 'dir="rtl"' in page.text and page.headers["cache-control"] == "no-store"
+    assert client.post("/workspace/pilot", data={"action": "record"}).status_code == 403

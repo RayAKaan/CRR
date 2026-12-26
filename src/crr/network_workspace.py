@@ -233,12 +233,22 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = "", live: bo
         if data["current"]:
             html += report(t, data["current"])
         if write:
+            html += (
+                f'<p><a href="/workspace/pilot?ar={int(ar)}&amp;ref={e(ref)}">'
+                + t("Record outcome", "تسجيل النتيجة")
+                + "</a></p>"
+            )
             html += f"""<form method="post">{hidden("ref", ref)}<button name="action" value="stop">
             {t("Stop watching", "إلغاء المتابعة")}</button></form>"""
         return shell(ar, html, ref=ref, live=live)
     body = service.example()
     html = ""
     if tier == "team":
+        html += (
+            f'<p><a href="/workspace/pilot?ar={int(ar)}">'
+            + t("Pilot records", "سجلات التجارب")
+            + "</a></p>"
+        )
         refs = service.listing(request, db, principal)
         if refs["active"]:
             html += f"<h2>{t('Recent watches', 'المتابعات الأخيرة')}</h2>"

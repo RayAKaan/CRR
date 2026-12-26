@@ -1242,6 +1242,8 @@ def create_app(
         from crr.network_api import router as network_api
         from crr.network_operations import router as network_operations
         from crr.network_workspace import router as network_workspace
+        from crr.pilot_outcomes import router as pilot_outcomes
+        from crr.pilot_workspace import router as pilot_workspace
         from crr.planner_workspace import router as planner_workspace
         from crr.recipient_api import router as recipient_router
         from crr.recipient_workspace import router as recipient_workspace
@@ -1257,6 +1259,8 @@ def create_app(
         app.include_router(network_api)
         app.include_router(network_operations)
         app.include_router(network_workspace)
+        app.include_router(pilot_outcomes)
+        app.include_router(pilot_workspace)
     return app
 
 
