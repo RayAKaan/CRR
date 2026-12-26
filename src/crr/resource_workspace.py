@@ -173,7 +173,16 @@ def card(match, subject, demo):
     for k in ("facility", "laboratory"):
         if match[k]:
             body += f"<p>Proposed {k} · {esc(match[k])}</p>"
-    return body + "</details></article>"
+    params = urlencode(
+        {
+            "demo": int(demo),
+            "material": match["material"]["record_id"],
+            "application": match["application"]["record_id"],
+        }
+    )
+    return (
+        body + f'</details><a href="/workspace/planner?{esc(params)}">Test economics</a></article>'
+    )
 
 
 def report(selected, records, demo, now, can_advise):
@@ -226,7 +235,8 @@ def home(request: Request, db: api.DB, demo: bool = False, ref: str = "", q: str
         allowed = "admin:*" in principal.scopes or scopes.issubset(principal.scopes)
         return page("Explore a path", body + report(selected, records, demo, now, allowed))
     body += f"""<p><a href="{ROOT}?demo=1">Try 16 sample materials</a> ·
-    <a href="{ROOT}">Saved profiles</a></p>
+    <a href="{ROOT}">Saved profiles</a> ·
+    <a href="/workspace/planner?demo=1">Try a pooled delivery</a></p>
     <p>Start with a material or a desired use. Only declared input properties are screened.</p>
     <form method="get">{hidden("demo", int(demo))}<label>Search names or functions
     <input name="q" dir="auto" maxlength="120" value="{esc(q[:120])}"></label>

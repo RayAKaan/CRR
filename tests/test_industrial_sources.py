@@ -512,3 +512,87 @@ def test_saved_path_matrix(client, monkeypatch):
     saved = client.get(PATHS, params={"ref": ids["APPLICATION", "agriculture"]})
     assert "Date seeds" in saved.text and "Olive pruning chips" in saved.text
     assert "Fictional sample" not in saved.text
+
+
+PLANNER = "/workspace/planner"
+PREVIEW = "/v1/opportunity-plans/preview"
+
+
+def test_planner_workspace_and_tenant(client):
+    from crr.planner_workspace import defaults, sample
+
+    assert client.get(PLANNER, follow_redirects=False).status_code == 303
+    data = sample().model_dump(mode="json")
+    assert client.post(PREVIEW, json=data, headers=auth(client, "other")).status_code == 404
+    assert (
+        client.post(PREVIEW, json={**data, "demo": False}, headers=auth(client)).status_code == 404
+    )
+    assert (
+        client.post(PREVIEW, json={**data, "approved": True}, headers=auth(client)).status_code
+        == 422
+    )
+    client.post("/workspace/login", data={"api_key": client.app.state.test_keys["operator"]})
+    with client.app.state.session_factory.begin() as db:
+        before = db.scalar(select(func.count()).select_from(OutboxEvent))
+    preview = client.post(PREVIEW, json=data, headers=auth(client))
+    assert preview.status_code == 200 and preview.headers["cache-control"] == "no-store"
+    result = preview.json()["data"]
+    assert result["review_first"] == ["R4"]
+    assert client.get(PLANNER + "?demo=1").status_code == 200
+    packet = client.post(PLANNER, data={**defaults(), "download": "yes"})
+    assert packet.json() == result
+    assert "attachment" in packet.headers["content-disposition"]
+    assert not result["execution_allowed"]
+    with client.app.state.session_factory.begin() as db:
+        assert db.scalar(select(func.count()).select_from(OutboxEvent)) == before
+    invalid = client.post(PLANNER, data={**defaults(), "r0_name": "<script>", "r0_distance_km": ""})
+    assert invalid.status_code == 422 and "distance_km" in invalid.text
+    assert "&lt;script&gt;" in invalid.text and "<script>" not in invalid.text
+
+
+def test_saved_planner_reloads_current_evidence(client, monkeypatch):
+    from crr import knowledge_api
+    from crr.planner_workspace import sample
+    from crr.resource_workspace import library
+
+    monkeypatch.setattr(knowledge_api, "_now", lambda: NOW)
+    body = sample().model_dump(mode="json")
+    body["demo"] = False
+    replace = {}
+    entries = {}
+    for row, _ in library(None, None, True)[0]:
+        if row.family not in ("construction", "mining"):
+            continue
+        fields = (
+            "kind",
+            "entry_id",
+            "title",
+            "family",
+            "content",
+            "source_identity",
+            "source_revision",
+        )
+        item = {k: getattr(row, k) for k in fields}
+        entries[row.entry_id] = item
+        response = client.post("/v1/knowledge/entries", json=item, headers=auth(client))
+        replace[row.entry_id] = response.json()["data"]["record_id"]
+    for r in body["routes"]:
+        r["application_id"] = replace[r["application_id"]]
+    for s in body["supplies"]:
+        s["material_id"] = replace[s["material_id"]]
+    data = client.post(PREVIEW, json=body, headers=auth(client)).json()["data"]
+    assert data["review_first"] == ["R4"]
+    review = data["options"][2]["reviews"][0]
+    assert review["batch"] == "construction" and review["regulatory"]
+    q = review["qualification_request"]
+    assert q["requirements"][0]["mandatory"] and not q["evidence_ids"]
+    response = client.post("/v1/qualifications/evaluate", json=q, headers=auth(client, "outsider"))
+    assert response.json()["data"]["results"][0]["outcome"] == "UNKNOWN"
+    outdated = entries["demo-material-construction"]
+    assert (
+        client.post(
+            "/v1/knowledge/entries", json={**outdated, "content": {}}, headers=auth(client)
+        ).status_code
+        == 200
+    )
+    assert client.post(PREVIEW, json=body, headers=auth(client)).status_code == 404
