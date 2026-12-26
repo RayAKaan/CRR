@@ -91,8 +91,22 @@ def decide_source(
 def advise(request, db, principal, row, provider: str):
     """One optional classification check. No prices, names, site or batch details."""
     api.require(request, principal, WRITE | {"intelligence:advise"})
+    suggestion = advisory_hint(
+        request, db, principal, provider, "material-classification", "material_class", row.subfamily
+    )
+    if isinstance(suggestion, str):
+        return suggestion
+    answer, provider_id = suggestion
+    return (
+        f"Jev suggestion for {row.subfamily}: {answer}. Declared: {row.family}. "
+        f"Provider: {provider_id}. No fields changed."
+    )
+
+
+def advisory_hint(request, db, principal, provider, task, question, label):
+    """Only an explicitly requested, pre-registered local task. No model loading."""
+    api.require(request, principal, WRITE | {"intelligence:advise"})
     org = principal.organization_id
-    task = "material-classification"
     try:
         service = default_service()
         if not service.runtime.enabled or service.runtime.is_tenant_disabled(org):
@@ -114,7 +128,7 @@ def advise(request, db, principal, row, provider: str):
             tenant_id=org,
             task_id=task,
             request_id=request.state.request_id,
-            payload={"state_text": row.subfamily},
+            payload={"state_text": label},
             provider_key=provider,
             source_label="SYNTHETIC",
             db=db,
@@ -123,10 +137,7 @@ def advise(request, db, principal, row, provider: str):
     except IntelligenceError as exc:
         db.rollback()
         return f"Jev unavailable ({exc.code}). Check the family manually."
-    answer = result.answers.get("material_class")
+    answer = result.answers.get(question)
     if not answer or answer.abstained or answer.unbound or not answer.choice:
         return "Jev abstained. Check the family manually."
-    return (
-        f"Jev suggestion for {row.subfamily}: {answer.choice}. Declared: {row.family}. "
-        f"Provider: {result.provider_id}. No fields changed."
-    )
+    return answer.choice, result.provider_id

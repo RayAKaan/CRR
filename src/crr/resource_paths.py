@@ -252,24 +252,29 @@ def discover(db, org, record_id, now):
         if not current:
             continue
         candidates, coverage = catalogue(db, org, opposite, now)
-        matches = []
-        for other in candidates:
-            left, right = (current[0], other) if kind == "MATERIAL" else (other, current[0])
-            match = compare(*left, *right, now.date())
-            if match:
-                matches.append(match)
-        order = {"INVESTIGATE": 0, "MISSING_INPUT": 1, "CONFLICT": 2}
-        return {
-            "version": VERSION,
-            "synthetic": True,
-            "authorization": "NONE",
-            "human_review_required": True,
-            "authoritative_usable": False,
-            "direction": "supply" if kind == "MATERIAL" else "demand",
-            "as_of": now.isoformat(),
-            "coverage": coverage,
-            "subject": reference(*current[0]),
-            "profile": current[0][1].model_dump(mode="json"),
-            "results": sorted(matches, key=lambda r: order[r["status"]]),
-        }
+        return screen(current[0], candidates, coverage, now)
     return None
+
+
+def screen(subject, candidates, coverage, now):
+    kind = subject[0].kind
+    matches = []
+    for other in candidates:
+        left, right = (subject, other) if kind == "MATERIAL" else (other, subject)
+        match = compare(*left, *right, now.date())
+        if match:
+            matches.append(match)
+    order = {"INVESTIGATE": 0, "MISSING_INPUT": 1, "CONFLICT": 2}
+    return {
+        "version": VERSION,
+        "synthetic": True,
+        "authorization": "NONE",
+        "human_review_required": True,
+        "authoritative_usable": False,
+        "direction": "supply" if kind == "MATERIAL" else "demand",
+        "as_of": now.isoformat(),
+        "coverage": coverage,
+        "subject": reference(*subject),
+        "profile": subject[1].model_dump(mode="json"),
+        "results": sorted(matches, key=lambda r: order[r["status"]]),
+    }

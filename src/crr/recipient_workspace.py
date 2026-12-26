@@ -177,6 +177,7 @@ def home(request: Request, db: api.DB, example: bool = False, reuse: str | None 
         if api.can_discover(principal) or not r.payload.get("demands")
     )
     body = f"<h2>Recent comparisons</h2><ul>{links}</ul>" if links else ""
+    body = '<p><a href="/workspace/paths">Explore resources and uses</a></p>' + body
     if api.can_discover(principal):
         body = '<p><a href="/workspace/sources">Industrial sources</a></p>' + body
         body = f'<p><a href="{ROOT}/find">Find recipients from recorded demand</a></p>' + body
