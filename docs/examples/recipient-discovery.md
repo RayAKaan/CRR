@@ -1,5 +1,7 @@
 # Find recipients before collecting quotes
 
+For source intake and review, start with [Industrial sources](industrial-sources.md).
+
 Start with the material, form, grade and weight. CRR looks for declared
 uses at sites in the same organization's synthetic demand records. The
 result is a list of questions to investigate. Nothing is sent to a site.

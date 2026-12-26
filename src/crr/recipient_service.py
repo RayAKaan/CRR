@@ -24,7 +24,7 @@ CASE = "recipient_comparison"
 REVIEW = "recipient_review"
 
 
-def _event(db, org, actor, now, kind, ref, payload):
+def _event(db, org, actor, now, kind, ref, payload, *, correlation=None):
     db.add(
         OutboxEvent(
             id=uuid4().hex,
@@ -36,7 +36,7 @@ def _event(db, org, actor, now, kind, ref, payload):
             aggregate_version=1,
             event_type=f"{kind}.recorded",
             event_version=1,
-            correlation_id=ref,
+            correlation_id=correlation or ref,
             payload=payload,
             provenance={"source_type": "SYNTHETIC_SCREEN"},
         )

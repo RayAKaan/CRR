@@ -1,0 +1,392 @@
+"""Source-to-discovery checks with the real scoped app and isolated synthetic data."""
+
+import csv
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
+from io import StringIO
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+
+from crr import industrial_source_api as commands
+from crr import industrial_sources as sources
+from crr import recipient_api as api
+from crr.api import create_app
+from crr.demand_model import Demand
+from crr.domain.errors import DomainError
+from crr.industrial_source_workspace import encode, examples
+from crr.intelligence.service import IntelligenceService
+from crr.intelligence_model import InferenceRun
+from crr.knowledge_model import KnowledgeEntry
+from crr.models import Actor, APIKey, Organization, OutboxEvent
+from scripts.recipient_demo import open_demo
+
+NOW = datetime(2026, 12, 26, 10, tzinfo=UTC)
+URL = "/v1/industrial-sources"
+WEB = "/workspace/sources"
+COMPARE = "/v1/recipient-comparisons"
+LOT = {
+    "family": "metal",
+    "subfamily": "copper",
+    "grade": "A",
+    "physical_form": "offcuts",
+    "tonnes": "10",
+}
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(api, "_now", lambda: NOW)
+    monkeypatch.delenv("CRR_INTELLIGENCE_TASKS_EVALUATED", raising=False)
+    engine, app, keys = open_demo(tmp_path / "sources.db", True)
+    app.state.test_keys = keys
+    with app.state.session_factory.begin() as db:
+        db.add(Organization(id="other", name="Other", status="ACTIVE", created_at=NOW))
+        db.flush()
+        for actor, org in [("other", "other"), ("outsider", "comparison-demo")]:
+            db.add(
+                Actor(
+                    id=actor,
+                    organization_id=org,
+                    name=actor,
+                    role="ORG_ADMIN",
+                    active=True,
+                    created_at=NOW,
+                )
+            )
+            db.flush()
+            db.add(
+                APIKey(
+                    id=actor,
+                    organization_id=org,
+                    actor_id=actor,
+                    secret_hash=sha256(actor.encode()).hexdigest(),
+                    scopes=["admin:*"],
+                    created_at=NOW,
+                )
+            )
+            keys[actor] = actor
+    with TestClient(app) as c:
+        yield c
+    engine.dispose()
+
+
+def auth(c, key="operator"):
+    return {"Authorization": "Bearer " + c.app.state.test_keys[key]}
+
+
+def upload(c, raw=None, key="operator", confirm=True):
+    return c.post(
+        URL,
+        json={
+            "csv_text": raw if raw is not None else examples(),
+            "confirm_synthetic_sharing": confirm,
+        },
+        headers=auth(c, key),
+    )
+
+
+def submit(c, raw=None):
+    r = upload(c, raw)
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["authorization"] == "NONE"
+    return r.json()["data"]["record_ids"]
+
+
+def review(c, rid, decision="accept", key="reviewer"):
+    return c.post(
+        f"{URL}/{rid}/review",
+        headers=auth(c, key),
+        json={"decision": decision, "reason": "Checked synthetic issuer and terms."},
+    )
+
+
+def discover(c, **changes):
+    r = c.post(COMPARE + "/discover", headers=auth(c), json={**LOT, **changes})
+    assert r.status_code == 200, r.text
+    return r.json()["data"]
+
+
+def inbox(c):
+    return c.get(URL, headers=auth(c)).json()["data"]["items"]
+
+
+def rows():
+    return list(csv.DictReader(StringIO(examples())))
+
+
+def test_ideas_and_requests_are_independent(client):
+    use, request = submit(client)
+    assert submit(client) == [use, request] and len(inbox(client)) == 2
+    assert all(r["status"] == "PENDING" for r in inbox(client))
+    assert not discover(client)["results"] and not discover(client)["use_ideas"]["items"]
+    assert review(client, use).json()["data"]["demand_id"] is None
+    assert not discover(client)["results"]
+    idea = discover(client)["use_ideas"]["items"][0]
+    assert idea["reference"] == "IN-101" and "recipient" not in idea
+    assert not discover(client, grade="B")["use_ideas"]["items"]
+    accepted = review(client, request).json()["data"]
+    assert accepted == review(client, request).json()["data"]
+    assert review(client, request, "reject").status_code == 409
+    result = discover(client)["results"]
+    assert len(result) == 1 and result[0]["status"] == "REQUEST_QUOTE"
+    assert result[0]["demand_id"] == accepted["demand_id"]
+    assert result[0]["remaining_t"] == "12"
+    assert "INSUFFICIENT_DEMAND" in discover(client, tonnes="12.001")["results"][0]["blockers"]
+    with client.app.state.session_factory() as db:
+        assert (
+            db.scalar(
+                select(func.count())
+                .select_from(OutboxEvent)
+                .where(OutboxEvent.event_type == "demand.created")
+            )
+            == 1
+        )
+        assert db.get(Demand, accepted["demand_id"]).version == 1
+
+
+def test_withdrawal_invalidates_saved_ranking(client):
+    use, request = submit(client)
+    assert review(client, use).status_code == 200
+    did = review(client, request).json()["data"]["demand_id"]
+    end = (NOW + timedelta(days=5)).date().isoformat()
+    r = client.post(
+        COMPARE + "/from-demand",
+        headers=auth(client),
+        json={
+            "lot": {**LOT, "batch": "Lot-4", "current_net_sar": "6000"},
+            "report": {
+                "issuer": "Test lab",
+                "reference": "Test 123",
+                "batch": "Lot-4",
+                "property_code": "purity",
+                "method": "P1",
+                "unit": "percent",
+                "value": "99",
+                "uncertainty": "0.4",
+                "observed": NOW.date().isoformat(),
+                "valid_through": end,
+            },
+            "quotes": [
+                {
+                    "demand_id": did,
+                    "version": 1,
+                    "capacity_t": "10",
+                    "price_sar_t": "800",
+                    "handling_sar_t": "20",
+                    "freight_sar": "300",
+                    "qa_sar": "100",
+                    "quote_through": end,
+                }
+            ],
+        },
+    )
+    data = r.json()["data"]
+    assert data["outcome"] == "ABSTAIN"
+    path = COMPARE + "/" + data["id"]
+    qid = data["recipients"][0]["qualification_id"]
+    reviewed = client.post(
+        path + "/reviews/" + qid,
+        headers=auth(client, "reviewer"),
+        json={"decision": "accept", "reason": "Reviewed batch evidence."},
+    ).json()["data"]
+    assert reviewed["recipients"][0]["economics"]["net_sar"] == "7400"
+    for rid in (request, use):
+        assert review(client, rid, "withdraw").json()["data"]["status"] == "WITHDRAWN"
+        assert review(client, rid, "withdraw").status_code == 200
+    assert not discover(client)["results"] and not discover(client)["use_ideas"]["items"]
+    invalid = client.get(path, headers=auth(client)).json()["data"]
+    assert invalid["outcome"] == "ABSTAIN" and invalid["recipients"][0]["economics"] is None
+    with client.app.state.session_factory() as db:
+        assert db.get(Demand, did).status == "CANCELLED"
+
+
+def test_authority_and_isolation(client):
+    assert client.get(URL).status_code == 401
+    assert upload(client, key="other").status_code == 404
+    assert upload(client, key="reviewer").status_code == 403
+    assert upload(client, confirm=1).status_code == 422
+    assert upload(client, confirm=False).status_code == 409
+    assert inbox(client) == []
+    use, _ = submit(client)
+    assert review(client, use, key="operator").status_code == 403
+    assert review(client, use, key="other").status_code == 404
+    assert review(client, use, key="outsider").status_code == 409
+    client.app.state.synthetic_reviewers = frozenset({"outsider"})
+    rid = upload(client, examples().replace("IN-", "NEW-"), key="outsider").json()["data"][
+        "record_ids"
+    ][0]
+    assert review(client, rid, key="outsider").status_code == 409
+    assert review(client, use).status_code == 409
+    assert not set(create_app().openapi()["paths"]) & {URL, WEB}
+
+
+def test_expiry_and_revisions(client, monkeypatch):
+    use, request = submit(client)
+    assert review(client, use).status_code == 200
+    newer = encode([{**r, "revision": "2", "valid_through": "2027-02-01"} for r in rows()])
+    assert upload(client, newer).status_code == 409
+    monkeypatch.setattr(api, "_now", lambda: NOW + timedelta(days=14))
+    assert discover(client)["use_ideas"]["items"]
+    monkeypatch.setattr(api, "_now", lambda: NOW + timedelta(days=15))
+    assert not discover(client)["use_ideas"]["items"]
+    assert review(client, request).status_code == 409
+    assert {item["status"] for item in inbox(client)} == {"EXPIRED"}
+    assert len(submit(client, newer)) == 2
+    assert len(inbox(client)) == 4
+
+
+def test_import_rollback_and_rejection(client):
+    first = rows()[0]
+    rid = submit(client, encode([first]))[0]
+    mixed = encode([{**first, "reference": "A-new"}, {**first, "application": "Change"}])
+    assert upload(client, mixed).status_code == 409
+    assert len(inbox(client)) == 1
+    assert review(client, rid, "reject").status_code == 200
+    assert review(client, rid).status_code == 409
+    assert not discover(client)["use_ideas"]["items"]
+    assert upload(client, encode([{**first, "revision": "3"}])).status_code == 409
+    new = submit(client, encode([{**first, "revision": "2"}]))[0]
+    assert new != rid and len(inbox(client)) == 2
+
+
+@pytest.mark.parametrize(
+    ("which", "key", "value"),
+    [
+        (0, "recipient", "Unverified"),
+        (0, "revision", "0"),
+        (0, "reference", "unknown"),
+        (1, "method", ""),
+        (1, "site", ""),
+        (1, "observed", "2027-01-01"),
+        (1, "valid_through", "2026-12-24"),
+        (1, "requested_t", "1.999"),
+        (1, "requested_t", "0"),
+        (1, "requested_t", "1e10"),
+        (1, "kind", "DEMAND"),
+        (1, "unit", ""),
+        (1, "bound", "approx"),
+    ],
+)
+def test_bad_source_is_not_imported(monkeypatch, which, key, value):
+    monkeypatch.setattr(api, "_now", lambda: NOW)
+    data = rows()
+    data[which][key] = value
+    with pytest.raises(DomainError):
+        sources.parse(encode(data), NOW.date())
+
+
+def test_csv_guards():
+    record = rows()[0]
+    for raw in [
+        "",
+        "x" * 64001,
+        examples().replace("reference", "revision"),
+        encode([record, record]),
+        examples() + "truncated,row",
+        encode([{**record, "reference": str(n)} for n in range(26)]),
+    ]:
+        with pytest.raises(DomainError):
+            sources.parse(raw, api._now().date())
+
+
+def test_receipt_required_and_invalidated_source(client):
+    use, request = submit(client)
+    with client.app.state.session_factory.begin() as db:
+        db.get(KnowledgeEntry, use).state = "REJECTED"
+    assert review(client, use).status_code == 409
+    assert review(client, request).status_code == 200
+    with client.app.state.session_factory.begin() as db:
+        db.get(KnowledgeEntry, request).state = "SUPERSEDED"
+    assert not discover(client)["results"]
+
+
+def test_advisory_disabled_and_manual_preview(client, monkeypatch):
+    service = IntelligenceService(allowlist=frozenset())
+    service.kill_switch_tenant("comparison-demo", "operator", False)
+    monkeypatch.setattr(commands, "default_service", lambda: service)
+    client.post("/workspace/login", data={"api_key": client.app.state.test_keys["operator"]})
+    record = rows()[0]
+    preview = client.post(WEB + "/preview", data={**record, "issuer": "<b>Issuer</b>"})
+    assert "&lt;b&gt;Issuer" in preview.text and "<b>Issuer" not in preview.text
+    result = client.post(
+        WEB + "/preview", data={"csv_text": examples(), "check": "deterministic-fallback"}
+    )
+    assert "Jev disabled" in result.text and "Submit for independent review" in result.text
+    assert not inbox(client)
+    denied = client.post(
+        WEB + "/import",
+        data={"csv_text": examples(), "confirm": "on"},
+        headers={"Origin": "https://example.invalid"},
+    )
+    assert denied.status_code == 403
+
+
+def test_restart_retains_sources_and_rotates_keys(tmp_path, monkeypatch):
+    monkeypatch.setenv("CRR_INTELLIGENCE_TASKS_EVALUATED", "1")
+    monkeypatch.delenv("CRR_INTELLIGENCE_DISABLED", raising=False)
+    service = IntelligenceService(allowlist=frozenset())
+    monkeypatch.setattr(commands, "default_service", lambda: service)
+    path = tmp_path / "keep.db"
+    engine, app, keys = open_demo(path, True)
+    app.state.test_keys = keys
+    with TestClient(app) as c:
+        c.post("/workspace/login", data={"api_key": keys["operator"]})
+        preview = c.post(
+            WEB + "/preview", data={"csv_text": examples(), "check": "deterministic-fallback"}
+        )
+        assert "Jev suggestion for copper: metal" in preview.text
+        blocked = c.post(WEB + "/preview", data={"csv_text": examples(), "check": "laya-local"})
+        assert "Jev unavailable" in blocked.text
+        with app.state.session_factory() as db:
+            assert db.scalar(select(func.count()).select_from(InferenceRun)) == 1
+        assert not inbox(c)
+        use, request = submit(c)
+        review(c, use)
+        review(c, request)
+        old = auth(c)
+    engine.dispose()
+    engine, app, keys = open_demo(path, True)
+    app.state.test_keys = keys
+    with TestClient(app) as c:
+        assert c.get(URL, headers=old).status_code == 401
+        assert len(inbox(c)) == 2 and len(discover(c)["results"]) == 1
+        assert len(discover(c)["use_ideas"]["items"]) == 1
+    engine.dispose()
+
+
+def test_refuse_non_demo(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "other.sqlite"
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE sentinel (x int)")
+    previous = path.read_bytes()
+    with pytest.raises(RuntimeError):
+        open_demo(path, True)
+    assert path.read_bytes() == previous
+
+
+def test_search_queue_pagination_and_hidden_history(client, monkeypatch):
+    use, request = submit(client)
+
+    def listing(**params):
+        return client.get(URL, params=params, headers=auth(client)).json()["data"]
+
+    assert len(listing(q="COPPER")["items"]) == 2
+    assert len(listing(q="cable")["items"]) == 1
+    assert len(listing(q="IN-101")["items"]) == 1
+    assert not listing(q="%")["items"]
+    assert len(listing(pending=True)["items"]) == 2
+    assert review(client, use).status_code == 200
+    assert listing(pending=True)["items"][0]["record_id"] == request
+    assert review(client, request, "reject").status_code == 200
+    assert not listing(pending=True)["items"]
+    monkeypatch.setattr(sources, "MAX_ROWS", 1)
+    one = listing()
+    two = listing(after=one["next_cursor"])
+    assert {one["items"][0]["record_id"], two["items"][0]["record_id"]} == {use, request}
+    assert two["next_cursor"] is None
+    assert len(discover(client)["use_ideas"]["items"]) == 1
+    assert client.get(URL, params={"after": "missing"}, headers=auth(client)).status_code == 409

@@ -1236,9 +1236,13 @@ def create_app(
         catalogue_development_tenant
         and catalogue_development_tenant == verification_development_tenant
     ):
+        from crr.industrial_source_api import router as industrial_sources
+        from crr.industrial_source_workspace import router as source_workspace
         from crr.recipient_api import router as recipient_router
         from crr.recipient_workspace import router as recipient_workspace
 
+        app.include_router(industrial_sources)
+        app.include_router(source_workspace)
         app.include_router(recipient_router)
         app.include_router(recipient_workspace)
     return app

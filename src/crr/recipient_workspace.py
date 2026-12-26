@@ -178,6 +178,7 @@ def home(request: Request, db: api.DB, example: bool = False, reuse: str | None 
     )
     body = f"<h2>Recent comparisons</h2><ul>{links}</ul>" if links else ""
     if api.can_discover(principal):
+        body = '<p><a href="/workspace/sources">Industrial sources</a></p>' + body
         body = f'<p><a href="{ROOT}/find">Find recipients from recorded demand</a></p>' + body
     if "admin:*" in principal.scopes or api.WRITE.issubset(principal.scopes):
         values = sample() if example else {"recipients_csv": ",".join(COLUMNS) + "\n"}
@@ -352,6 +353,16 @@ def _results(request, db, principal, lot, values, error=""):
     Confirm capacity and price with each site before comparing.</p>"""
     if error:
         body += f'<p class="infeasible" role="alert">{_esc(error)}</p>'
+    ideas = data["use_ideas"]
+    if ideas["items"]:
+        body += '<aside class="card"><h2>Possible uses to investigate</h2>'
+        body += "<p>Reviewed references only. No recipient request or price.</p>"
+        for idea in ideas["items"]:
+            body += f"<p><strong>{_esc(idea['application'])}</strong> · {_esc(idea['reference'])}"
+            body += f" · Evidence needed: {_esc(idea['evidence_needed'])}</p>"
+        body += "</aside>"
+    if ideas["truncated"]:
+        body += '<p>See more in <a href="/workspace/sources">Industrial sources</a>.</p>'
     if not count:
         body += "<p>No eligible demand here. Check the material codes and exclusions.</p>"
     if cursor := coverage["next_cursor"]:

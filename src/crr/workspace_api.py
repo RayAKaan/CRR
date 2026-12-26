@@ -835,6 +835,17 @@ def dashboard(request: Request, session: Annotated[Session, Depends(_session_dep
         == principal.organization_id
     ):
         body = '<p><a href="/workspace/recipients">Compare recipient quotes</a></p>' + body
+        if "admin:*" in principal.scopes or {
+            "demands:read",
+            "qualifications:read",
+            "knowledge:read",
+        }.issubset(principal.scopes):
+            body = (
+                """<div class="card"><h2>Check a material lot</h2>
+            <p><a href="/workspace/sources">Industrial sources</a> ·
+            <a href="/workspace/recipients/find">Find recipients</a></p></div>"""
+                + body
+            )
     return _page("Dashboard", body)
 
 
