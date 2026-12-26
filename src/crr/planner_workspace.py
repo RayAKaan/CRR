@@ -26,7 +26,8 @@ select{width:100%;margin-top:4px;min-height:44px;border-radius:5px}
 .planner-tools{display:flex;gap:12px;flex-wrap:wrap}
 .hero h2{color:white}.hero p{margin-bottom:0}
 @media print{nav,form,.planner-tools{display:none}.card{break-inside:avoid}}
-</style><p><a href="/workspace/paths">Resource discovery</a> ·
+</style><p><a href="/workspace/network">Network planning</a> ·
+<a href="/workspace/paths">Resource discovery</a> ·
 <a href="/workspace/planner?demo=1">Try a pooled delivery</a> ·
 <a href="/workspace/planner">Saved profiles</a></p>
 <p>One planning period · SAR · Synthetic only. No approval, reservation or spending.</p>"""
