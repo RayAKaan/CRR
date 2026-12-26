@@ -1,5 +1,7 @@
-"""Run the two-role demonstration on loopback with a disposable SQLite database."""
+"""Run the two-role demonstration on loopback with an optional reusable synthetic database."""
 
+import argparse
+import os
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from hashlib import sha256
@@ -8,11 +10,13 @@ from secrets import token_urlsafe
 from tempfile import TemporaryDirectory
 
 import uvicorn
+from sqlalchemy import inspect
 from sqlalchemy.orm import sessionmaker
 
 from crr.api import create_app
 from crr.database import make_engine
 from crr.demand_model import Demand
+from crr.intelligence_model import IntelligenceBudget
 from crr.models import Actor, APIKey, Base, Organization
 from crr.recipient_api import REVIEW, WRITE
 
@@ -42,6 +46,8 @@ def seed_discovery(db, app, org, now):
         examples.append(
             dict(family=family, subfamily=state, grade="A", physical_form=form, tonnes="10")
         )
+        if db is None:
+            continue
         for index, (recipient, application, kg) in enumerate(sites):
             code = f"demo-{state}-{index}"
             profile = {
@@ -96,7 +102,7 @@ def seed_discovery(db, app, org, now):
     app.state.discovery_examples = examples
 
 
-def demo(engine):
+def demo(engine, *, resume=False):
     sessions = sessionmaker(bind=engine, expire_on_commit=False)
     org = "comparison-demo"
     app = create_app(
@@ -105,45 +111,99 @@ def demo(engine):
         verification_development_tenant=org,
         synthetic_reviewers=frozenset({"reviewer"}),
     )
-    Base.metadata.create_all(engine)
+    if not resume:
+        Base.metadata.create_all(engine)
     now = datetime.now(UTC)
     keys = {}
     with sessions.begin() as db:
-        db.add(Organization(id=org, name="Synthetic mill", status="ACTIVE", created_at=now))
-        db.flush()
-        for actor, scopes in (("operator", WRITE), ("reviewer", REVIEW)):
-            db.add(
-                Actor(
-                    id=actor,
-                    organization_id=org,
-                    name=actor,
-                    role="OPERATOR",
-                    active=True,
-                    created_at=now,
-                )
-            )
+        if not resume:
+            db.add(Organization(id=org, name="Synthetic mill", status="ACTIVE", created_at=now))
             db.flush()
+        for actor, scopes in (
+            ("operator", WRITE | {"intelligence:advise"}),
+            ("reviewer", REVIEW | {"demands:write"}),
+        ):
             keys[actor] = token_urlsafe(32)
-            db.add(
-                APIKey(
+            if resume:
+                key = db.get(APIKey, actor)
+                if (
+                    key is None
+                    or key.organization_id != org
+                    or key.actor_id != actor
+                    or key.revoked
+                ):
+                    raise RuntimeError("Unexpected demo identity. Refusing to rotate keys.")
+            else:
+                db.add(
+                    Actor(
+                        id=actor,
+                        organization_id=org,
+                        name=actor,
+                        role="OPERATOR",
+                        active=True,
+                        created_at=now,
+                    )
+                )
+                db.flush()
+                key = APIKey(
                     id=actor,
                     organization_id=org,
                     actor_id=actor,
-                    secret_hash=sha256(keys[actor].encode()).hexdigest(),
                     scopes=sorted(scopes | {"demands:read"}),
                     created_at=now,
-                    expires_at=now + timedelta(hours=2),
                 )
+                db.add(key)
+            key.secret_hash = sha256(keys[actor].encode()).hexdigest()
+            key.expires_at = now + timedelta(hours=2)
+        seed_discovery(None if resume else db, app, org, now)
+        if (
+            os.getenv("CRR_INTELLIGENCE_TASKS_EVALUATED", "").lower()
+            in (
+                "1",
+                "true",
+                "yes",
             )
-        seed_discovery(db, app, org, now)
+            and not db.query(IntelligenceBudget).filter_by(organization_id=org).first()
+        ):
+            from crr.intelligence.service import default_service
+
+            default_service().create_budget(
+                db, org=org, actor="operator", max_calls=25, label="Synthetic source checks"
+            )
     return app, keys
 
 
+def open_demo(path: Path, keep: bool):
+    if path.is_symlink():
+        raise RuntimeError("Refusing to open a linked database.")
+    engine = make_engine(f"sqlite:///{path.as_posix()}")
+    try:
+        resume = keep and path.exists()
+        if resume:
+            with engine.connect() as conn:
+                if conn.exec_driver_sql("PRAGMA application_id").scalar() != 0x43525234:
+                    raise RuntimeError("This file is not a CRR source demo. Leaving it unchanged.")
+        if not resume and inspect(engine).get_table_names():
+            raise RuntimeError("Refusing to seed an existing database.")
+        app, keys = demo(engine, resume=resume)
+        if keep and not resume:
+            with engine.begin() as conn:
+                conn.exec_driver_sql("PRAGMA application_id=0x43525234")
+        return engine, app, keys
+    except Exception:
+        engine.dispose()
+        raise
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--keep", action="store_true", help="Reopen the local synthetic workspace")
+    args = parser.parse_args()
     with TemporaryDirectory(prefix="crr-recipient-") as folder:
-        engine = make_engine(f"sqlite:///{Path(folder).as_posix()}/demo.db")
+        directory = Path.home() / ".crr-source-demo" if args.keep else Path(folder)
+        directory.mkdir(mode=0o700, exist_ok=True)
+        engine, app, keys = open_demo(directory / "workspace.db", args.keep)
         try:
-            app, keys = demo(engine)
             print("Synthetic data only. Open http://127.0.0.1:8396/workspace/login")
             print("Use separate browser profiles. Temporary keys expire in two hours.")
             for role, key in keys.items():

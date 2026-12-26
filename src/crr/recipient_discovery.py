@@ -162,8 +162,13 @@ def search(
     if after is not None:
         stmt = stmt.where(Demand.id > after)
     demands = db.scalars(stmt.order_by(Demand.id).limit(PAGE + 1)).all()
+    from crr.industrial_sources import ideas, supported_demands
+
+    supported = supported_demands(db, org, demands)
     results = []
     for d in demands[:PAGE]:
+        if d.id not in supported:
+            continue
         profile = _profile(d)
         if profile:
             results.append(_screen(d, profile, lot, registry, now))
@@ -178,6 +183,7 @@ def search(
             "next_cursor": demands[PAGE - 1].id if len(demands) > PAGE else None,
         },
         "results": results,
+        "use_ideas": ideas(db, org, lot, now),
     }
 
 
@@ -186,7 +192,11 @@ def _load(db, org, ids, *, lock=False):
     if lock:
         # PostgreSQL keeps revisions stable until comparison or review commit.
         stmt = stmt.order_by(Demand.id).with_for_update(read=True)
-    return {d.id: d for d in db.scalars(stmt.execution_options(populate_existing=True))}
+    from crr.industrial_sources import supported_demands
+
+    demands = db.scalars(stmt.execution_options(populate_existing=True)).all()
+    supported = supported_demands(db, org, demands)
+    return {d.id: d for d in demands if d.id in supported}
 
 
 def resolve(db, org, body: Submission, registry, now):
