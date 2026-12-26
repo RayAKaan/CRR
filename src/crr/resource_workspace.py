@@ -37,7 +37,9 @@ textarea{box-sizing:border-box;max-width:100%;width:100%}
 select{max-width:100%;padding:8px}button{margin:6px 0}
 </style>"""
 HEAD = (
-    STYLE + f'<p><a href="{ROOT}">Explore</a> · <a href="/workspace/recipients">Recipients</a></p>'
+    STYLE
+    + '<p><a href="/workspace/market">Saudi market research</a> · '
+    + f'<a href="{ROOT}">Explore</a> · <a href="/workspace/recipients">Recipients</a></p>'
 )
 SNIPPET = re.compile(
     r"(?P<code>[a-z][a-z0-9_]{1,47}|رطوبة|نقاوة|رماد)\s*[:=]\s*"

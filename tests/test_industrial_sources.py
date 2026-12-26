@@ -596,3 +596,42 @@ def test_saved_planner_reloads_current_evidence(client, monkeypatch):
         == 200
     )
     assert client.post(PREVIEW, json=body, headers=auth(client)).status_code == 404
+
+
+def test_market_access_and_reverse_lookup(client):
+    web = "/workspace/market"
+    endpoint = "/v1/saudi-market"
+    assert client.get(web, follow_redirects=False).status_code == 303
+    assert client.get(endpoint, headers=auth(client, "other")).status_code == 404
+    for query in (
+        "cost=-1",
+        "cost=1000001",
+        "region=unknown",
+        "activity=99",
+        "need=other",
+        "hs=999999",
+        "offset=-1",
+        "approved=1",
+    ):
+        assert client.get(endpoint + "?" + query, headers=auth(client)).status_code == 422
+    params = {"q": "تمور", "need": "demo-application-agriculture"}
+    first = client.get(endpoint, params=params, headers=auth(client))
+    assert first.status_code == 200 and first.headers["cache-control"] == "no-store"
+    data = first.json()["data"]
+    assert data["authorization"] == "NONE" and not data["buyer_confirmed"]
+    assert data["directory"]["count"] == 54
+    second = client.get(
+        endpoint, params=params | {"region": "Hail", "offset": 10}, headers=auth(client)
+    ).json()["data"]
+    assert first.json()["data"]["trade"] == second["trade"]
+    assert second["region"]["name"] == "Hail"
+    assert not {x["license"] for x in data["directory"]["items"]}.intersection(
+        x["license"] for x in second["directory"]["items"]
+    )
+    client.post("/workspace/login", data={"api_key": client.app.state.test_keys["operator"]})
+    page = client.get(web, params=params)
+    assert "Investigate dates" in page.text and "MISSING_INPUT" in page.text
+    assert page.headers["cache-control"] == "no-store"
+    assert "<script>alert" not in client.get(web, params={"q": "<script>alert(1)</script>"}).text
+    with client.app.state.session_factory.begin() as db:
+        assert db.scalar(select(func.count()).select_from(InferenceRun)) == 0
