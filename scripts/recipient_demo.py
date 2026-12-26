@@ -198,12 +198,17 @@ def open_demo(path: Path, keep: bool):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--monitor", action="store_true", help="Check watches every minute")
     parser.add_argument("--keep", action="store_true", help="Reopen the local synthetic workspace")
     args = parser.parse_args()
     with TemporaryDirectory(prefix="crr-recipient-") as folder:
         directory = Path.home() / ".crr-source-demo" if args.keep else Path(folder)
         directory.mkdir(mode=0o700, exist_ok=True)
         engine, app, keys = open_demo(directory / "workspace.db", args.keep)
+        if args.monitor:
+            from crr.network_operations import install_monitor
+
+            install_monitor(app)
         try:
             print("Synthetic data only. Open http://127.0.0.1:8396/workspace/login")
             print("Use separate browser profiles. Temporary keys expire in two hours.")

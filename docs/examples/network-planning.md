@@ -112,3 +112,37 @@ subsets each, tie counts, order independence, physical limits, expiry, tenant
 and actor boundaries, entitlement changes, watch replay, key rotation and restart.
 External security review, native Arabic editorial review, production integrations,
 real supplier consent, customer economics and pilot authorization remain open.
+
+## Phase 8 operations update
+
+Launch the optional scheduler with
+`uv run --locked --extra dev python -m scripts.recipient_demo --keep --monitor`.
+Use one loopback server. Open [/workspace/network?ar=1](http://127.0.0.1:8396/workspace/network?ar=1)
+for Arabic sign-in or omit the query for English. The earlier terminal monitor
+is optional. The application now checks active team watches every minute after
+each pass while running, even without a browser. Watch owners need an active
+actor and an unexpired write-capable key. The demo keys last two hours.
+Restarting rotates the keys. The server rechecks current state on restart.
+It cannot recover transient changes that occurred entirely while offline.
+
+Each watch records the first observation and subsequent changes to its alerts or
+best selection. The owner can retrieve the last 20 changes with
+`GET /v1/network/watches/{ref}/history`. A stopped watch is inaccessible.
+A failed or paused watch degrades the displayed sweep status. These are
+single-instance, in-application alerts. External notification and production
+hosting are not enabled.
+
+Open a saved example, expand **Refresh quotes** and paste [the complete CSV](quote-update.csv).
+Alternatively POST a JSON object with the key `csv_text` to
+`/v1/network/watches/{ref}/reprice`. Each old reference must appear exactly
+once with a new revision, ISO dates, SAR per input tonne and caps in tonnes.
+Other terms stay fixed. The new limit for C in the example is 10 t, below
+the 12 t lot. The revised preview selects A + D for SAR 4,162. The original
+B + C plan remains at SAR 4,508. Save a separate watch only after reviewing
+the complete replacement set. This file interface has not been certified
+against any particular ERP. No customer credentials or files belong here.
+
+The Arabic flow covers network sign-in, planning, monitoring and repricing.
+Legacy screens outside this workflow have separate localization work.
+Before deployment obtain independent security review, native-language review,
+an authorized customer data contract and a supervised industrial pilot.

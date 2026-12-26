@@ -1,11 +1,13 @@
 """Bilingual, development-only network planning and watched decisions."""
 
+import csv
 import json
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 from crr import network_api as service
+from crr import network_operations as ops
 from crr import recipient_api as api
 from crr.network_planning import Network
 from crr.recipient_workspace import hidden
@@ -150,14 +152,26 @@ def report(t, r):
         "RENEGOTIATE": "إعادة التفاوض",
         "KEEP_CURRENT": "الإبقاء على الوضع الحالي",
     }
+    reasons = {
+        "CAPACITY": "تجاوز الطاقة",
+        "QUOTE_INACTIVE": "عرض غير ساري",
+        "NO_FUNCTIONAL_PATH": "الاستخدام غير متوافق",
+        "UNKNOWN_VOLUME": "كمية مجهولة",
+        "MISSING_INPUT": "بيانات ناقصة",
+        "CONFLICT": "تعارض في المتطلبات",
+        "BASELINE_MISMATCH": "اختلاف خط الأساس",
+        "REFRESH_QUOTE": "يلزم تحديث العرض",
+        "BELOW_MINIMUM": "أقل من الحد الأدنى",
+    }
     for row in r["options"]:
+        blockers = [t(k.replace("_", " ").title(), reasons.get(k, k)) for k in row["blockers"]]
         state = row["status"]
         value = row.get("adverse", {}).get("joint_delta_sar", "—")
         html += f"""<details><summary>{e(row["id"])} · {e(row["processor"])} →
         {e(row["buyer"])} · {t(state, states[state])} · {e(value)}</summary>
         <p>{e(", ".join(row["lots"]))}</p>{e(row["quote"])} ·
         {t("Valid through", "صالح حتى")} {e(row["through"])}
-        <p>{e(", ".join(row["blockers"]))}</p></details>"""
+        <p>{e(", ".join(blockers))}</p></details>"""
     return html
 
 
@@ -169,6 +183,8 @@ def writable(tier, principal):
 def home(request: Request, db: api.DB, ar: bool = False, ref: str = "", live: bool = False):
     principal, redirect = _require(request, db)
     if redirect:
+        if getattr(request.app.state, "network_plans", {}):
+            return RedirectResponse(f"/workspace/login?network=1&ar={int(ar)}", 303)
         return redirect
     tier = service.access(request, principal)
     t = arabic if ar else english
@@ -192,6 +208,28 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = "", live: bo
         if not data["alerts"]:
             html += t("No active alerts", "لا توجد تنبيهات")
         html += "</section>"
+        health = getattr(request.app.state, "network_health", {"status": "off"})
+        statuses = {
+            "off": "متوقفة",
+            "starting": "قيد البدء",
+            "ok": "تعمل",
+            "failed": "فشلت",
+            "degraded": "تعمل جزئياً",
+        }
+        state = health["status"]
+        html += f"""<section><h2>{t("Server monitoring", "مراقبة الخادم")}</h2>
+        {t(state, statuses[state])} · {e(health.get("checked", "—"))}
+        <h3>{t("Recorded changes", "التغيرات المسجلة")}</h3>"""
+        for event in ops.events(db, principal, ref):
+            best = event["best"] or {}
+            html += f"""<p>{e(event["at"])} · {e(best.get("downside_sar", "—"))}
+            · {len(event["alerts"])} {t("alerts", "تنبيهات")}</p>"""
+        html += f"""</section><details><summary>{t("Refresh quotes", "تحديث العروض")}</summary>
+        <form method="post">{hidden("ref", ref)}
+        <label>{t("One row per quote, including the header", "صف لكل عرض مع سطر العناوين")}
+        <textarea name="quotes" dir="ltr" rows="6" required>{",".join(ops.HEADER)}
+</textarea></label><button name="action" value="refresh">
+        {t("Preview revision", "معاينة التحديث")}</button></form></details>"""
         if data["current"]:
             html += report(t, data["current"])
         if write:
@@ -218,6 +256,8 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = "", live: bo
 async def submit(request: Request, db: api.DB, ar: bool = False):
     principal, redirect = _require(request, db)
     if redirect:
+        if getattr(request.app.state, "network_plans", {}):
+            return RedirectResponse(f"/workspace/login?network=1&ar={int(ar)}", 303)
         return redirect
     tier = service.access(request, principal)
     t = arabic if ar else english
@@ -231,6 +271,14 @@ async def submit(request: Request, db: api.DB, ar: bool = False):
         form = await _form(request)
         action = form["action"]
         url = f"{ROOT}?ar={int(ar)}"
+        if action == "refresh":
+            updated = ops.revision(request, db, principal, form["ref"], form["quotes"])
+            body = Network.model_validate(updated["plan"])
+            note = t("Original downside value", "القيمة الأصلية في السيناريو المتحفظ")
+            html = f"<p>{note} · {e(updated['baseline']['downside_sar'])}</p>"
+            return shell(
+                ar, html + report(t, updated["report"]) + editor(t, body, writable(tier, principal))
+            )
         if action == "stop":
             service.stop(request, db, principal, form["ref"])
             return RedirectResponse(url, 303)
@@ -273,7 +321,7 @@ async def submit(request: Request, db: api.DB, ar: bool = False):
                 },
             )
         return shell(ar, editor(t, body, writable(tier, principal)) + report(t, result))
-    except (ValueError, LookupError, RecursionError):
+    except (ValueError, LookupError, RecursionError, csv.Error):
         return shell(
             ar, t("Check inputs and current profiles.", "تحقق من المدخلات والملفات الحالية."), 422
         )

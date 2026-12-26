@@ -716,3 +716,74 @@ def test_network_watch_restart_and_poll(tmp_path, monkeypatch):
         monkeypatch.setattr(api, "_now", lambda: NOW + timedelta(days=10))
         assert "VALUE_DOWN" in network_monitor.changes("", state)[1][0]["alerts"]
     engine.dispose()
+
+
+def test_network_operations(client, monkeypatch):
+    from pathlib import Path
+
+    from crr.network_operations import sweep
+
+    h = auth(client)
+    path = "/v1/network"
+    raw = client.get(path + "/example", headers=h).json()["data"]
+    watches = path + "/watches"
+    ref = client.post(watches, headers=h, json=raw).json()["data"]["ref"]
+    url = watches + "/" + ref
+    csv_text = Path("docs/examples/quote-update.csv").read_text()
+
+    def preview(text, key="operator"):
+        return client.post(url + "/reprice", json={"csv_text": text}, headers=auth(client, key))
+
+    assert preview(csv_text, "outsider").status_code == 404
+    assert preview(csv_text, "other").status_code == 404
+    result = preview(csv_text).json()["data"]
+    assert result["report"]["best"]["selected"] == ["A", "D"]
+    assert result["baseline"]["selected"] == ["B", "C"]
+    for invalid in (
+        csv_text.split("Q-D")[0],
+        csv_text.replace("Q-D", "Q-C"),
+        csv_text.replace("QC-2", "QB-2"),
+        csv_text.replace("300", "NaN"),
+        csv_text.replace("2026-12-26", "2025-01-01"),
+        csv_text.replace("Q-A,QA-2", "Q-A,Q-A"),
+    ):
+        assert preview(invalid).status_code == 422
+    assert client.get(watches, headers=h).json()["data"]["active"] == [ref]
+    with client.app.state.session_factory.begin() as db:
+        db.get(APIKey, "operator").expires_at = max(NOW, datetime.now(UTC)) + timedelta(days=12)
+    assert sweep(client.app)["changed"] == 1
+    assert sweep(client.app)["unchanged"] == 1
+    monkeypatch.setattr(api, "_now", lambda: NOW + timedelta(days=9))
+    assert sweep(client.app)["changed"] == 1
+    history = client.get(url + "/history", headers=h).json()["data"]
+    assert len(history) == 2 and "VALUE_DOWN" in history[0]["alerts"]
+    assert client.get(url + "/history", headers=auth(client, "outsider")).status_code == 404
+    client.delete(url, headers=h)
+    assert not any(sweep(client.app).values())
+
+
+def test_server_monitor_lifecycle(tmp_path, monkeypatch):
+    import time
+
+    from crr.network_operations import install_monitor, sweep
+
+    monkeypatch.setattr(api, "_now", lambda: NOW)
+    engine, app, keys = open_demo(tmp_path / "auto.db", True)
+    app.state.test_keys = keys
+    with app.state.session_factory.begin() as db:
+        db.get(APIKey, "operator").expires_at = max(NOW, datetime.now(UTC)) + timedelta(days=1)
+    install_monitor(app, 0.1)
+    with TestClient(app) as c:
+        body = c.get("/v1/network/example", headers=auth(c)).json()["data"]
+        ref = c.post("/v1/network/watches", headers=auth(c), json=body).json()["data"]["ref"]
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            history = c.get(f"/v1/network/watches/{ref}/history", headers=auth(c)).json()["data"]
+            if history:
+                break
+            time.sleep(0.05)
+        assert len(history) == 1
+        with app.state.session_factory.begin() as db:
+            db.get(APIKey, "operator").revoked = True
+        assert sweep(app)["paused"] == 1
+    engine.dispose()
