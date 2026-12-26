@@ -707,6 +707,22 @@ def _seed_preset(session: Session, org_id: str, key: str) -> list[str]:
 
 @router.get("/workspace/login", response_class=HTMLResponse)
 def login_page(request: Request):
+    if request.query_params.get("network") == "1" and getattr(
+        request.app.state, "network_plans", {}
+    ):
+        from crr.network_workspace import shell
+
+        ar = request.query_params.get("ar") == "1"
+        label = "مفتاح الدخول" if ar else "API key"
+        submit = "تسجيل الدخول" if ar else "Sign in"
+        target = "network_ar" if ar else "network_en"
+        return shell(
+            ar,
+            f"""<form method="post" action="/workspace/login">
+        <input type="hidden" name="destination" value="{target}">
+        <label>{label}<input name="api_key" type="password" required></label>
+        <button>{submit}</button></form>""",
+        )
     body = """
 <div class="card"><h2>Sign in</h2>
 <p class="muted">Use an API key of your organization (the same key the REST API accepts).
@@ -752,7 +768,13 @@ async def login_post(
             "<p>Key actor inactive or missing scope assessments:compute.</p>",
             status_code=403,
         )
-    response = RedirectResponse("/workspace", status_code=303)
+    location = "/workspace"
+    if getattr(request.app.state, "network_plans", {}):
+        location = {
+            "network_en": "/workspace/network",
+            "network_ar": "/workspace/network?ar=1",
+        }.get(form.get("destination", ""), location)
+    response = RedirectResponse(location, status_code=303)
     # CP41 (MD014): HttpOnly + SameSite=Lax always; Secure when the request is
     # HTTPS (or explicitly forced via CRR_COOKIE_SECURE=1 behind a TLS proxy).
     import os as _os

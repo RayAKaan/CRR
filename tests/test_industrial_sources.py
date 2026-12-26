@@ -716,3 +716,161 @@ def test_network_watch_restart_and_poll(tmp_path, monkeypatch):
         monkeypatch.setattr(api, "_now", lambda: NOW + timedelta(days=10))
         assert "VALUE_DOWN" in network_monitor.changes("", state)[1][0]["alerts"]
     engine.dispose()
+
+
+def test_network_operations(client, monkeypatch):
+    from pathlib import Path
+
+    from crr.network_operations import sweep
+
+    h = auth(client)
+    path = "/v1/network"
+    raw = client.get(path + "/example", headers=h).json()["data"]
+    watches = path + "/watches"
+    ref = client.post(watches, headers=h, json=raw).json()["data"]["ref"]
+    url = watches + "/" + ref
+    csv_text = Path("docs/examples/quote-update.csv").read_text()
+
+    def preview(text, key="operator"):
+        return client.post(url + "/reprice", json={"csv_text": text}, headers=auth(client, key))
+
+    assert preview(csv_text, "outsider").status_code == 404
+    assert preview(csv_text, "other").status_code == 404
+    result = preview(csv_text).json()["data"]
+    assert result["report"]["best"]["selected"] == ["A", "D"]
+    assert result["baseline"]["selected"] == ["B", "C"]
+    for invalid in (
+        csv_text.split("Q-D")[0],
+        csv_text.replace("Q-D", "Q-C"),
+        csv_text.replace("QC-2", "QB-2"),
+        csv_text.replace("300", "NaN"),
+        csv_text.replace("2026-12-26", "2025-01-01"),
+        csv_text.replace("Q-A,QA-2", "Q-A,Q-A"),
+    ):
+        assert preview(invalid).status_code == 422
+    assert client.get(watches, headers=h).json()["data"]["active"] == [ref]
+    with client.app.state.session_factory.begin() as db:
+        db.get(APIKey, "operator").expires_at = max(NOW, datetime.now(UTC)) + timedelta(days=12)
+    assert sweep(client.app)["changed"] == 1
+    assert sweep(client.app)["unchanged"] == 1
+    monkeypatch.setattr(api, "_now", lambda: NOW + timedelta(days=9))
+    assert sweep(client.app)["changed"] == 1
+    history = client.get(url + "/history", headers=h).json()["data"]
+    assert len(history) == 2 and "VALUE_DOWN" in history[0]["alerts"]
+    assert client.get(url + "/history", headers=auth(client, "outsider")).status_code == 404
+    client.delete(url, headers=h)
+    assert not any(sweep(client.app).values())
+
+
+def test_server_monitor_lifecycle(tmp_path, monkeypatch):
+    import time
+
+    from crr.network_operations import install_monitor, sweep
+
+    monkeypatch.setattr(api, "_now", lambda: NOW)
+    engine, app, keys = open_demo(tmp_path / "auto.db", True)
+    app.state.test_keys = keys
+    with app.state.session_factory.begin() as db:
+        db.get(APIKey, "operator").expires_at = max(NOW, datetime.now(UTC)) + timedelta(days=1)
+    install_monitor(app, 0.1)
+    with TestClient(app) as c:
+        body = c.get("/v1/network/example", headers=auth(c)).json()["data"]
+        ref = c.post("/v1/network/watches", headers=auth(c), json=body).json()["data"]["ref"]
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            history = c.get(f"/v1/network/watches/{ref}/history", headers=auth(c)).json()["data"]
+            if history:
+                break
+            time.sleep(0.05)
+        assert len(history) == 1
+        with app.state.session_factory.begin() as db:
+            db.get(APIKey, "operator").revoked = True
+        assert sweep(app)["paused"] == 1
+    engine.dispose()
+
+
+def test_pilot_reporting(client):
+    h = auth(client)
+    route = "/v1/pilot-outcomes"
+    body = client.get("/v1/network/example", headers=h).json()["data"]
+
+    def watch():
+        return client.post("/v1/network/watches", headers=h, json=body).json()["data"]["ref"]
+
+    ref = watch()
+    url = route + "/" + ref
+    entry = dict(
+        disposition="switch",
+        supplier_before="100",
+        supplier_after="80",
+        buyer_before="500",
+        buyer_after="450",
+        review_cost="10",
+        fee="25",
+        evidence="Fictional ticket A",
+        share_with_reviewer="synthetic-summary",
+    )
+
+    def record(key="operator", **terms):
+        return client.post(url, headers=auth(client, key), json=entry | terms)
+
+    assert record("other").status_code == 404
+    assert record("outsider").status_code == 404
+    assert record(disposition="keep").status_code == 422
+    assert record(share_with_reviewer="no").status_code == 422
+    assert record(fee="-1").status_code == 422
+    result = record().json()["data"]
+    assert result["summary"]["net_sar"] == "-5"
+    assert result["summary"]["break_even_fee_sar"] == "20"
+    assert result["summary"]["either_party_loses"]
+    assert result["summary"]["forecast_sar"] == "4508.00"
+    assert record().json()["data"] == result
+    assert record(fee="0").status_code == 409
+
+    def ledger(key):
+        return client.get(route, headers=auth(client, key)).json()["data"]
+
+    assert not ledger("outsider")["items"]
+    assert ledger("operator")["accepted_net_sar"] is None
+
+    def review(key, decision="accept"):
+        return client.post(
+            url + "/review",
+            headers=auth(client, key),
+            json=dict(decision=decision, reason="Reviewed synthetic records"),
+        )
+
+    assert review("operator").status_code == 403
+    assert review("outsider").status_code == 403
+    assert review("reviewer").status_code == 200
+    assert review("reviewer").status_code == 200
+    assert review("reviewer", "reject").status_code == 409
+    assert ledger("operator")["accepted_net_sar"] == "-5"
+    body["plants"][0]["capacity_t"] = "0"
+    url = route + "/" + watch()
+    assert record().status_code == 409
+    assert record(evidence="Ticket B").status_code == 200
+    assert review("reviewer", "reject").status_code == 200
+    assert ledger("operator")["accepted"] == ledger("operator")["losses"] == 1
+
+
+def test_pilot_zero_cost_and_private_view(client):
+    from crr.pilot_outcomes import Observation, reconcile
+
+    data = Observation(
+        disposition="abstain",
+        supplier_before="0",
+        supplier_after="0",
+        buyer_before="100",
+        buyer_after="100",
+        review_cost="0",
+        fee="0",
+        evidence="Fictional register",
+        share_with_reviewer="synthetic-summary",
+    )
+    assert reconcile(data, "0")["return_multiple"] is None
+    assert client.get("/workspace/pilot", follow_redirects=False).status_code == 303
+    client.post("/workspace/login", data={"api_key": client.app.state.test_keys["operator"]})
+    page = client.get("/workspace/pilot?ar=1")
+    assert 'dir="rtl"' in page.text and page.headers["cache-control"] == "no-store"
+    assert client.post("/workspace/pilot", data={"action": "record"}).status_code == 403
