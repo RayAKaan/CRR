@@ -635,3 +635,84 @@ def test_market_access_and_reverse_lookup(client):
     assert "<script>alert" not in client.get(web, params={"q": "<script>alert(1)</script>"}).text
     with client.app.state.session_factory.begin() as db:
         assert db.scalar(select(func.count()).select_from(InferenceRun)) == 0
+
+
+def test_network_watch_lifecycle(client, monkeypatch):
+    path = "/v1/network"
+    url = path + "/watches"
+    h = auth(client)
+    body = client.get(path + "/example", headers=h).json()["data"]
+    assert (
+        client.post(path + "/preview", headers=auth(client, "other"), json=body).status_code == 404
+    )
+    assert client.post(url, headers=auth(client, "reviewer"), json=body).status_code == 403
+    assert client.post(url, headers=h, json=body | {"approved": True}).status_code == 422
+    ref = client.post(url, headers=h, json=body).json()["data"]["ref"]
+    assert client.post(url, headers=h, json=body).json()["data"]["ref"] == ref
+    assert client.get(url, headers=h).json()["data"]["active"] == [ref]
+    w = url + "/" + ref
+    assert client.get(w, headers=auth(client, "outsider")).status_code == 404
+    assert client.delete(w, headers=auth(client, "outsider")).status_code == 404
+    r = client.get(w, headers=h)
+    assert r.headers["cache-control"] == "no-store"
+    assert "CAPACITY:P2" in r.json()["data"]["alerts"]
+    assert "EXPIRING:A" in r.json()["data"]["alerts"]
+    monkeypatch.setattr(api, "_now", lambda: NOW + timedelta(days=10))
+    result = client.get(w, headers=h).json()["data"]
+    assert {"PLAN_CHANGED", "VALUE_DOWN", "BLOCKED:A"} <= set(result["alerts"])
+    assert result["baseline"]["downside_sar"] == "4508.00"
+    assert not result["current"]["best"]["selected"]
+    monkeypatch.setattr(api, "_now", lambda: NOW + timedelta(days=400))
+    assert client.get(w, headers=h).json()["data"]["alerts"] == ["PROFILE_UNAVAILABLE"]
+    assert client.delete(w, headers=h).status_code == 200
+    assert client.delete(w, headers=h).status_code == 200
+    assert client.get(w, headers=h).status_code == 404
+    assert client.post(url, headers=h, json=body).status_code == 409
+    assert not client.get(url, headers=h).json()["data"]["active"]
+
+
+def test_network_features_and_browser(client):
+    url = "/workspace/network"
+    h = auth(client)
+    assert client.get(url, follow_redirects=False).status_code == 303
+    client.post("/workspace/login", data={"api_key": client.app.state.test_keys["operator"]})
+    assert 'dir="rtl"' in client.get(url + "?ar=1").text
+    assert client.post(url, data={"action": "watch"}).status_code == 403
+    client.app.state.network_plans = {}
+    assert 'value="watch"' not in client.get(url).text
+    body = client.get("/v1/network/example", headers=h).json()["data"]
+    assert client.post("/v1/network/watches", json=body, headers=h).status_code == 403
+    assert client.post("/v1/network/preview", json=body, headers=h).status_code == 200
+    body["bids"].append(body["bids"][0] | {"name": "more", "quote_reference": "more"})
+    assert client.post("/v1/network/preview", json=body, headers=h).status_code == 403
+    client.app.state.network_plans = {"comparison-demo": "disabled"}
+    assert client.get(url).status_code == 403
+
+
+def test_network_watch_restart_and_poll(tmp_path, monkeypatch):
+    from scripts import network_monitor
+
+    monkeypatch.setattr(api, "_now", lambda: NOW)
+    path = tmp_path / "keep.db"
+    engine, app, keys = open_demo(path, True)
+    app.state.test_keys = keys
+    with TestClient(app) as c:
+        old = auth(c)
+        body = c.get("/v1/network/example", headers=old).json()["data"]
+        ref = c.post("/v1/network/watches", headers=old, json=body).json()["data"]["ref"]
+    engine.dispose()
+    engine, app, keys = open_demo(path, True)
+    app.state.test_keys = keys
+    with TestClient(app) as c:
+        assert c.get("/v1/network/watches", headers=old).status_code == 401
+
+        def fetch(key, suffix):
+            return c.get("/v1/network/watches" + suffix, headers=auth(c)).json()["data"]
+
+        monkeypatch.setattr(network_monitor, "fetch", fetch)
+        state, updates = network_monitor.changes("", {})
+        assert updates[0]["ref"] == ref
+        assert not network_monitor.changes("", state)[1]
+        monkeypatch.setattr(api, "_now", lambda: NOW + timedelta(days=10))
+        assert "VALUE_DOWN" in network_monitor.changes("", state)[1][0]["alerts"]
+    engine.dispose()

@@ -1239,6 +1239,8 @@ def create_app(
         from crr.industrial_source_api import router as industrial_sources
         from crr.industrial_source_workspace import router as source_workspace
         from crr.market_workspace import router as market_workspace
+        from crr.network_api import router as network_api
+        from crr.network_workspace import router as network_workspace
         from crr.planner_workspace import router as planner_workspace
         from crr.recipient_api import router as recipient_router
         from crr.recipient_workspace import router as recipient_workspace
@@ -1251,6 +1253,8 @@ def create_app(
         app.include_router(resource_workspace)
         app.include_router(planner_workspace)
         app.include_router(market_workspace)
+        app.include_router(network_api)
+        app.include_router(network_workspace)
     return app
 
 

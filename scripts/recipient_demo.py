@@ -111,6 +111,7 @@ def demo(engine, *, resume=False):
         verification_development_tenant=org,
         synthetic_reviewers=frozenset({"reviewer"}),
     )
+    app.state.network_plans = {org: "team"}
     if not resume:
         Base.metadata.create_all(engine)
     now = datetime.now(UTC)
