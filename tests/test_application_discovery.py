@@ -174,3 +174,48 @@ def test_grade_screen_uses_declared_material_not_title(client):
     (result,) = explore(client, material).json()["data"]["results"]
     assert result["status"] == "CONFLICT"
     assert result["conflicts"] == [{"field": "grade", "required": "B", "declared": "A"}]
+
+
+def resource_examples():
+    path = EXAMPLE.parents[2] / "src/crr/data/resource_examples.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_two_way_paths_and_revision_scope(client, monkeypatch):
+    from crr import knowledge_api
+
+    today = datetime(2026, 12, 26, tzinfo=UTC)
+    monkeypatch.setattr(knowledge_api, "_now", lambda: today)
+    rows = resource_examples()
+    mat, app, other = rows[:3]
+    mid, aid, oid = [add(client, row) for row in rows[:3]]
+
+    def get(ref, key="reader"):
+        return client.get(
+            "/v1/knowledge/resource-paths/" + ref, headers={"Authorization": f"Bearer {key}"}
+        )
+
+    forward = get(mid).json()["data"]
+    assert forward["authorization"] == "NONE" and not forward["authoritative_usable"]
+    reverse = get(aid).json()["data"]
+    assert reverse["results"][0] == forward["results"][0]
+    assert reverse["results"][1]["material"]["record_id"] == oid
+    assert reverse["results"][1]["missing"] == ["moisture"]
+    assert get(aid, "other").status_code == 403
+    assert get(aid, "writer").status_code == 403
+    assert get("unknown").status_code == 404
+    monkeypatch.setattr(knowledge_api, "_now", lambda: datetime(2028, 1, 1, tzinfo=UTC))
+    assert get(mid).status_code == 404
+    monkeypatch.setattr(knowledge_api, "_now", lambda: today)
+    add(client, {**app, "content": {}})
+    assert get(aid).status_code == 404
+    assert not get(mid).json()["data"]["results"]
+
+
+def test_bad_profile_denied(client):
+    row = resource_examples()[0]
+    row["content"]["resource_v1"]["reports"][0]["batch"] = "other"
+    response = client.post(
+        "/v1/knowledge/entries", json=row, headers={"Authorization": "Bearer editor"}
+    )
+    assert response.status_code == 422

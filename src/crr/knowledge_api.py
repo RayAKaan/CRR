@@ -15,6 +15,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select
 
 from crr import knowledge_service as ks
+from crr import resource_paths
 from crr.application_discovery import discover_applications
 from crr.knowledge_model import PLATFORM_ORG, EvidenceRecord, KnowledgeEntry
 from crr.knowledge_schemas import EvidenceInput, KnowledgeEntryInput, KnowledgeSearchInput
@@ -93,6 +94,24 @@ def create_entry(
     session: Annotated[Any, Depends(_session_dependency())],
     principal: Annotated[Any, Depends(_scope_dependency("knowledge:write"))],
 ):
+    if resource_paths.VERSION in body.content:
+        if (
+            body.platform
+            or body.state != "SYNTHETIC"
+            or principal.organization_id
+            != getattr(request.app.state, "catalogue_development_tenant", None)
+        ):
+            _fail(request, 403, "AUTHORIZATION_FAILURE", "AUTHORIZATION", "Synthetic tenant only.")
+        try:
+            resource_paths.profile(body.kind, body.content)
+            if not all(
+                x and x.strip() for x in (body.source_identity, body.source_revision, body.title)
+            ):
+                raise ValueError
+        except ValueError:
+            _fail(
+                request, 422, "INVALID_PROFILE", "VALIDATION", "Check resource profile and sources."
+            )
     if body.platform:
         # platform research admission is dev-tenant gated, like the catalogue
         try:
@@ -422,3 +441,19 @@ def explore_applications(
     if result is None:
         _fail(request, 404, "NOT_FOUND", "NOT_FOUND", "Current synthetic material not found.")
     return _envelope(request, result)
+
+
+@router.get("/v1/knowledge/resource-paths/{record_id}")
+def resource_discovery(
+    record_id: str,
+    request: Request,
+    session: Annotated[Any, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("knowledge:read"))],
+):
+    org = principal.organization_id
+    if org != getattr(request.app.state, "catalogue_development_tenant", None):
+        _fail(request, 403, "AUTHORIZATION_FAILURE", "AUTHORIZATION", "Development tenant only.")
+    data = resource_paths.discover(session, org, record_id, _now())
+    if data is None:
+        _fail(request, 404, "NOT_FOUND", "NOT_FOUND", "Current synthetic profile not found.")
+    return _envelope(request, data)
