@@ -58,4 +58,7 @@ def showcase(ar: bool = False):
         .replace("@DIR@", "rtl" if ar else "ltr")
         .replace("@DATA@", scenarios())
     )
-    return re.sub(r"\[\[([^|]+)\|([^\]]+)\]\]", lambda m: m[2 if ar else 1], page)
+    page = re.sub(r"\[\[([^|]+)\|([^\]]+)\]\]", lambda m: m[2 if ar else 1], page)
+    return page.replace(
+        "@SCENE@", files("crr").joinpath("industrial_scene.js").read_text("utf-8")
+    ).replace("@STORY@", files("crr").joinpath("showcase.js").read_text("utf-8"))
