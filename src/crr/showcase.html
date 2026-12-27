@@ -1,186 +1,257 @@
 <!doctype html>
 <html lang="@LANG@" dir="@DIR@">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CRR · [[Industrial resource routing|توجيه الموارد الصناعية]]</title>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRR — [[Industrial resource routing|توجيه الموارد الصناعية]]</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f1ea;color:#171a17;font:17px/1.5 Arial,sans-serif}
-a{color:inherit;text-decoration:none}button,select{font:inherit;color:inherit;cursor:pointer}
-button,a,select{touch-action:manipulation}button{border:0;background:none;padding:10px}
-:focus-visible{outline:3px solid #d95b20;outline-offset:4px}
-header,main,footer{width:min(92%,1440px);margin:auto}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:20px}
-header{height:84px;border-bottom:1px solid #bbbcb3}nav{font-size:15px}nav a{padding:10px 0}
-.brand{font:bold 30px Arial;letter-spacing:-2px;direction:ltr;display:flex;align-items:center;gap:10px}
-.brand:before{content:"";width:28px;height:24px;background:linear-gradient(135deg,#b8481a 42%,transparent 42% 55%,#b8481a 55%);transform:skew(-12deg)}
-#intro{display:grid;grid-template-columns:41% 59%;align-items:center;min-height:67vh;padding-block:5vh}
-small,.mono{font:13px/1.5 Consolas,monospace;letter-spacing:.05em;text-transform:uppercase}
-small{color:#95411d}h1,h2,p{margin:0}h1{font-size:clamp(56px,6.6vw,108px);line-height:.99;letter-spacing:-.07em;font-weight:500;margin:26px 0}
-h2{font-size:clamp(32px,3.8vw,64px);line-height:1.06;letter-spacing:-.05em;font-weight:500}
-p{max-width:44ch;color:#48514a}#intro p{font-size:clamp(18px,1.5vw,23px)}
-.cta{display:inline-block;margin-top:28px;background:#153e37;color:white;padding:15px 24px;border-radius:4px}
-.cta:hover{background:#964122}svg{display:block;width:100%;overflow:visible}
-figure{margin:0;position:relative}figcaption{text-align:center;color:#545b53}
-#lab{background:#112f2c;color:#fbf6ec;padding:clamp(18px,3vw,52px);scroll-margin-top:12px}
-#lab small{color:#ffb284}#lab p{color:#d2dfd9}#lab h2{margin:14px 0 30px}
-.controls,.choices,.values{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-select{display:block;background:#204540;width:100%;padding:12px;border:1px solid #78958d;border-radius:3px;margin-top:8px}
-label{font-size:16px}.values{margin-top:30px;border-block:1px solid #54706a;padding-block:22px}
-b{font:500 clamp(28px,3.8vw,60px)/1.3 Arial;display:block;direction:ltr;unicode-bidi:isolate}
-.values div:nth-child(2) b{color:#ffac78}#why{font-size:21px;max-width:78ch;margin-block:22px}
-#routes{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-article{border-inline-start:3px solid #849590;padding-inline:16px}article.on{border-color:#ff9253}
-article span{display:block;color:#c6d5cf;font-size:15px}article.on span{color:#ffb284}
-#lab .line{margin-top:24px;flex-wrap:wrap}button{text-decoration:underline;text-underline-offset:4px}
-#work{padding:72px 0}.choices{margin-top:36px}.choices a{border-top:1px solid;padding-top:20px;font-size:23px}
-.choices a:hover,nav a:hover{color:#9b411c}.choices p{font-size:16px;margin-top:10px}
-footer{border-top:1px solid #bbbcb3;padding:22px 0 44px;font-size:14px}
-[dir=rtl] :is(h1,h2,.mono,small){letter-spacing:0;line-height:1.32;font-family:Arial,sans-serif}
-[dir=rtl] b{text-align:right}.active{stroke:#bf4815;stroke-width:5;stroke-dasharray:10 5;animation:run 1s linear infinite}
-@keyframes run{to{stroke-dashoffset:-30}}@media(prefers-reduced-motion:reduce){.active{animation:none}}
-@media(max-width:850px){#intro{grid-template-columns:1fr;padding:36px 0}h1{font-size:clamp(44px,10vw,72px)}
-figure{max-width:640px;margin:20px auto 0}header{height:70px}nav{gap:14px}nav a:first-child{display:none}
-.controls,.choices,#routes{grid-template-columns:1fr}.values{gap:10px;font-size:14px}b{font-size:clamp(21px,5vw,36px)}
-#why{font-size:18px}.choices{gap:28px}#lab .line{gap:8px}#lab{margin-inline:-2%}}
-@media(max-width:430px){.values{grid-template-columns:1fr}.values div{display:flex;align-items:center;justify-content:space-between;gap:8px}}
-#tour{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}
-#tour button{text-decoration:none;border:1px solid #78958d;border-radius:4px;font-size:15px}
-#tour button[aria-pressed=true]{background:#f3f1ea;color:#112f2c}
-@media(max-width:540px){#tour{display:grid;grid-template-columns:1fr 1fr}}
+:root{--paper:#f6f4eb;--ink:#142e29;--red:#be3d11;--border:#1a362936;--muted:#51615b}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.5 Arial,sans-serif}
+button,a,select{color:inherit;font:inherit;touch-action:manipulation}
+button,select{cursor:pointer;background:none;border:0;padding:0}
+a{text-decoration:none}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:4px}
+button:hover,a:hover{color:var(--red)}
+button[hidden],[hidden]{display:none!important}
+#page{width:min(90%,1740px);margin:auto;display:flex;flex-direction:column;min-height:100svh}
+header,nav,.brand,.actions,.row,.controls,.pace,.tabline,.chapters,.key,footer,.workspace a{
+ display:flex;align-items:center;gap:1.45rem}
+header,footer,.row,.controls,.workspace a{justify-content:space-between}
+header{padding:23px 0;border-bottom:1px solid var(--border);font-size:15px}
+.brand{direction:ltr;gap:10px;letter-spacing:-.055em;font:bold 33px/1 Arial}
+.brand svg{width:41px;height:34px}
+#login,.pill{padding:9px 18px;border:1px solid var(--border);border-radius:35px}
+#lang{min-width:48px}
+main{position:relative;isolation:isolate;display:flex;align-items:center;flex:1;padding-block:5vh;min-height:clamp(560px,43vw,850px)}
+.copy{position:relative;width:47%;pointer-events:none}
+.copy button,.copy a{pointer-events:auto}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{font-weight:500;letter-spacing:-.068em;line-height:1.01;text-wrap:balance}
+h1{font-size:clamp(52px,5.6vw,108px);margin:22px 0 24px}
+h1 em{font:italic 1.045em/.99 Georgia,serif;letter-spacing:-.068em;color:#b64016}
+h2{font-size:clamp(32px,3.4vw,60px);margin:18px 0}
+p{color:var(--muted);max-width:39ch;font-size:clamp(17px,1.32vw,24px);line-height:1.5;text-wrap:pretty}
+.kicker,small,.caption,.tag{font:600 12px/1.5 'Courier New',monospace;text-transform:uppercase;letter-spacing:.085em}
+.kicker{display:flex;align-items:center;gap:10px;color:var(--red)}
+.kicker:before{content:"";width:28px;height:2px;background:currentColor}
+.actions{margin-top:32px;flex-wrap:wrap;font-size:15px;gap:20px}
+.primary,.circle{display:inline-flex;align-items:center;justify-content:center;background:var(--ink);
+ color:white;gap:12px;min-height:52px;border-radius:40px;padding:0 24px;font-weight:600}
+.primary:hover,.circle:hover{background:#a83812;color:white}
+.primary svg{width:16px;height:16px;fill:currentColor}
+.link{border-bottom:1px solid currentColor;line-height:1.8}
+#scene{position:absolute;inset-inline-end:-4%;top:50%;transform:translateY(-50%);width:min(63%,1140px);z-index:-1;direction:ltr}
+canvas{width:100%;display:block;transition:filter 1.2s;filter:saturate(.82)}
+[data-step="1"] canvas{filter:saturate(.48)}
+[data-step="2"] canvas,[data-step="3"] canvas{filter:saturate(1.12)}
+#map{position:relative;transition:transform 1.2s cubic-bezier(.25,.7,.2,1)}
+[data-step="1"] #map{transform:scale(1.035) translateX(-1%)}
+[data-step="2"] #map{transform:scale(1.04) translateY(-1%)}
+[data-step="3"] #map{transform:scale(1.06) translate(-2%,-1%)}
+.tag{position:absolute;transform:translate(-50%,-100%);font:600 clamp(11px,.92vw,17px)/1.3 Arial;
+ letter-spacing:0;text-transform:none;white-space:nowrap;border-radius:4px;
+ background:#fffff8;box-shadow:0 3px 14px #4439221c;padding:6px 10px}
+.tag:after{content:"";width:1px;height:24px;position:absolute;top:100%;left:50%;background:#243e38}
+.tag:before{content:"";width:6px;height:6px;position:absolute;top:calc(100% + 22px);left:calc(50% - 3px);border-radius:50%;background:#243e38}
+#concrete{left:49%;top:13%}#stone{left:29%;top:25%}#paper{left:13%;top:39%}
+#one{left:83%;top:33%}#two{left:61%;top:54%}
+#one,#two{background:var(--ink);color:white}
+[data-step="3"] #two{background:var(--red)}
+.caption{position:absolute;bottom:0;right:7%;display:flex;gap:8px;align-items:center;font-size:11px;color:var(--muted)}
+.caption:before{content:"";border:1px solid var(--red);width:6px;height:6px;border-radius:50%;background:#ec6929}
+.measure{display:flex;align-items:center;gap:16px;margin-top:20px}
+.amount{font:500 clamp(40px,4vw,76px)/1 Arial;letter-spacing:-.06em}
+.unit{font-size:.44em;letter-spacing:0}
+.delta{background:#dce8d4;color:#1e523d;padding:5px 10px;border-radius:6px;font-weight:600}
+#qualifier{font-size:14px;line-height:1.35;margin-top:8px;max-width:47ch}
+.controls{border-top:1px solid var(--border);padding:20px 0}
+.chapters{flex:1;gap:2.3vw}
+.chapter{display:flex;position:relative;align-items:center;gap:10px;text-align:start;font-size:15px;min-height:44px}
+.chapter span{font:13px 'Courier New',monospace;color:#69736d}
+.chapter[aria-current=true],.chapter[aria-current=true] span{color:var(--red)}
+.chapter[aria-current=true]:before{content:"";position:absolute;top:-21px;height:3px;background:var(--red);width:100%}
+.pace{gap:8px}.circle{width:44px;height:44px;min-height:0;padding:0;background:transparent;color:var(--ink);border:1px solid var(--border);font-size:22px}
+.circle svg{height:18px;width:18px}
+[dir=rtl] .arrow{transform:scaleX(-1)}
+#methods{font-size:15px}
+footer{border-top:1px solid var(--border);padding:15px 0 20px;color:var(--muted);font-size:13px}
+dialog{color:inherit;background:var(--paper);border:none;border-radius:18px;width:min(650px,94%);padding:clamp(18px,3vw,40px);max-height:92svh;overflow:auto}
+dialog::backdrop{background:#0b211e99;backdrop-filter:blur(5px)}
+dialog p,.workspace a{font-size:17px;max-width:60ch}
+dialog .row{gap:8px}
+.workspace a{padding:21px 0;border-top:1px solid var(--border)}
+.workspace a strong{display:block;font-size:21px}
+.workspace a span{color:var(--muted);font-size:15px}
+#inputs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0}
+label{font-size:14px}select{display:block;width:100%;background:#fffef8;padding:11px;border-radius:7px;margin-top:6px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{text-align:start;border-bottom:1px solid var(--border);padding:10px 0}
+td:last-child,th:last-child{text-align:end}
+#labResult{font-size:21px;margin:12px 0;font-weight:bold}
+#reason{font-size:16px;margin:10px 0}
+#fineprint{font-size:14px;margin:16px 0}
+[dir=rtl] :is(h1,h2,h1 em,.kicker,small,.caption){letter-spacing:0;line-height:1.23;font-family:Arial,sans-serif;font-style:normal}
+[dir=rtl] #scene{right:auto;left:-4%}
+[dir=rtl] .tag{direction:rtl}
+[dir=rtl] .amount{direction:ltr}
+@keyframes enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){.enter{animation:enter .48s ease-out both}}
+@media(prefers-reduced-motion:reduce){canvas,#map{transition:none}}
+@media(max-width:1080px){.chapters{gap:18px}.chapter{font-size:14px;gap:6px}.controls{gap:15px}
+#methods{font-size:14px}.copy{width:46%}#scene{width:61%}.actions{gap:14px}.primary{padding:0 17px}}
+@media(max-width:900px){
+ #page{width:91%}header{padding:15px 0}nav{gap:16px}.brand{font-size:28px}.brand svg{width:33px}
+ main{display:flex;flex-direction:column;padding:28px 0 11px;justify-content:center;min-height:0}
+ .copy{display:contents}#words{width:100%}h1{font-size:clamp(39px,7.4vw,61px);margin:12px 0}
+ p{max-width:56ch;font-size:16px;line-height:1.35}
+ #scene,[dir=rtl] #scene{position:relative;top:auto;left:auto;right:auto;transform:none;width:min(104%,60vh,580px);margin:6px auto 4px;align-self:center}
+ .actions{width:100%;order:3;margin:10px 0;gap:18px}
+ .tag{font-size:11px;padding:3px 6px}.tag:after{height:13px}.tag:before{top:calc(100% + 10px)}
+ .controls{flex-wrap:wrap;padding:12px 0;gap:8px}.chapters{order:-1;flex-basis:100%;justify-content:space-between}
+ .chapter[aria-current=true]:before{top:-13px}.chapter{font-size:13px}
+ .caption{font-size:10px;right:3%}footer{gap:14px;font-size:12px}
+ .measure{margin-top:12px}.amount{font-size:36px}#qualifier{font-size:13px}
+}
+@media(max-width:570px){
+ #login{padding:7px 12px;font-size:14px}#lang{font-size:14px}
+ .chapters{gap:0}.chapter{display:block;font-size:12px}.chapter span{display:block;font-size:11px}
+ #page{width:90%}#inputs{grid-template-columns:1fr;gap:8px}
+ .kicker{font-size:11px}.primary{min-height:47px;font-size:14px}
+ .actions{gap:14px;font-size:14px}.caption{font-size:9px;right:1%}
+ #scene{margin-inline:-2%}
+ footer{display:block}footer span{display:block}
+}
+@media(max-width:380px){h1{font-size:34px}.actions{gap:10px}.primary{padding:0 12px}.chapter{font-size:11px}
+ .tag{font-size:10px}nav{gap:9px}.delta{font-size:13px}.amount{font-size:30px}}
+.viewport{overflow:clip}
+#page{overflow:visible}
+#scene{inset-inline-end:auto;right:-4%}
+[dir=rtl] #scene{right:auto;left:-4%}
+#concrete{left:53%;top:10%}#one{left:80%;top:31%}#two{left:59%;top:54%}
+#stone{left:32%;top:25%}
+#paper{left:16%;top:39%}
+#diff{direction:ltr}
+.chapter{--progress:0%}
+.chapter[aria-current=true]:before{background:linear-gradient(to right,var(--red) var(--progress),#e8b9a5 var(--progress))}
+[dir=rtl] .chapter[aria-current=true]:before{background:linear-gradient(to left,var(--red) var(--progress),#e8b9a5 var(--progress))}
+#action{min-width:158px}
+#motion{width:44px;height:44px;border:0}
+#motion svg{width:15px;height:15px}
+[data-step="2"] #paper{background:#f8eed9}
+[data-step="2"] #stone{background:#006452;color:white}
+@media(min-width:901px){
+ body:not([data-step="0"]) h1{font-size:clamp(42px,4.68vw,94px);margin:16px 0}
+ main{padding-block:26px}
+ .copy{min-height:clamp(435px,32vw,560px);display:flex;flex-direction:column;justify-content:space-between}
+ .actions{margin-top:20px}
+ [dir=rtl] .copy p{max-width:92%}
+}
+@media(max-width:900px){
+ #scene,[dir=rtl] #scene{right:auto;left:auto;margin-block:0}
+ main{padding-block:18px 6px}
+ .actions{justify-content:center;margin:4px 0 10px}
+ #words{min-height:238px}
+ body:not([data-step="0"]) h1{font-size:clamp(32px,7.8vw,50px);margin:8px 0 10px}
+ #qualifier{font-size:13px;margin-top:5px}
+ .amount{font-size:30px}
+ .measure{margin-top:8px}
+ #action{min-width:0}
+ .caption{bottom:2%}
+}
+@media(max-width:570px){
+ header{padding-block:12px}
+ h1{font-size:clamp(34px,9vw,45px)}
+ #words{min-height:237px}
+ #scene{width:min(104%,46svh)}
+ .tag{font-size:10px}
+ .controls{padding-block:8px}
+ .chapter[aria-current=true]:before{top:-9px}
+ .pace{gap:4px}
+ .actions{gap:18px}
+}
+@media(max-width:380px){
+ .actions{gap:12px}
+ #words{min-height:245px}
+ p{font-size:15px}
+ .kicker{font-size:10px}
+ #methods{font-size:13px}
+ .tag{font-size:9px}
+}
 </style>
-<header><a class="brand" href="#intro">CRR</a><nav><a href="#lab">[[Try the demo|جرّب المحاكاة]]</a>
-<a id="lang" href="[[/?ar=1|/]]" lang="[[ar|en]]">[[العربية|English]]</a>
-<a href="#work">[[Workspace|مساحة العمل]] ↗</a></nav></header>
+</head>
+<body data-step="0">
+<div class="viewport"><div id="page">
+<header><button class="brand" id="home" aria-label="[[CRR home|الرئيسية]]">
+<svg viewBox="0 0 42 36" fill="none" aria-hidden="true"><path d="M2 26 18 10h20M2 16 16 2h13M12 34l16-16h12" stroke="#c74717" stroke-width="5"/></svg>CRR</button>
+<nav><a id="lang" lang="[[ar|en]]" href="[[/?ar=1|/]]">[[العربية|English]]</a>
+<button id="login">[[Workspace|مساحة العمل]] <span aria-hidden="true">↗</span></button></nav></header>
 <main>
-<section id="intro">
-<div><small>01 / [[The invisible economy|الاقتصاد الخفي]]</small>
-<h1>[[Find the next use for your materials.|اكتشف الاستخدام التالي لموادك.]]</h1>
-<p>[[CRR compares where your materials could go, who could use them and what’s left after processing and freight.|يقارن CRR بين وجهات المواد ومن يمكنه استخدامها وما يتبقى من قيمتها بعد المعالجة والنقل.]]</p>
-<a class="cta" href="#lab">[[Run the network|جرّب الشبكة]] &nbsp; ↓</a></div>
-<figure>
-<svg viewBox="0 0 720 525" role="img" aria-label="[[Three sources connected to two processing plants. Selected routes are listed below.|ثلاثة مصادر تتصل بمنشأتين للمعالجة. المسارات المختارة مذكورة أدناه.]]">
-<defs>
-<pattern id="grid" width="64" height="32" patternUnits="userSpaceOnUse"><path d="M0 16L32 0 64 16 32 32Z" fill="none" stroke="#d1cfc4" stroke-width=".7"/></pattern>
-<pattern id="rib" width="5" height="6" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="#454e48"/></pattern>
-<g id="shed" stroke="#46504a" stroke-width="1.3" stroke-linejoin="round">
-<path d="M-64 0V-44L0-12V32Z" fill="#909790"/><path d="M0 32V-12L48-36V8Z" fill="#d9d9cd"/>
-<path d="M-64-44L-16-68 48-36 0-12Z" fill="#fffdf5"/><path d="M-64 0V-44L0-12V32Z" fill="url(#rib)"/>
-<path d="M10 27V2L29-8V17Z" fill="#303d38"/><path d="M-57-31L-6-6V3L-57-22Z" fill="#34423b"/>
-<path d="M-50-51L14-19M-39-56L25-24M-28-62L36-30" stroke="#b2b4a9"/></g>
-<g id="tank" stroke="#525952"><path d="M-16 0V-70H16V0A16 7 0 0 1-16 0" fill="#c5c7bd"/>
-<path d="M-16 0V-70H-6V6Q-16 4-16 0" fill="#838c85" stroke="none"/><ellipse cy="-70" rx="16" ry="7" fill="#fcfaf3"/>
-<path d="M-16-16a16 7 0 0 0 32 0M-16-56a16 7 0 0 0 32 0" fill="none"/></g>
-<g id="works"><path d="M-100 0L0-50 100 0 0 50Z" fill="#b9bdb4" stroke="#737b74"/>
-<use href="#tank" x="-47" y="-8"/><use href="#tank" x="-14" y="-24"/><use href="#shed" x="31" y="-2"/>
-<path d="M-80 0L-33 24M-72-4L-25 20" stroke="#fffdf4" stroke-width="3"/></g>
-</defs>
-<path d="M8 264L359 78 710 251 352 499Z" fill="url(#grid)"/>
-<path d="M190 85q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(0 0)"/>
-<path d="M190 90q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(1.6 0)"/>
-<path d="M190 95q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(3.2 0)"/>
-<path d="M190 100q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(4.800000000000001 0)"/>
-<path d="M190 105q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(6.4 0)"/>
-<path d="M190 110q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(8 0)"/>
-<path d="M190 115q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(9.600000000000001 0)"/>
-<path d="M190 120q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(11.200000000000001 0)"/>
-<path d="M190 125q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(12.8 0)"/>
-<path d="M190 130q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(14.4 0)"/>
-<path d="M190 135q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(16 0)"/>
-<path d="M190 140q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(17.6 0)"/>
-<path d="M190 145q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(19.200000000000003 0)"/>
-<path d="M190 150q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(20.8 0)"/>
-<g fill="none" stroke="#cbc9bd" stroke-width="8" stroke-linejoin="round">
-<path id="B" d="M123 186L264 257 491 143"/><path id="C" d="M174 335L327 258 548 369"/>
-<path id="D" d="M344 449L477 382 508 398 548 369"/>
-<path id="A" d="M174 335L444 200 406 181 491 143M123 186L226 134 361 201 406 181"/></g>
-<use href="#works" x="515" y="132"/><use href="#works" x="575" y="361"/>
-<use href="#shed" x="124" y="175"/><use href="#shed" x="177" y="319"/><use href="#shed" x="339" y="435"/>
-<g fill="#192c27" font-size="20" text-anchor="middle" font-weight="bold">
-<text x="124" y="234">[[Concrete|خرسانة]]</text><text x="174" y="384">[[Stone|حجر]]</text>
-<text x="339" y="500">[[Paper|ورق]]</text><text x="530" y="214">P1</text><text x="581" y="444">P2</text></g>
-</svg>
-<figcaption class="mono">[[3 batches × 12 t · 2 plants · 4 bids|٣ دفعات × ١٢ طنًا · منشأتان · ٤ عروض]]</figcaption>
-</figure></section>
-<section id="lab">
-<small>02 / [[Synthetic demonstration · 26 Dec 2026|محاكاة افتراضية · ٢٦ ديسمبر ٢٠٢٦]]</small>
-<h2>[[Is another 12 tonnes worth it?|ما قيمة إضافة ١٢ طنًا؟]]</h2>
-<noscript>[[Enable JavaScript to compare routes.|فعّل جافاسكربت لمقارنة المسارات.]]</noscript>
-<div id="tour" role="group" aria-label="[[Guided demonstration|عرض إرشادي]]">
-<button data-scene="12/11/0.20">[[1. Compare routes|١. قارن المسارات]]</button>
-<button data-scene="24/11/0.20">[[2. Expand the plant|٢. وسّع المنشأة]]</button>
-<button data-scene="24/11/1.50">[[3. Raise freight|٣. ارفع تكلفة النقل]]</button>
-<button data-scene="24/13/1.50">[[4. Fail a quality check|٤. اختبر تراجع الجودة]]</button>
+<section class="copy">
+<div id="words" aria-live="polite" aria-atomic="true">
+<div class="kicker" id="title">[[Industrial resource routing|توجيه الموارد الصناعية]]</div>
+<h1 id="headline">[[One factory’s<br>waste. Another’s<br><em>raw material.</em>|مخلّفات مصنع<br>تصبح <em>مواد خام</em><br>لمصنع آخر.]]</h1>
+<p id="text">[[Find new uses for industrial by-products. CRR shows which deals work best together after freight and processing costs.|اكتشف استخدامات جديدة للمنتجات الثانوية الصناعية. يحدّد CRR أفضل مجموعة من العروض بعد تكاليف النقل والمعالجة.]]</p>
+<div id="money" hidden><div class="measure"><span class="amount" dir="ltr"><span class="unit">SAR</span> <span id="amount"></span></span><span id="diff" class="delta"></span></div>
+<p id="qualifier"></p></div>
 </div>
+<div class="actions">
+<button class="primary" id="action"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1 15 8 3 15Z"/></svg><span id="act">[[Watch the story · 21s|شاهد القصة · ٢١ ثانية]]</span></button>
+<button class="link" id="skip">[[See the result|شاهد النتيجة]]</button>
+</div>
+</section>
+<figure id="scene">
+<div id="map">
+<canvas id="model" width="1000" height="800" role="img" aria-label="[[Three material yards supply two processing plants.|ثلاث ساحات مواد تزود منشأتين للمعالجة.]]"></canvas>
+<div class="tag" id="concrete">[[Concrete|خرسانة]]</div><div class="tag" id="stone">[[Stone|حجر]]</div>
+<div class="tag" id="paper">[[Paper|ورق]]</div><div class="tag" id="one">[[Plant 1|المنشأة ١]]</div>
+<div class="tag" id="two">[[Plant 2|المنشأة ٢]]</div>
+</div>
+<figcaption class="caption">[[Simulated network|شبكة افتراضية]]</figcaption>
+</figure>
+</main>
 <div class="controls">
+<div class="chapters">
+<button class="chapter" data-index="0"><span>00</span>[[Overview|البداية]]</button>
+<button class="chapter" data-index="1"><span>01</span>[[Biggest deal|أكبر صفقة]]</button>
+<button class="chapter" data-index="2"><span>02</span>[[CRR’s plan|خطة CRR]]</button>
+<button class="chapter" data-index="3"><span>03</span>[[More capacity|زيادة الطاقة]]</button></div>
+<button id="methods" class="link">[[Explore the numbers|استكشف الأرقام]]</button>
+<div class="pace">
+<button class="circle" id="motion" aria-label="[[Pause traffic|إيقاف حركة الشاحنات]]" title="[[Pause traffic|إيقاف حركة الشاحنات]]"><svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><path d="M5 3h3v14H5z M12 3h3v14h-3z"/></svg></button>
+<button class="circle arrow" id="prev" aria-label="[[Previous|السابق]]">←</button>
+<button class="circle arrow" id="next" aria-label="[[Next|التالي]]">→</button>
+</div>
+</div>
+<footer><span>Computational Resource Routing</span><span>[[Illustrative estimates only. No trade or savings guaranteed.|تقديرات توضيحية فقط. لا ضمان لإتمام صفقة أو تحقيق وفر.]]</span></footer>
+</div></div>
+<dialog id="lab" aria-labelledby="labTitle">
+<div class="row"><small>[[Fictional quotes · 26 Dec 2026|عروض افتراضية · ٢٦ ديسمبر ٢٠٢٦]]</small><button class="circle close" aria-label="[[Close|إغلاق]]">×</button></div>
+<h2 id="labTitle">[[What changes the plan?|ما الذي يغيّر الخطة؟]]</h2>
+<p>[[A marketplace helps you find a buyer. CRR compares combinations of offers when buyers share limited processing capacity.|يساعدك السوق في العثور على مشترٍ. يقارن CRR مجموعات العروض حين يتشارك المشترون طاقة معالجة محدودة.]]</p>
+<div id="inputs">
 <label>[[Plant 2 capacity|طاقة المنشأة الثانية]]<select id="capacity">
 <option value="0">[[Closed|مغلقة]]</option><option selected value="12">12 [[tonnes|طنًا]]</option><option value="24">24 [[tonnes|طنًا]]</option></select></label>
-<label>[[Stone fines · max 12%|المواد الناعمة في الحجر · الحد ١٢٪]]<select id="fines"><option value="11">11%</option><option value="13">13%</option></select></label>
-<label>[[Freight · SAR per t-km|النقل · ريال لكل طن كم]]<select id="haul"><option>0.20</option><option>1.50</option></select></label></div>
+<label>[[Stone fines · 12% max|ناعم الحجر · الحد ١٢٪]]<select id="fines"><option value="11">11%</option><option value="13">13%</option></select></label>
+<label>[[Freight · SAR/t-km|النقل · ريال لكل طن كم]]<select id="haul"><option>0.20</option><option>1.50</option></select></label></div>
 <div aria-live="polite" aria-atomic="true">
-<div class="values"><div>[[Largest gain first|أكبر عائد أولًا]]<b id="greedy"></b></div>
-<div>[[CRR selection|اختيار CRR]]<b id="best"></b></div>
-<div>[[Difference|الفرق]]<b id="gain"></b></div></div>
-<p id="why"></p></div>
-<div id="routes"></div>
-<div class="line"><p>[[SAR · Modeled joint gain over current use under adverse assumptions. Excludes expansion cost. All routes require review.|ريال سعودي · عائد مشترك تقديري فوق الاستخدام الحالي في ظروف غير مواتية. لا يشمل تكلفة التوسعة. كل المسارات تحتاج إلى مراجعة.]]</p>
-<div><button id="reset">[[Reset|إعادة ضبط]]</button><a href="#intro">[[View map|عرض الخريطة]] ↑</a></div></div>
-</section>
-<section id="work"><small>03 / [[Operator workspace · Sign in|مساحة المشغّل · تسجيل الدخول]]</small>
-<h2>[[Where do you want to start?|من أين تريد أن تبدأ؟]]</h2>
-<div class="choices">
-<a href="/workspace/login?start=offer&ar=[[0|1]]">[[I have a resource|لديّ مورد]] ↗<p>[[Compare possible uses for a material.|قارن الاستخدامات الممكنة لمادة.]]</p></a>
-<a href="/workspace/login?start=need&ar=[[0|1]]">[[I need an input|أحتاج إلى مادة]] ↗<p>[[Look for inputs that fit a requirement.|ابحث عن مواد تلبي متطلباتك.]]</p></a>
-<a href="/workspace/login?network=1&ar=[[0|1]]">[[Improve my network|تحسين شبكتي]] ↗<p>[[Check shared capacity and review quotes.|تحقق من الطاقة المشتركة وراجع العروض.]]</p></a></div></section>
-</main><footer>CRR &nbsp; / &nbsp; Computational Resource Routing · [[Development preview · Fictional data only|نسخة تجريبية · بيانات افتراضية فقط]]</footer>
+<div id="labResult"></div><p id="reason"></p>
+<table><thead><tr><th>[[Offer|العرض]]</th><th>[[CRR’s decision|قرار CRR]]</th></tr></thead><tbody id="routes"></tbody></table>
+</div>
+<p id="fineprint">[[Values show the modeled gain for suppliers and buyers together over current use under adverse assumptions. Expansion costs are excluded. All routes require review.|القيم هي العائد الإضافي التقديري للموردين والمشترين معًا مقارنة بالاستخدام الحالي في ظروف غير مواتية. لا تشمل تكلفة التوسعة. كل مسار يحتاج إلى مراجعة.]]</p>
+<div class="row"><button class="link" id="reset">[[Reset|إعادة الضبط]]</button><button class="primary close">[[Back to story|العودة للقصة]]</button></div>
+</dialog>
+<dialog id="work" class="workspace" aria-labelledby="workTitle">
+<div class="row"><small>[[Operator sign-in|دخول المشغّل]]</small><button class="circle close" aria-label="[[Close|إغلاق]]">×</button></div>
+<h2 id="workTitle">[[Where do you want to start?|من أين تريد أن تبدأ؟]]</h2>
+<a href="/workspace/login?start=offer&ar=[[0|1]]"><div><strong>[[I have a resource|لديّ مورد]]</strong><span>[[Explore possible uses for a material.|استكشف الاستخدامات الممكنة لمادة.]]</span></div>↗</a>
+<a href="/workspace/login?start=need&ar=[[0|1]]"><div><strong>[[I need an input|أحتاج إلى مادة]]</strong><span>[[Find materials that fit a requirement.|ابحث عن مواد تلبي متطلباتك.]]</span></div>↗</a>
+<a href="/workspace/login?network=1&ar=[[0|1]]"><div><strong>[[Improve my network|تحسين شبكتي]]</strong><span>[[Check capacity, review quotes and monitor changes.|تحقق من الطاقة وراجع العروض وراقب التغيرات.]]</span></div>↗</a>
+</dialog>
+<noscript>[[Enable JavaScript to explore the network.|فعّل جافاسكربت لاستكشاف الشبكة.]]</noscript>
 <script>
 const cases=@DATA@;
-const el=id=>document.getElementById(id);
-const controls=['capacity','fines','haul'].map(el);
-const names={A:'[[Concrete + stone → P1|خرسانة وحجر ← P1]]',B:'[[Concrete → P1|خرسانة ← P1]]',C:'[[Stone → P2|حجر ← P2]]',D:'[[Paper → P2|ورق ← P2]]'};
-const format=value=>Number(value).toLocaleString('en-US');
-function render(){
- const [cap,fines,haul]=controls.map(c=>c.value);
- const scene=[cap,fines,haul].join('/');
- const current=cases[scene];
- document.querySelectorAll('[data-scene]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scene===scene));
- const {best,greedy,gain,options}=current;
- el('best').textContent=format(best.downside_sar);
- el('greedy').textContent=format(greedy.downside_sar);
- el('gain').textContent='+'+format(gain);
- const plan=x=>x.selected.join(' + ');
- const delta=Number(cases['24/'+fines+'/'+haul].best.downside_sar)-Number(cases['12/'+fines+'/'+haul].best.downside_sar);
- const note=fines==='13'?'[[Stone exceeds the fines limit. Both bids using it are blocked.|يتجاوز الحجر حد المواد الناعمة، لذا يُستبعد العرضان اللذان يستخدمانه.]]':
- haul==='1.50'?'[[Higher freight makes the pooled bid and paper bid too costly for at least one party.|ترفع تكاليف النقل تكلفة العرض المشترك وعرض الورق على طرف واحد على الأقل.]]':
- cap==='0'?'[[Plant 2 is closed. Pooling concrete and stone keeps both moving through Plant 1.|المنشأة الثانية مغلقة. يتيح الجمع بين الخرسانة والحجر معالجتهما في المنشأة الأولى.]]':
- cap==='12'?'[[Stone and paper compete for the same 12 tonnes at Plant 2. Stone contributes more. Try 24 tonnes.|يتنافس الحجر والورق على ١٢ طنًا في المنشأة الثانية. عائد الحجر أعلى. جرّب ٢٤ طنًا.]]':
- '[[Plant 2 can now take paper alongside stone. |يمكن الآن معالجة الورق والحجر معًا في المنشأة الثانية. ]]';
- el('why').textContent='[[Largest first|الأكبر أولًا]] '+plan(greedy)+' · CRR '+plan(best)+'. '+note+' [[Expansion from 12 to 24 t adds|تضيف التوسعة من ١٢ إلى ٢٤ طنًا]] '+format(delta)+' SAR.';
- el('routes').replaceChildren();
- for(const [id,row] of Object.entries(options)){
-  const on=best.selected.includes(id);
-  const path=el(id);
-  path.classList.toggle('active',on);
-  if(on)path.parentNode.append(path);
-  const article=document.createElement('article');
-  article.classList.toggle('on',on);
-  article.textContent=id+' / '+names[id];
-  const status=document.createElement('span');
-  status.textContent=on?'[[Selected|مختار]] · '+format(row.value)+' SAR':
-    row.status==='BLOCKED'?'[[Fines above limit|تجاوز حد المواد الناعمة]]':
-    cap==='0'&&'CD'.includes(id)?'[[Plant closed|المنشأة مغلقة]]':
-    row.status!=='ROBUST'?'[[Revise terms|مراجعة الشروط]]':
-    id==='D'?'[[No spare capacity|لا توجد طاقة متاحة]]':'[[Same batch used elsewhere|استُخدمت الدفعة في مسار آخر]]';
-  article.append(status);el('routes').append(article);
- }
- el('lang').href='[[/?ar=1|/]]'+'#'+scene;
-}
-const key=location.hash.slice(1);
-if(Object.hasOwn(cases,key))controls.forEach((c,i)=>c.value=key.split('/')[i]);
-controls.forEach(c=>c.onchange=render);
-function setScene(scene){
- controls.forEach((c,i)=>c.value=scene.split('/')[i]);
- render();
-}
-document.querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>setScene(b.dataset.scene));
-el('reset').onclick=()=>setScene('12/11/0.20');
-render();
-if(Object.hasOwn(cases,key))el('lab').scrollIntoView();
-</script></html>
+@SCENE@
+@STORY@
+</script>
+</body></html>

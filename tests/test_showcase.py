@@ -38,6 +38,11 @@ def test_demo_entry_and_destinations(tmp_path):
                 assert len(result.content) < 100_000
                 assert f'dir="{direction}"' in result.text
                 assert "[[" not in result.text and "@DATA@" not in result.text
+                assert "@SCENE@" not in result.text and "@STORY@" not in result.text
+                assert '<canvas id="model"' in result.text
+                assert result.text.count('class="chapter"') == 4
+                assert '<dialog id="lab"' in result.text
+                assert ("Watch the story" if direction == "ltr" else "شاهد القصة") in result.text
                 assert all(key not in result.text for key in keys.values())
             for target, path in [
                 ("offer", "/workspace/paths"),
