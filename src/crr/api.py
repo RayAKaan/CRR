@@ -359,6 +359,11 @@ def create_app(
     def health():
         return {"status": "ok"}
 
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon():
+        # Minimal transparent icon so browsers do not log a 404 on every page.
+        return Response(content=b"", media_type="image/x-icon", status_code=204)
+
     @app.get("/ready")
     def readiness(request: Request, response: Response):
         try:
@@ -1209,21 +1214,10 @@ def create_app(
     app.include_router(cloud_router)
     app.include_router(cloud_durable_router)
     app.include_router(simulation_router)
-    from crr.capability_api import router as capability_router
-    from crr.economic_api import router as economic_router
-    from crr.offer_api import router as offer_router
-    from crr.opportunity_api import router as opportunity_router
-    from crr.routing_api import router as routing_router
-    from crr.transformation_api import router as transformation_router
-    from crr.workflow_api import router as workflow_router
-
-    app.include_router(capability_router)
-    app.include_router(economic_router)
-    app.include_router(offer_router)
-    app.include_router(opportunity_router)
-    app.include_router(routing_router)
-    app.include_router(transformation_router)
-    app.include_router(workflow_router)
+    # capability/transformation/routing/economic/opportunity/offer/workflow
+    # routers are aggregated into demand_router (crr/__init__.py + demand_api),
+    # which is already mounted above. Mounting them again registered every route
+    # twice (48 duplicate operation IDs) - a single authoritative mount is kept.
     from crr.cloud_jobs import CloudRuntime
 
     app.state.cloud_runtime = CloudRuntime()
@@ -1243,6 +1237,37 @@ def create_app(
         app.state.verification_development_tenant = verification_development_tenant
         app.state.synthetic_reviewers = synthetic_reviewers
         app.include_router(verification_router)
+    if (
+        catalogue_development_tenant
+        and catalogue_development_tenant == verification_development_tenant
+    ):
+        from crr.industrial_source_api import router as industrial_sources
+        from crr.industrial_source_workspace import router as source_workspace
+        from crr.market_workspace import router as market_workspace
+        from crr.network_api import router as network_api
+        from crr.network_operations import router as network_operations
+        from crr.network_workspace import router as network_workspace
+        from crr.pilot_outcomes import router as pilot_outcomes
+        from crr.pilot_workspace import router as pilot_workspace
+        from crr.planner_workspace import router as planner_workspace
+        from crr.recipient_api import router as recipient_router
+        from crr.recipient_workspace import router as recipient_workspace
+        from crr.resource_workspace import router as resource_workspace
+        from crr.showcase import router as showcase_router
+
+        app.include_router(industrial_sources)
+        app.include_router(source_workspace)
+        app.include_router(recipient_router)
+        app.include_router(recipient_workspace)
+        app.include_router(resource_workspace)
+        app.include_router(planner_workspace)
+        app.include_router(market_workspace)
+        app.include_router(network_api)
+        app.include_router(network_operations)
+        app.include_router(network_workspace)
+        app.include_router(pilot_outcomes)
+        app.include_router(pilot_workspace)
+        app.include_router(showcase_router)
     return app
 
 

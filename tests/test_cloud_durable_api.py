@@ -54,6 +54,40 @@ def client():
     return TestClient(app)
 
 
+OTHER_TOKEN = "crr_durable_other_tenant"
+
+
+@pytest.fixture
+def two_tenant_client(client):
+    """The base client plus a second tenant key added to the same database."""
+    # reach the app's session factory through the running client
+    factory = client.app.state.session_factory
+    with factory.begin() as s:
+        s.add(Organization(id="org_e", name="E", status="ACTIVE", created_at=NOW))
+        s.add(
+            Actor(
+                id="act_e",
+                organization_id="org_e",
+                name="E",
+                role="ORG_ADMIN",
+                active=True,
+                created_at=NOW,
+            )
+        )
+        s.add(
+            APIKey(
+                id="key_e",
+                organization_id="org_e",
+                actor_id="act_e",
+                secret_hash=hashlib.sha256(OTHER_TOKEN.encode()).hexdigest(),
+                scopes=["admin:*"],
+                revoked=False,
+                created_at=NOW,
+            )
+        )
+    return client
+
+
 def _h():
     return {"Authorization": f"Bearer {TOKEN}"}
 
@@ -140,3 +174,27 @@ def test_stale_completion_rejected(client):
         json={"fencing_token": 99, "result": {"x": 1}},
     )
     assert r.status_code == 409
+
+
+def test_cross_tenant_isolation(two_tenant_client):
+    """A job of one tenant is invisible and uncontrollable from another tenant."""
+    client = two_tenant_client
+    other = {"Authorization": f"Bearer {OTHER_TOKEN}"}
+    # org_d submits a job
+    r = client.post(
+        "/v1/cloud/durable/jobs",
+        headers={**_h(), "Idempotency-Key": "kx"},
+        json={"id": "j_iso", "kind": "EVSI", "payload": EVSI},
+    )
+    assert r.status_code == 200, r.text
+    # org_e cannot see it (list is tenant-scoped, get is 404)
+    listing = client.get("/v1/cloud/durable/jobs", headers=other).json()["data"]
+    assert all(j["id"] != "j_iso" for j in listing)
+    assert client.get("/v1/cloud/durable/jobs/j_iso", headers=other).status_code == 404
+    # org_e cannot cancel it
+    assert client.post("/v1/cloud/durable/jobs/j_iso/cancel", headers=other).status_code == 404
+    # org_e claim (its own tenant) finds nothing
+    claimed = client.post("/v1/cloud/durable/claim?worker_id=we&kinds=EVSI", headers=other).json()[
+        "data"
+    ]["claimed"]
+    assert claimed is None

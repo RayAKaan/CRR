@@ -185,6 +185,7 @@ def claim(
         session,
         worker_id=worker_id,
         supported_kinds=supported,
+        organization_id=principal.organization_id,
         lease_seconds=lease_seconds,
         now=_now(),
     )

@@ -178,6 +178,7 @@ def claim_next_job(
     *,
     worker_id: str,
     supported_kinds: list[str],
+    organization_id: str | None = None,
     lease_seconds: int = 60,
     now: datetime | None = None,
 ) -> dict[str, Any] | None:
@@ -189,12 +190,13 @@ def claim_next_job(
     now = now or datetime.now(UTC)
     if not supported_kinds:
         return None
+    stmt = select(CloudJobRow).where(
+        CloudJobRow.status == "QUEUED", CloudJobRow.kind.in_(supported_kinds)
+    )
+    if organization_id is not None:
+        stmt = stmt.where(CloudJobRow.organization_id == organization_id)
     row = session.execute(
-        select(CloudJobRow)
-        .where(CloudJobRow.status == "QUEUED", CloudJobRow.kind.in_(supported_kinds))
-        .order_by(CloudJobRow.created_at)
-        .with_for_update(skip_locked=True)
-        .limit(1)
+        stmt.order_by(CloudJobRow.created_at).with_for_update(skip_locked=True).limit(1)
     ).scalar_one_or_none()
     if row is None:
         return None

@@ -75,6 +75,7 @@ from crr.transaction_model import Transaction
 from crr.transformation_model import Transformation
 from crr.verification_model import VerificationRecord
 from crr.workflow_api import compute_freshness
+from crr.workspace_run_model import WorkspaceRun  # noqa: F401 - registers the table for create_all
 
 router = APIRouter()
 
@@ -132,10 +133,13 @@ def _bool_field(form: dict[str, str], key: str, default: bool) -> bool:
     return form[key].lower() not in ("", "0", "false", "off", "unchecked")
 
 
-def _page(title: str, body: str, *, status_code: int = 200) -> HTMLResponse:
+def _page(title: str, body: str, *, status_code: int = 200, mobile: bool = False) -> HTMLResponse:
+    viewport = (
+        '<meta name="viewport" content="width=device-width, initial-scale=1">' if mobile else ""
+    )
     return HTMLResponse(
         f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">{viewport}
 <title>CRR Workspace (synthetic demo) — {_esc(title)}</title>
 <style>
  body {{ font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1c2330; }}
@@ -143,7 +147,8 @@ def _page(title: str, body: str, *, status_code: int = 200) -> HTMLResponse:
  nav {{ background: #1c2330; padding: 8px 16px; }}
  nav a {{ color: #cfe3ff; margin-right: 14px; text-decoration: none; }}
  main {{ padding: 16px 24px; max-width: 1100px; }}
- table {{ border-collapse: collapse; background: #fff; margin: 8px 0; }}
+ table {{ border-collapse: collapse; background: #fff; margin: 8px 0;
+  display: block; overflow-x: auto; max-width: 100%; }}
  th, td {{ border: 1px solid #d4d9e0; padding: 4px 8px; font-size: 13px; text-align: left; }}
  th {{ background: #eceff3; }}
  .card {{ background: #fff; border: 1px solid #d4d9e0; border-radius: 6px;
@@ -158,7 +163,8 @@ def _page(title: str, body: str, *, status_code: int = 200) -> HTMLResponse:
  pre {{ background: #eceff3; padding: 8px; overflow-x: auto; font-size: 12px; }}
 </style></head><body>
 <div class="banner">{_esc(BANNER)}</div>
-<nav><a href="/workspace">Dashboard</a><a href="/workspace/datasets">Datasets</a>
+<nav><a href="/workspace">Dashboard</a><a href="/workspace/value-scan">Value Scan</a>
+<a href="/workspace/datasets">Datasets</a>
 <a href="/workspace/enter">Enter synthetic data</a><a href="/workspace/run">Run assessment</a>
 <a href="/workspace/coordination">Coordination</a><a href="/workspace/knowledge">Knowledge</a>
 <a href="/workspace/qualifications">Qualifications</a><a href="/workspace/logout">Sign out</a></nav>
@@ -210,12 +216,62 @@ def _require(request: Request, session: Session):
     return principal, None
 
 
-def _runs(request: Request) -> dict:
-    store = getattr(request.app.state, "workspace_runs", None)
-    if store is None:
-        store = {}
-        request.app.state.workspace_runs = store
-    return store
+def _save_run(
+    session: Session,
+    principal,
+    *,
+    data: dict[str, Any],
+    mode: str,
+    subject_id: str | None,
+    now: datetime,
+) -> str:
+    """Persist a saved assessment run durably (append-only, tenant-scoped).
+
+    Reuses the application's PostgreSQL/SQLite persistence rather than
+    process-local state, so a saved run and its report survive a restart.
+    """
+    run_id = uuid4().hex[:16]
+    session.add(
+        WorkspaceRun(
+            id=run_id,
+            organization_id=principal.organization_id,
+            created_by=principal.actor_id,
+            mode=mode,
+            subject_id=subject_id,
+            payload=data,
+            created_at=now,
+        )
+    )
+    # keep a bounded history per tenant (oldest evicted beyond MAX_STORED_RUNS)
+    stale_ids = session.scalars(
+        select(WorkspaceRun.id)
+        .where(WorkspaceRun.organization_id == principal.organization_id)
+        .order_by(WorkspaceRun.created_at.desc())
+        .offset(MAX_STORED_RUNS)
+    ).all()
+    for stale in stale_ids:
+        session.delete(session.get(WorkspaceRun, stale))
+    session.commit()
+    return run_id
+
+
+def _get_run(session: Session, principal, run_id: str) -> dict[str, Any] | None:
+    """Tenant-scoped load of a saved run, in the historical dict shape."""
+    row = session.scalar(
+        select(WorkspaceRun).where(
+            WorkspaceRun.organization_id == principal.organization_id,
+            WorkspaceRun.id == run_id,
+        )
+    )
+    if row is None:
+        return None
+    return {
+        "data": row.payload,
+        "created_at": row.created_at.isoformat(),
+        "organization_id": row.organization_id,
+        "mode": row.mode,
+        "subject_id": row.subject_id,
+    }
 
 
 def _demo_location(session: Session, org_id: str, actor_id: str) -> str:
@@ -704,6 +760,25 @@ def _seed_preset(session: Session, org_id: str, key: str) -> list[str]:
 
 @router.get("/workspace/login", response_class=HTMLResponse)
 def login_page(request: Request):
+    start = request.query_params.get("start")
+    if (start in ("offer", "need") or request.query_params.get("network") == "1") and getattr(
+        request.app.state, "network_plans", {}
+    ):
+        from crr.network_workspace import shell
+
+        ar = request.query_params.get("ar") == "1"
+        label = "مفتاح الدخول" if ar else "API key"
+        submit = "تسجيل الدخول" if ar else "Sign in"
+        target = "network_ar" if ar else "network_en"
+        if start in ("offer", "need"):
+            target = start
+        return shell(
+            ar,
+            f"""<form method="post" action="/workspace/login">
+        <input type="hidden" name="destination" value="{target}">
+        <label>{label}<input name="api_key" type="password" required></label>
+        <button>{submit}</button></form>""",
+        )
     body = """
 <div class="card"><h2>Sign in</h2>
 <p class="muted">Use an API key of your organization (the same key the REST API accepts).
@@ -749,7 +824,15 @@ async def login_post(
             "<p>Key actor inactive or missing scope assessments:compute.</p>",
             status_code=403,
         )
-    response = RedirectResponse("/workspace", status_code=303)
+    location = "/workspace"
+    if getattr(request.app.state, "network_plans", {}):
+        location = {
+            "network_en": "/workspace/network",
+            "network_ar": "/workspace/network?ar=1",
+            "offer": "/workspace/paths",
+            "need": "/workspace/market",
+        }.get(form.get("destination", ""), location)
+    response = RedirectResponse(location, status_code=303)
     # CP41 (MD014): HttpOnly + SameSite=Lax always; Secure when the request is
     # HTTPS (or explicitly forced via CRR_COOKIE_SECURE=1 behind a TLS proxy).
     import os as _os
@@ -811,7 +894,13 @@ def dashboard(request: Request, session: Annotated[Session, Depends(_session_dep
     cap_rows = "".join(
         f"<tr><td>{_esc(c.id)}</td><td>{_esc(c.output_specifications)}</td></tr>" for c in caps
     )
-    body = f"""
+    choices = ""
+    if getattr(request.app.state, "network_plans", {}):
+        choices = """<div class="card"><h2>Start a review</h2>
+        <a href="/workspace/paths">I have a resource</a> ·
+        <a href="/workspace/market">I need an input</a> ·
+        <a href="/workspace/network">Improve my network</a></div>"""
+    body = f"""{choices}
 <div class="card"><h2>Demo tenant: {_esc(principal.organization_id)}</h2>
 <p class="muted">All records below are synthetic demo records in your own tenant.</p></div>
 <div class="card"><h2>Resource states</h2>
@@ -826,6 +915,23 @@ def dashboard(request: Request, session: Annotated[Session, Depends(_session_dep
 <div class="card"><p>Next: <a href="/workspace/datasets">select a dataset</a>,
 <a href="/workspace/enter">enter synthetic data</a>, or
 <a href="/workspace/run">run an assessment</a>.</p></div>"""
+    if (
+        getattr(request.app.state, "catalogue_development_tenant", None)
+        == getattr(request.app.state, "verification_development_tenant", None)
+        == principal.organization_id
+    ):
+        body = '<p><a href="/workspace/recipients">Compare recipient quotes</a></p>' + body
+        if "admin:*" in principal.scopes or {
+            "demands:read",
+            "qualifications:read",
+            "knowledge:read",
+        }.issubset(principal.scopes):
+            body = (
+                """<div class="card"><h2>Check a material lot</h2>
+            <p><a href="/workspace/sources">Industrial sources</a> ·
+            <a href="/workspace/recipients/find">Find recipients</a></p></div>"""
+                + body
+            )
     return _page("Dashboard", body)
 
 
@@ -1475,17 +1581,14 @@ async def run_post(
         "records_available_for_consideration": records_available,
         "records_scanned": records_scanned,
     }
-    run_id = uuid4().hex[:16]
-    store = _runs(request)
-    store[run_id] = {
-        "data": data,
-        "created_at": now.isoformat(),
-        "organization_id": principal.organization_id,
-        "mode": mode,
-        "subject_id": resource_state_id if mode == "resource_first" else demand_id,
-    }
-    while len(store) > MAX_STORED_RUNS:
-        store.pop(next(iter(store)))
+    run_id = _save_run(
+        session,
+        principal,
+        data=data,
+        mode=mode,
+        subject_id=resource_state_id if mode == "resource_first" else demand_id,
+        now=now,
+    )
     return RedirectResponse(f"/workspace/runs/{run_id}", status_code=303)
 
 
@@ -1555,11 +1658,11 @@ def run_results(
     principal, redirect = _require(request, session)
     if redirect is not None:
         return redirect
-    run = _runs(request).get(run_id)
+    run = _get_run(session, principal, run_id)
     if run is None or run["organization_id"] != principal.organization_id:
         return _page(
             "Run not found",
-            "<p>No such run in your tenant (runs are in-memory).</p>",
+            "<p>No such run in your tenant.</p>",
             status_code=404,
         )
     data = run["data"]
@@ -1663,7 +1766,7 @@ def run_export_json(
     principal, redirect = _require(request, session)
     if redirect is not None:
         return redirect
-    run = _runs(request).get(run_id)
+    run = _get_run(session, principal, run_id)
     if run is None or run["organization_id"] != principal.organization_id:
         return Response(
             json.dumps(
@@ -1695,7 +1798,7 @@ def run_export_csv(
     principal, redirect = _require(request, session)
     if redirect is not None:
         return redirect
-    run = _runs(request).get(run_id)
+    run = _get_run(session, principal, run_id)
     if run is None or run["organization_id"] != principal.organization_id:
         return Response("run not found in your tenant", status_code=404)
     data = run["data"]

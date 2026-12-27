@@ -6,6 +6,7 @@ from sqlalchemy import engine_from_config, pool
 
 import crr.cloud_durable  # noqa: F401  (R06 durable cloud jobs table)
 import crr.intelligence_model  # noqa: F401  (MD018 G04 tables)
+import crr.workspace_run_model  # noqa: F401  (MD020-C durable workspace runs)
 from crr.models import Base
 
 config = context.config

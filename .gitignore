@@ -7,6 +7,10 @@ __pycache__/
 .env.*
 !.env.example
 crr.db
+crr-demo.db
+.tmp/
+*.log
+*.err
 *.egg-info/
 .venv-intelligence/
 .deploy/

@@ -1,0 +1,20 @@
+checkpoint,requirement,status,evidence
+P20-00,Repository baseline recovered,VERIFIED_CURRENT,docs/programme/MD020_EXECUTION_STATE.md
+P20-01,Inherited MD019 obligations reconciled,PARTIAL,docs/programme/MD019_FINAL_EXECUTION.md
+P20-02,One authoritative Cloud execution lifecycle,VERIFIED_CURRENT,src/crr/cloud_durable.py; tests/test_cloud_durable*.py
+P20-02,Duplicate API router mounts removed,VERIFIED_CURRENT,tests/test_api_route_coverage.py
+P20-02,API-key scope escalation prevented,VERIFIED_CURRENT,tests/test_key_scope_escalation.py
+P20-03,Professional Workspace workflows,PARTIAL,src/crr/workspace_api.py
+P20-04,W1 browser journey,VERIFIED_CURRENT,browser_acceptance_results.json
+P20-04,W2-W6 browser journeys,PARTIAL,scripts/lc14_browser_test.py
+P20-05,Genesis operational integration,PARTIAL,src/crr/discovery_coordinator.py
+P20-06,Process-level worker experiments,VERIFIED_CURRENT,p20_worker_experiments.json
+P20-07,Resource-change monitoring trigger,VERIFIED_CURRENT,tests/test_monitoring_trigger.py
+P20-07,Other dependency-class triggers,PARTIAL,src/crr/monitoring_reassessment.py
+P20-08,Knowledge/Qualification usability,PARTIAL,src/crr/knowledge_api.py
+P20-09,Integrated deployment interface,PARTIAL,scripts/crr_ctl.py
+P20-10,Deterministic performance 10..100k,VERIFIED_CURRENT,p20_performance_results.json
+P20-10,Scientific evaluation A-G,PARTIAL,benchmarks/arms_A_G_frozen_record_v1.json
+P20-11,Final integrated acceptance,PARTIAL,docs/programme/MD020_FINAL_REPORT.md
+INH-B1B6,Transformed canonical contracts,BLOCKED_DECISION,docs/programme/DECISIONS.md
+INH-SCI,Complete generative scientific arms,PARTIAL,benchmarks/results/r08_generative_progress.json

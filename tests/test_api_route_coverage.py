@@ -50,3 +50,39 @@ def test_no_unexpected_base_path_removals():
         assert required_methods <= current_methods, (
             f"base path {path} lost methods: {sorted(required_methods - current_methods)}"
         )
+
+
+def test_operation_ids_are_unique():
+    """Regression for the duplicate router mounts: every OpenAPI operation id
+    must be unique (duplicate mounts registered the same route twice)."""
+    spec = create_app().openapi()
+    seen: dict[str, str] = {}
+    duplicates: list[str] = []
+    for path, methods in spec["paths"].items():
+        for method, op in methods.items():
+            op_id = op.get("operationId")
+            if op_id is None:
+                continue
+            if op_id in seen:
+                duplicates.append(f"{op_id} ({seen[op_id]} and {method.upper()} {path})")
+            else:
+                seen[op_id] = f"{method.upper()} {path}"
+    assert not duplicates, f"duplicate operation ids: {duplicates}"
+
+
+def test_no_duplicate_method_path_registrations():
+    """Each (method, path) pair is registered at most once in the app routes."""
+    from collections import Counter
+
+    from crr.api import create_app as _create
+
+    app = _create()
+    pairs = Counter()
+    for route in app.routes:
+        methods = getattr(route, "methods", None)
+        path = getattr(route, "path", None)
+        if methods and path:
+            for m in methods:
+                pairs[(m, path)] += 1
+    dup = {k: v for k, v in pairs.items() if v > 1}
+    assert not dup, f"duplicate method/path registrations: {dup}"

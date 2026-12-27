@@ -1,0 +1,127 @@
+{
+  "base_url": "http://127.0.0.1:8390",
+  "results": [
+    {
+      "check": "preview landing renders",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "preview has no tenant key in markup",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "preview keeps synthetic labels",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "tour opens",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "tour part 1 of 6",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "tour reaches part 6",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "FAQ section present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "example comparison is interactive",
+      "passed": true,
+      "detail": "'Sorted sale leads'->'Direct sale leads'"
+    },
+    {
+      "check": "Arabic toggles RTL",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "public Workspace button reaches auth boundary",
+      "passed": true,
+      "detail": "http://127.0.0.1:8390/workspace/login"
+    },
+    {
+      "check": "workspace SPA loads authenticated",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "server mode enabled",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "workspace saved-scans screen renders",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "form submit persists and shows server result",
+      "passed": true,
+      "detail": "Sorted sale leads"
+    },
+    {
+      "check": "results show positive gain",
+      "passed": true,
+      "detail": "Gain over current\n2,000 SAR"
+    },
+    {
+      "check": "server sensitivity recomputes winner",
+      "passed": true,
+      "detail": "Direct sale leads"
+    },
+    {
+      "check": "report renders saved snapshot",
+      "passed": true,
+      "detail": "CRR \u00a0/\u00a0 VALUE SCAN \u00a0 \u00b7 \u00a0 SYNTHETIC \u00a0 \u00b7 \u00a0 2026-12-17\nSorted sale leads\n\nHDPE / 20"
+    },
+    {
+      "check": "saved scan persists across reload",
+      "passed": true,
+      "detail": "6 entries"
+    },
+    {
+      "check": "reopened saved scan renders",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "workspace Arabic RTL",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "org2 sees none of org1's scans",
+      "passed": true,
+      "detail": "0 entries"
+    },
+    {
+      "check": "mobile: no horizontal overflow",
+      "passed": true,
+      "detail": "overflow 0px"
+    },
+    {
+      "check": "reduced motion: renders without JS error",
+      "passed": true,
+      "detail": "[]"
+    },
+    {
+      "check": "preview makes no external network requests",
+      "passed": true,
+      "detail": "[]"
+    }
+  ],
+  "passed": 24,
+  "total": 24
+}

@@ -1,6 +1,8 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
@@ -11,6 +13,14 @@ from crr.models import Actor, APIKey, Base, Organization, OutboxEvent
 from crr.opportunity_model import Opportunity
 
 NOW = datetime(2026, 10, 18, 12, tzinfo=UTC)
+
+
+@pytest.fixture(autouse=True)
+def offer_clock():
+    """Keep the API clock inside this module's fixed synthetic validity windows."""
+    with patch("crr.offer_api.datetime", wraps=datetime) as clock:
+        clock.now.return_value = NOW
+        yield clock
 
 
 def make_client(org_id: str = "org_a", scopes: list[str] | None = None):
@@ -97,7 +107,7 @@ def seed_opportunity(engine, org_id: str = "org_a") -> None:
                 quantity_unit="t",
                 unit_registry_version="CRR-UNITS-0.1",
                 valid_from=NOW,
-                valid_until=datetime(2027, 1, 1, tzinfo=UTC),
+                valid_until=(datetime.now(UTC) + timedelta(days=365)),
                 status="OPEN",
                 version=1,
                 created_by=f"act_{org_id}_proposer",
@@ -124,8 +134,8 @@ def offer_payload(org_id: str = "org_a") -> dict:
         "timing_terms": {"delivery": "2026-12"},
         "route_assumptions": {"opportunity_version": 1},
         "conditions": {"inspection": "required"},
-        "valid_from": "2026-10-18T12:00:00Z",
-        "valid_until": "2026-12-15T23:59:59Z",
+        "valid_from": (datetime.now(UTC) - timedelta(days=1)).isoformat(),
+        "valid_until": (datetime.now(UTC) + timedelta(days=10)).isoformat(),
         "provenance": {"source_type": "TEST"},
         "status": "OPEN",
     }
@@ -178,7 +188,7 @@ def test_offer_rejects_stale_opportunity_and_over_broad_window():
     assert stale.json()["error"]["code"] == "OPPORTUNITY_STALE"
 
     payload = offer_payload()
-    payload["valid_until"] = "2027-01-01T00:00:01Z"
+    payload["valid_until"] = (datetime.now(UTC) + timedelta(days=366)).isoformat()
     broad = client.post(
         "/v1/offers",
         json=payload,
@@ -254,3 +264,24 @@ def test_offer_does_not_mutate_opportunity():
         opportunity = session.scalar(select(Opportunity).where(Opportunity.id == "opp_org_a"))
         assert opportunity.version == 1
         assert opportunity.status == "OPEN"
+
+
+def test_offer_acceptance_at_exact_expiry_is_rejected(offer_clock):
+    client, token, engine = make_client(scopes=["offers:write", "offers:read"])
+    seed_opportunity(engine)
+    payload = offer_payload()
+    created = client.post(
+        "/v1/offers",
+        json=payload,
+        headers=auth(token) | {"Idempotency-Key": "offer-expiry-create"},
+    )
+    assert created.status_code == 201, created.text
+    offer_clock.now.return_value = datetime.fromisoformat(payload["valid_until"])
+    response = client.patch(
+        "/v1/offers/off_org_a",
+        json={"status": "ACCEPTED"},
+        headers=auth("recipient-secret")
+        | {"Idempotency-Key": "offer-expiry-accept", "If-Match": '"version-1"'},
+    )
+    assert response.status_code == 409, response.text
+    assert response.json()["error"]["code"] == "OFFER_EXPIRED"

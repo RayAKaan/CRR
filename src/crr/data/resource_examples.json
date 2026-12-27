@@ -1,0 +1,1394 @@
+[
+  {
+    "kind": "MATERIAL",
+    "title": "Date seeds",
+    "entry_id": "demo-material-agriculture",
+    "family": "agriculture",
+    "source_identity": "Fictional agriculture study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "carbon_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-agriculture",
+        "aliases": [
+          "نوى التمر"
+        ],
+        "origin": "Demo plant",
+        "batch": "agriculture",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "agriculture",
+            "method": "M1",
+            "property_code": "moisture",
+            "unit": "percent",
+            "value": "9",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-agriculture"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Carbon media trial",
+    "entry_id": "demo-application-agriculture",
+    "family": "agriculture",
+    "source_identity": "Fictional agriculture study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "carbon_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-agriculture",
+        "product": "Carbon media trial",
+        "process": [
+          "Prepare carbon feed",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "moisture",
+            "method": "M1",
+            "unit": "percent",
+            "value": "10",
+            "bound": "max"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  },
+  {
+    "kind": "MATERIAL",
+    "title": "Olive pruning chips",
+    "entry_id": "demo-material-wood",
+    "family": "wood",
+    "source_identity": "Fictional wood study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "carbon_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-wood",
+        "aliases": [
+          "رقائق خشب الزيتون"
+        ],
+        "origin": "Demo plant",
+        "batch": "wood",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "wood",
+            "method": "M1",
+            "property_code": "ash",
+            "unit": "percent",
+            "value": "6",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-wood"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Carbon feedstock study",
+    "entry_id": "demo-application-wood",
+    "family": "wood",
+    "source_identity": "Fictional wood study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "carbon_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-wood",
+        "product": "Carbon feedstock study",
+        "process": [
+          "Prepare carbon feed",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "ash",
+            "method": "M1",
+            "unit": "percent",
+            "value": "7",
+            "bound": "max"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  },
+  {
+    "kind": "MATERIAL",
+    "title": "Corrugated bales",
+    "entry_id": "demo-material-paper",
+    "family": "paper",
+    "source_identity": "Fictional paper study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "pulp_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-paper",
+        "aliases": [
+          "كرتون مموج"
+        ],
+        "origin": "Demo plant",
+        "batch": "paper",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "paper",
+            "method": "M1",
+            "property_code": "moisture",
+            "unit": "percent",
+            "value": "7",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-paper"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Containerboard furnish",
+    "entry_id": "demo-application-paper",
+    "family": "paper",
+    "source_identity": "Fictional paper study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "pulp_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-paper",
+        "product": "Containerboard furnish",
+        "process": [
+          "Prepare pulp feed",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "moisture",
+            "method": "M1",
+            "unit": "percent",
+            "value": "8",
+            "bound": "max"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  },
+  {
+    "kind": "MATERIAL",
+    "title": "HDPE trim",
+    "entry_id": "demo-material-polymers",
+    "family": "polymers",
+    "source_identity": "Fictional polymers study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "polymer_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-polymers",
+        "aliases": [
+          "قصاصات البولي إيثيلين"
+        ],
+        "origin": "Demo plant",
+        "batch": "polymers",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "polymers",
+            "method": "M1",
+            "property_code": "purity",
+            "unit": "percent",
+            "value": "96",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-polymers"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Pellet trial",
+    "entry_id": "demo-application-polymers",
+    "family": "polymers",
+    "source_identity": "Fictional polymers study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "polymer_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-polymers",
+        "product": "Pellet trial",
+        "process": [
+          "Prepare polymer feed",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "purity",
+            "method": "M1",
+            "unit": "percent",
+            "value": "95",
+            "bound": "min"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  },
+  {
+    "kind": "MATERIAL",
+    "title": "Extrusion offcuts",
+    "entry_id": "demo-material-aluminium",
+    "family": "aluminium",
+    "source_identity": "Fictional aluminium study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "light_metal"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-aluminium",
+        "aliases": [
+          "قصاصات الألمنيوم"
+        ],
+        "origin": "Demo plant",
+        "batch": "aluminium",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "aluminium",
+            "method": "M1",
+            "property_code": "purity",
+            "unit": "percent",
+            "value": "97",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-aluminium"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Billet intake",
+    "entry_id": "demo-application-aluminium",
+    "family": "aluminium",
+    "source_identity": "Fictional aluminium study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "light_metal"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-aluminium",
+        "product": "Billet intake",
+        "process": [
+          "Prepare light metal",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "purity",
+            "method": "M1",
+            "unit": "percent",
+            "value": "96",
+            "bound": "min"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  },
+  {
+    "kind": "MATERIAL",
+    "title": "Steel punchings",
+    "entry_id": "demo-material-steel",
+    "family": "steel",
+    "source_identity": "Fictional steel study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "steel_charge"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-steel",
+        "aliases": [
+          "قصاصات فولاذ"
+        ],
+        "origin": "Demo plant",
+        "batch": "steel",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "steel",
+            "method": "M1",
+            "property_code": "oil",
+            "unit": "ppm",
+            "value": "34",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-steel"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Remelt intake",
+    "entry_id": "demo-application-steel",
+    "family": "steel",
+    "source_identity": "Fictional steel study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "steel_charge"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-steel",
+        "product": "Remelt intake",
+        "process": [
+          "Prepare steel charge",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "oil",
+            "method": "M1",
+            "unit": "ppm",
+            "value": "35",
+            "bound": "max"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  },
+  {
+    "kind": "MATERIAL",
+    "title": "Clear cullet",
+    "entry_id": "demo-material-glass",
+    "family": "glass",
+    "source_identity": "Fictional glass study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "glass_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-glass",
+        "aliases": [
+          "زجاج شفاف"
+        ],
+        "origin": "Demo plant",
+        "batch": "glass",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "glass",
+            "method": "M1",
+            "property_code": "ceramics",
+            "unit": "ppm",
+            "value": "14",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-glass"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Glass furnace trial",
+    "entry_id": "demo-application-glass",
+    "family": "glass",
+    "source_identity": "Fictional glass study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "glass_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-glass",
+        "product": "Glass furnace trial",
+        "process": [
+          "Prepare glass feed",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "ceramics",
+            "method": "M1",
+            "unit": "ppm",
+            "value": "15",
+            "bound": "max"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  },
+  {
+    "kind": "MATERIAL",
+    "title": "Cotton trim",
+    "entry_id": "demo-material-textiles",
+    "family": "textiles",
+    "source_identity": "Fictional textiles study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "fibre_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-textiles",
+        "aliases": [
+          "قصاصات قطن"
+        ],
+        "origin": "Demo plant",
+        "batch": "textiles",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "textiles",
+            "method": "M1",
+            "property_code": "cotton",
+            "unit": "percent",
+            "value": "86",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-textiles"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Nonwoven felt",
+    "entry_id": "demo-application-textiles",
+    "family": "textiles",
+    "source_identity": "Fictional textiles study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "fibre_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-textiles",
+        "product": "Nonwoven felt",
+        "process": [
+          "Prepare fibre feed",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "cotton",
+            "method": "M1",
+            "unit": "percent",
+            "value": "85",
+            "bound": "min"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  },
+  {
+    "kind": "MATERIAL",
+    "title": "Rubber granules",
+    "entry_id": "demo-material-rubber",
+    "family": "rubber",
+    "source_identity": "Fictional rubber study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "elastic_fill"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-rubber",
+        "aliases": [
+          "حبيبات المطاط"
+        ],
+        "origin": "Demo plant",
+        "batch": "rubber",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "rubber",
+            "method": "M1",
+            "property_code": "steel",
+            "unit": "ppm",
+            "value": "49",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-rubber"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Mat compound",
+    "entry_id": "demo-application-rubber",
+    "family": "rubber",
+    "source_identity": "Fictional rubber study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "elastic_fill"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-rubber",
+        "product": "Mat compound",
+        "process": [
+          "Prepare elastic fill",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "steel",
+            "method": "M1",
+            "unit": "ppm",
+            "value": "50",
+            "bound": "max"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  },
+  {
+    "kind": "MATERIAL",
+    "title": "Crushed concrete",
+    "entry_id": "demo-material-construction",
+    "family": "construction",
+    "source_identity": "Fictional construction study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "aggregate"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-construction",
+        "aliases": [
+          "خرسانة مكسرة"
+        ],
+        "origin": "Demo plant",
+        "batch": "construction",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "construction",
+            "method": "M1",
+            "property_code": "fines",
+            "unit": "percent",
+            "value": "8",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-construction"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Road base trial",
+    "entry_id": "demo-application-construction",
+    "family": "construction",
+    "source_identity": "Fictional construction study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "aggregate"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-construction",
+        "product": "Road base trial",
+        "process": [
+          "Prepare aggregate",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "fines",
+            "method": "M1",
+            "unit": "percent",
+            "value": "9",
+            "bound": "max"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  },
+  {
+    "kind": "MATERIAL",
+    "title": "Stone screenings",
+    "entry_id": "demo-material-mining",
+    "family": "mining",
+    "source_identity": "Fictional mining study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "aggregate"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-mining",
+        "aliases": [
+          "غربلة الحجارة"
+        ],
+        "origin": "Demo plant",
+        "batch": "mining",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "mining",
+            "method": "M1",
+            "property_code": "fines",
+            "unit": "percent",
+            "value": "11",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-mining"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Aggregate trial",
+    "entry_id": "demo-application-mining",
+    "family": "mining",
+    "source_identity": "Fictional mining study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "aggregate"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-mining",
+        "product": "Aggregate trial",
+        "process": [
+          "Prepare aggregate",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "fines",
+            "method": "M1",
+            "unit": "percent",
+            "value": "12",
+            "bound": "max"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  },
+  {
+    "kind": "MATERIAL",
+    "title": "Fired tile rejects",
+    "entry_id": "demo-material-ceramics",
+    "family": "ceramics",
+    "source_identity": "Fictional ceramics study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "ceramic_fill"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-ceramics",
+        "aliases": [
+          "بلاط مرفوض"
+        ],
+        "origin": "Demo plant",
+        "batch": "ceramics",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "ceramics",
+            "method": "M1",
+            "property_code": "hardness",
+            "unit": "mohs",
+            "value": "6",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-ceramics"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Mineral filler",
+    "entry_id": "demo-application-ceramics",
+    "family": "ceramics",
+    "source_identity": "Fictional ceramics study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "ceramic_fill"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-ceramics",
+        "product": "Mineral filler",
+        "process": [
+          "Prepare ceramic fill",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "hardness",
+            "method": "M1",
+            "unit": "mohs",
+            "value": "5",
+            "bound": "min"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  },
+  {
+    "kind": "MATERIAL",
+    "title": "Bare copper ends",
+    "entry_id": "demo-material-copper",
+    "family": "copper",
+    "source_identity": "Fictional copper study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "copper_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-copper",
+        "aliases": [
+          "نحاس عار"
+        ],
+        "origin": "Demo plant",
+        "batch": "copper",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "copper",
+            "method": "M1",
+            "property_code": "purity",
+            "unit": "percent",
+            "value": "99",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-copper"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Copper rod intake",
+    "entry_id": "demo-application-copper",
+    "family": "copper",
+    "source_identity": "Fictional copper study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "copper_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-copper",
+        "product": "Copper rod intake",
+        "process": [
+          "Prepare copper feed",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "purity",
+            "method": "M1",
+            "unit": "percent",
+            "value": "98",
+            "bound": "min"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  },
+  {
+    "kind": "MATERIAL",
+    "title": "Reclaimed rinse water",
+    "entry_id": "demo-material-water",
+    "family": "water",
+    "source_identity": "Fictional water study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "cooling_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-water",
+        "aliases": [
+          "مياه مستصلحة"
+        ],
+        "origin": "Demo plant",
+        "batch": "water",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "water",
+            "method": "M1",
+            "property_code": "tds",
+            "unit": "mg_l",
+            "value": "399",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-water"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Cooling loop study",
+    "entry_id": "demo-application-water",
+    "family": "water",
+    "source_identity": "Fictional water study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "cooling_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-water",
+        "product": "Cooling loop study",
+        "process": [
+          "Prepare cooling feed",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "tds",
+            "method": "M1",
+            "unit": "mg_l",
+            "value": "400",
+            "bound": "max"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  },
+  {
+    "kind": "MATERIAL",
+    "title": "Fruit pomace",
+    "entry_id": "demo-material-food",
+    "family": "food",
+    "source_identity": "Fictional food study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "organic_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-food",
+        "aliases": [
+          "تفل الفاكهة"
+        ],
+        "origin": "Demo plant",
+        "batch": "food",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "food",
+            "method": "M1",
+            "property_code": "moisture",
+            "unit": "percent",
+            "value": "59",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-food"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Composting trial",
+    "entry_id": "demo-application-food",
+    "family": "food",
+    "source_identity": "Fictional food study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "organic_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-food",
+        "product": "Composting trial",
+        "process": [
+          "Prepare organic feed",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "moisture",
+            "method": "M1",
+            "unit": "percent",
+            "value": "60",
+            "bound": "max"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  },
+  {
+    "kind": "MATERIAL",
+    "title": "Clean board trim",
+    "entry_id": "demo-material-gypsum",
+    "family": "gypsum",
+    "source_identity": "Fictional gypsum study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "gypsum_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "R-gypsum",
+        "aliases": [
+          "ألواح جبسية"
+        ],
+        "origin": "Demo plant",
+        "batch": "gypsum",
+        "available_t": "12",
+        "reports": [
+          {
+            "observed": "2026-01-01",
+            "valid_through": "2027-12-31",
+            "batch": "gypsum",
+            "method": "M1",
+            "property_code": "purity",
+            "unit": "percent",
+            "value": "91",
+            "uncertainty": "0.2",
+            "issuer": "Example lab",
+            "reference": "R-gypsum"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "kind": "APPLICATION",
+    "title": "Binder trial",
+    "entry_id": "demo-application-gypsum",
+    "family": "gypsum",
+    "source_identity": "Fictional gypsum study",
+    "source_revision": "1",
+    "content": {
+      "resource_v1": {
+        "observed": "2026-01-01",
+        "valid_through": "2027-12-31",
+        "functions": [
+          "gypsum_feed"
+        ],
+        "jurisdiction": "SA",
+        "site": "Demo park",
+        "regulatory_checks": [
+          "Confirm permitted use and handling"
+        ],
+        "evidence": "S-gypsum",
+        "product": "Binder trial",
+        "process": [
+          "Prepare gypsum feed",
+          "Pilot trial"
+        ],
+        "minimum_t": "5",
+        "limits": [
+          {
+            "property_code": "purity",
+            "method": "M1",
+            "unit": "percent",
+            "value": "90",
+            "bound": "min"
+          }
+        ],
+        "evidence_needed": [
+          "Confirm source and batch",
+          "Independent acceptance review"
+        ],
+        "facility": "Example pilot plant",
+        "laboratory": "Example lab"
+      }
+    }
+  }
+]
