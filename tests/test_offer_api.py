@@ -107,7 +107,7 @@ def seed_opportunity(engine, org_id: str = "org_a") -> None:
                 quantity_unit="t",
                 unit_registry_version="CRR-UNITS-0.1",
                 valid_from=NOW,
-                valid_until=datetime(2027, 1, 1, tzinfo=UTC),
+                valid_until=(datetime.now(UTC) + timedelta(days=365)),
                 status="OPEN",
                 version=1,
                 created_by=f"act_{org_id}_proposer",
@@ -188,7 +188,7 @@ def test_offer_rejects_stale_opportunity_and_over_broad_window():
     assert stale.json()["error"]["code"] == "OPPORTUNITY_STALE"
 
     payload = offer_payload()
-    payload["valid_until"] = "2027-01-01T00:00:01Z"
+    payload["valid_until"] = (datetime.now(UTC) + timedelta(days=366)).isoformat()
     broad = client.post(
         "/v1/offers",
         json=payload,
