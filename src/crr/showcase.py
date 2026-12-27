@@ -45,6 +45,15 @@ def scenarios() -> str:
                 for row in result["options"]
             },
         }
+        if (capacity, fines, haul) == ("12", "11", "0.20"):
+            route = next(row for row in result["options"] if row["id"] == "B")
+            check = route["reviews"][0]["checks"][0]
+            cases["12/11/0.20"]["concrete"] = {
+                **route["adverse"],
+                "fines": check["reading"]["value"],
+                "limit": check["required"]["value"],
+                "km": next(b["distance_km"] for b in data["bids"] if b["name"] == "B"),
+            }
     return json.dumps(cases, separators=(",", ":")).replace("<", r"\u003c")
 
 

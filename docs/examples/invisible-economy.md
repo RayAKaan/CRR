@@ -1,65 +1,69 @@
-# CRR · The invisible economy
-
-Development preview based on 6a88e09, after PR #71. The demo uses fictional
-profiles dated 26 December 2026. No real parties, offers, orders or approvals.
+# CRR · Follow one load
 
 Run `uv run --locked --extra dev python -m scripts.recipient_demo --keep`.
 Open [English](http://127.0.0.1:8396/) or [Arabic](http://127.0.0.1:8396/?ar=1).
-The public example requires no key. Keep temporary operator keys private.
+The illustration starts automatically. The existing workspace requires a key.
+Store temporary operator keys privately. The development tenant gate is unchanged.
 
-## One tap, three decisions
+## What the recording showed
 
-Choose **Watch the story**. Each scene runs for seven seconds. Pause, replay,
-choose a chapter, or use **See the result** to skip straight to the comparison.
+Review of the founder’s capture against the version merged in PR #72.
+The change scan covered 288 frames. Selected transitions were inspected visually.
+Frame numbers below start at zero. The recording includes clicks, so these
+observations cannot establish an unattended playback speed.
 
-| Scene | What changes | Modeled joint gain |
-|---|---|---|
-| Biggest deal | Concrete and stone travel together. Paper uses the second plant. | SAR 4,162 |
-| CRR’s plan | Compare all eligible combinations. Send stone to plant 2 and leave paper on its existing route. | SAR 4,508, an increase of SAR 346 |
-| More capacity | Add 12 tonnes at plant 2. Paper now fits alongside stone. | SAR 5,662 before the cost of expansion |
+| Frames | What a visitor sees | Design response |
+| --- | --- | --- |
+| 0–16 | SAR 4,508 appears without a visible exchange between two parties. | Start with one crew and a visible pile of concrete. |
+| 17–63 | The explanation disappears and capacity becomes the question. The same control now changes freight. | Keep playback independent of assumptions and the main explanation visible. |
+| 64–99 | SAR 2,012 and a freight reversal replace the previous amount. The physical difference is hard to see. | Attach the actual haul cost to the truck and keep alternative quotes in the calculation view. |
+| 100–138 | The explanation disappears again before returning to SAR 5,662. | Keep a single continuous camera path and retain the load during travel. |
+| 139–287 | The comparison restarts at SAR 4,162. The visitor has to remember what every total included. | End on both parties’ gains. Offer a separate side-by-side network comparison. |
 
-Choose **Raise freight** at the end. At SAR 1.50 per tonne-km the extra
-capacity is worth zero. The 12 and 24 tonne cases both yield SAR 2,012.
-**Explore the numbers** gives the full comparison, including a plant closure
-and a failed quality check. The comparison baseline is a largest-gain-first
-heuristic on the same quotes. No competitor software was benchmarked.
+The design takes inspiration from [Lusion](https://lusion.co/) for spatial
+storytelling and [Apple](https://www.apple.com/airpods-pro/) for a single
+product focus. Reviewed 27 December 2026. The illustration and motion are
+original canvas code. Neither site provides evidence about CRR performance.
+
+## Scope and evidence
+
+The network example uses fictional quotes dated 26 December 2026. The camera
+follows bid B, one of two selected routes. Its aggregate application is a trial.
+The fines reading of 8% meets the 12% limit. The physical animation depicts
+a possible route. It confers no approval, order, dispatch or verified outcome.
+
+The adverse scenario yields 10.2 usable tonnes from 12. The crew receives
+SAR 3,600 against SAR 2,700 for its existing return and incremental handling.
+The buyer avoids spending SAR 6,936, pays the crew and incurs SAR 192 freight,
+SAR 500 testing, SAR 1,200 processing and SAR 90 disposal. The estimated
+increments are SAR 900 and SAR 1,354 respectively, or SAR 2,254 combined.
+
+**How CRR decides** includes a separate comparison for the entire network.
+The largest-gain-first heuristic takes bids A and D for SAR 4,162. CRR selects
+B and C for SAR 4,508. That SAR 346 difference is relative to this heuristic.
+No competing software was benchmarked. The twelve scenarios allow changes to
+the second plant's capacity, stone fines and freight. Expansion costs are excluded.
 
 ## Engineering checkpoint
 
-The existing development tenant gate in `src/crr/api.py` mounts the root page.
-`src/crr/showcase.py` computes a fixed set of 12 states once per process using
-the network example, synthetic library and solver. `src/crr/showcase.js`
-switches among those results locally and `src/crr/industrial_scene.js` draws
-the network from the selected bids. Both are embedded in `showcase.html`. No tenant queries, uploads, trackers or
-new write endpoints. The workspace login uses fixed destinations in
-`src/crr/workspace_api.py`. The existing private tools retain their own scopes.
-The offer and input tools still have English content after sign-in.
+Based on the tree at 9ec94de. `src/crr/showcase.py` derives the example
+from the network solver and demo library. `showcase.html` embeds the results,
+`industrial_scene.js` and `showcase.js`. Both locales render under 45 KB each.
+No new endpoint, dependency, data source, migration, or live customer intake.
+A single animation clock handles captions, camera and machinery. Background
+tabs and open dialogs suspend it. Reduced motion starts on a static summary.
 
-Added `tests/test_showcase.py`. On Windows with Python 3.12.16 and FastAPI
-0.166.0, 63 tests passed across showcase, network planning, industrial sources,
-API contracts, API route coverage, capability, catalogue and decision support.
-One live server test was deselected because loopback was unavailable. A local
-test runner used a Windows pipe for asyncio wake-ups. No application patch for
-that environment is included. Ruff 0.17.6 lint and format, CI mypy scope and
-diff checks passed. Chromium exercised all chapters at 320, 390, 768, 910,
-1280 and 1440 px in English and Arabic, plus all 12 settings at 390 px.
-Playback, pause, freight changes and language switching were tested in the
-standalone version. Rendered HTML under 50 KB per language.
+Windows with Python 3.12.16, FastAPI 0.166.0 and SQLite 3.53.1. Local checks
+used the locked environment offline with `uv run --locked --extra dev --no-sync`
+for `ruff check src tests` and `ruff format --check src tests`. An import-order
+warning was fixed and both checks passed. The CI mypy command passed for
+28 source files. `pytest tests/test_showcase.py tests/test_network_planning.py -q`
+passed all eight cases with a Starlette TestClient deprecation warning.
+The local runner substituted a Windows pipe for restricted asyncio loopback
+wake-ups. This workaround is outside the application. No database paths changed.
 
-## Next work in order
-
-1. Test comprehension before adding controls. Give five operators a fresh
-   session each. Record time to explain the SAR 346 difference and identify
-   when expansion stops paying. Proposed target is four of five in 90 seconds
-   without prompting. Collect no industrial records in this exercise.
-2. Carry the selected scenario into a signed-in, editable **draft** with a
-   fresh solver comparison. Preserve the original inputs, show changed terms
-   and require explicit confirmation before saving. Translate offer, need,
-   evidence, empty, error and return paths. Test keyboard and screen readers.
-3. Add a second cross-industry case only with compatible profiles, traceable
-   synthetic terms and independently tested expected results. Show missing
-   evidence and a keep-current-route outcome. Keep the fixed demo separate
-   from customer data and from Phase 9 outcome verification.
-4. Before public release, measure cold load and animation timing on named
-   devices, review bilingual claims and privacy, and obtain separate launch
-   authorization. No customer intake or operational activation is implied.
+Chromium checks covered playback, pause, replay, modal suspension, reduced
+motion, sign-in destinations, all 12 settings in both languages and caption
+placement at 11 viewport sizes from 320 to 1916 px. These are browser checks.
+The next validation is to observe a first-time viewer explain who needs the
+material, why it fits, and how each side benefits without prompting.
