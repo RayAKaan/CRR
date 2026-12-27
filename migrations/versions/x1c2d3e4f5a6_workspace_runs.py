@@ -1,7 +1,7 @@
 """MD020-C: durable Workspace assessment runs (append-only)
 
 Revision ID: x1c2d3e4f5a6
-Revises: w1b2c3d4e5f6
+Revises: v0a1b2c3d4e5
 Create Date: 2026-12-16
 """
 
@@ -13,7 +13,7 @@ from alembic import op
 from crr.models import AwareDateTime
 
 revision: str = "x1c2d3e4f5a6"
-down_revision: Union[str, None] = "w1b2c3d4e5f6"
+down_revision: Union[str, None] = "v0a1b2c3d4e5"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
