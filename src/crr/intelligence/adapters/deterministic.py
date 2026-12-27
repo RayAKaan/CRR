@@ -9,6 +9,7 @@ advisory and never override deterministic authority.
 
 from __future__ import annotations
 
+import re
 import time
 from typing import Any
 
@@ -74,6 +75,30 @@ _DEFAULT_CHOICE: dict[str, str] = {
 }
 
 
+def _classify(task_id: str, state: str) -> str | None:
+    rules = _RULES.get(task_id, [])
+    if task_id not in {"material-classification", "compatibility-advisory"}:
+        return next((label for label, kws in rules if any(k in state for k in kws)), None)
+
+    # Match complete tokens. "pp" occurs in "copper" and "compatible with"
+    # occurs in both "incompatible with" and "not compatible with".
+    words = " ".join(re.findall(r"[^\W_]+", state))
+    if task_id == "compatibility-advisory":
+        if re.search(r"\bnot (?:incompatible|similar)\b", words):
+            return None
+        if re.search(r"\b(?:incompatible|not compatible)\b", words):
+            return "not_compatible"
+    if re.search(r"\b(?:not|without|no|never)\b", words):
+        return None
+    hits = [
+        label
+        for label, keywords in rules
+        if any(f" {keyword} " in f" {words} " for keyword in keywords)
+    ]
+    # Multiple different families need clarification, not rule-order tie breaking.
+    return hits[0] if len(hits) == 1 else None
+
+
 class DeterministicFallbackProvider:
     """Rule-based provider with no model dependency (implements DecisionProvider)."""
 
@@ -103,8 +128,7 @@ class DeterministicFallbackProvider:
         for name, kind in task.output_schema.items():
             kind_value = kind.value if isinstance(kind, AnswerKind) else str(kind)
             if kind_value == AnswerKind.CHOICE.value:
-                rules = _RULES.get(task.task_id, [])
-                hit = next((label for label, kws in rules if any(k in state for k in kws)), None)
+                hit = _classify(task.task_id, state)
                 choice = hit or _DEFAULT_CHOICE.get(task.task_id, "unknown")
                 answers[name] = {
                     "type": "choice",
@@ -138,6 +162,6 @@ class DeterministicFallbackProvider:
             model_id=self.model_id,
             model_revision=self.model_revision,
             answers=answers,
-            diagnostics={"deterministic": True, "rules_version": "synthetic-r1"},
+            diagnostics={"deterministic": True, "rules_version": "synthetic-r2"},
             latency_ms=(time.perf_counter() - started) * 1000.0,
         )

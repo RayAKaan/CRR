@@ -133,10 +133,13 @@ def _bool_field(form: dict[str, str], key: str, default: bool) -> bool:
     return form[key].lower() not in ("", "0", "false", "off", "unchecked")
 
 
-def _page(title: str, body: str, *, status_code: int = 200) -> HTMLResponse:
+def _page(title: str, body: str, *, status_code: int = 200, mobile: bool = False) -> HTMLResponse:
+    viewport = (
+        '<meta name="viewport" content="width=device-width, initial-scale=1">' if mobile else ""
+    )
     return HTMLResponse(
         f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">{viewport}
 <title>CRR Workspace (synthetic demo) — {_esc(title)}</title>
 <style>
  body {{ font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1c2330; }}
@@ -757,6 +760,25 @@ def _seed_preset(session: Session, org_id: str, key: str) -> list[str]:
 
 @router.get("/workspace/login", response_class=HTMLResponse)
 def login_page(request: Request):
+    start = request.query_params.get("start")
+    if (start in ("offer", "need") or request.query_params.get("network") == "1") and getattr(
+        request.app.state, "network_plans", {}
+    ):
+        from crr.network_workspace import shell
+
+        ar = request.query_params.get("ar") == "1"
+        label = "مفتاح الدخول" if ar else "API key"
+        submit = "تسجيل الدخول" if ar else "Sign in"
+        target = "network_ar" if ar else "network_en"
+        if start in ("offer", "need"):
+            target = start
+        return shell(
+            ar,
+            f"""<form method="post" action="/workspace/login">
+        <input type="hidden" name="destination" value="{target}">
+        <label>{label}<input name="api_key" type="password" required></label>
+        <button>{submit}</button></form>""",
+        )
     body = """
 <div class="card"><h2>Sign in</h2>
 <p class="muted">Use an API key of your organization (the same key the REST API accepts).
@@ -802,7 +824,15 @@ async def login_post(
             "<p>Key actor inactive or missing scope assessments:compute.</p>",
             status_code=403,
         )
-    response = RedirectResponse("/workspace", status_code=303)
+    location = "/workspace"
+    if getattr(request.app.state, "network_plans", {}):
+        location = {
+            "network_en": "/workspace/network",
+            "network_ar": "/workspace/network?ar=1",
+            "offer": "/workspace/paths",
+            "need": "/workspace/market",
+        }.get(form.get("destination", ""), location)
+    response = RedirectResponse(location, status_code=303)
     # CP41 (MD014): HttpOnly + SameSite=Lax always; Secure when the request is
     # HTTPS (or explicitly forced via CRR_COOKIE_SECURE=1 behind a TLS proxy).
     import os as _os
@@ -864,7 +894,13 @@ def dashboard(request: Request, session: Annotated[Session, Depends(_session_dep
     cap_rows = "".join(
         f"<tr><td>{_esc(c.id)}</td><td>{_esc(c.output_specifications)}</td></tr>" for c in caps
     )
-    body = f"""
+    choices = ""
+    if getattr(request.app.state, "network_plans", {}):
+        choices = """<div class="card"><h2>Start a review</h2>
+        <a href="/workspace/paths">I have a resource</a> ·
+        <a href="/workspace/market">I need an input</a> ·
+        <a href="/workspace/network">Improve my network</a></div>"""
+    body = f"""{choices}
 <div class="card"><h2>Demo tenant: {_esc(principal.organization_id)}</h2>
 <p class="muted">All records below are synthetic demo records in your own tenant.</p></div>
 <div class="card"><h2>Resource states</h2>
@@ -879,6 +915,23 @@ def dashboard(request: Request, session: Annotated[Session, Depends(_session_dep
 <div class="card"><p>Next: <a href="/workspace/datasets">select a dataset</a>,
 <a href="/workspace/enter">enter synthetic data</a>, or
 <a href="/workspace/run">run an assessment</a>.</p></div>"""
+    if (
+        getattr(request.app.state, "catalogue_development_tenant", None)
+        == getattr(request.app.state, "verification_development_tenant", None)
+        == principal.organization_id
+    ):
+        body = '<p><a href="/workspace/recipients">Compare recipient quotes</a></p>' + body
+        if "admin:*" in principal.scopes or {
+            "demands:read",
+            "qualifications:read",
+            "knowledge:read",
+        }.issubset(principal.scopes):
+            body = (
+                """<div class="card"><h2>Check a material lot</h2>
+            <p><a href="/workspace/sources">Industrial sources</a> ·
+            <a href="/workspace/recipients/find">Find recipients</a></p></div>"""
+                + body
+            )
     return _page("Dashboard", body)
 
 

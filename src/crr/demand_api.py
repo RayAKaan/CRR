@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from decimal import Decimal
-from typing import Annotated, Any
+from typing import Annotated, Any, NoReturn, cast
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, Query, Request, Response
-from sqlalchemy import select, update
+from sqlalchemy import CursorResult, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -30,8 +30,9 @@ def _api():
     return api
 
 
-def _fail(request: Request, status: int, code: str, category: str, message: str):
+def _fail(request: Request, status: int, code: str, category: str, message: str) -> NoReturn:
     _api()._fail(request, status, code, category, message)
+    raise AssertionError("API error handler returned")
 
 
 def _envelope(request: Request, data: Any):
@@ -380,20 +381,15 @@ def list_demands(
     return _collection(request, [_data(row) for row in rows], next_cursor, has_more, limit)
 
 
-@router.post("/v1/demands", status_code=201)
-def create_demand(
+def stage_demand(
     body: DemandInput,
     request: Request,
-    response: Response,
-    session: Annotated[Session, Depends(_session_dependency())],
-    principal: Annotated[Any, Depends(_scope_dependency("demands:write"))],
-    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
-):
-    payload = body.model_dump(mode="json")
-    digest = _body_hash(payload)
-    prior = _check_idempotency(session, principal.organization_id, idempotency_key, digest, request)
-    if prior:
-        return _return_idempotent(session, response, request, prior, principal.organization_id)
+    session: Session,
+    principal,
+    idempotency_key: str,
+    digest: str,
+) -> Demand:
+    """Stage a validated demand and its receipts in the caller's transaction."""
     now = datetime.now(UTC)
     quantities = [
         _quantity(body.quantity_min, body.unit, body.unit_registry_version),
@@ -440,6 +436,25 @@ def create_demand(
         {"demand_id": item.id, "status": item.status},
         idempotency_key,
     )
+    return item
+
+
+@router.post("/v1/demands", status_code=201)
+def create_demand(
+    body: DemandInput,
+    request: Request,
+    response: Response,
+    session: Annotated[Session, Depends(_session_dependency())],
+    principal: Annotated[Any, Depends(_scope_dependency("demands:write"))],
+    idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+):
+    payload = body.model_dump(mode="json")
+    digest = _body_hash(payload)
+    prior = _check_idempotency(session, principal.organization_id, idempotency_key, digest, request)
+    if prior:
+        return _return_idempotent(session, response, request, prior, principal.organization_id)
+    assert idempotency_key is not None  # checked by _check_idempotency
+    item = stage_demand(body, request, session, principal, idempotency_key, digest)
     try:
         session.commit()
     except IntegrityError:
@@ -542,9 +557,10 @@ def patch_demand(
         )
         .values(**values)
     )
-    if result.rowcount != 1:
+    if cast(CursorResult, result).rowcount != 1:
         session.rollback()
         _fail(request, 412, "STALE_VERSION", "CONCURRENCY", "Demand version is stale.")
+    assert idempotency_key is not None  # checked by _check_idempotency
     _remember(session, principal.organization_id, idempotency_key, digest, demand_id)
     _emit(
         session,

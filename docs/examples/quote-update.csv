@@ -1,0 +1,5 @@
+quote_reference,revision,observed,quote_through,price_sar_input_t,max_input_t,max_output_t
+Q-A,QA-2,2026-12-26,2027-02-10,300,30,25
+Q-B,QB-2,2026-12-26,2027-02-10,300,30,25
+Q-C,QC-2,2026-12-26,2027-02-10,300,10,25
+Q-D,QD-2,2026-12-26,2027-02-10,300,30,25

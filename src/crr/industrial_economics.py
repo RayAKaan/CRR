@@ -245,7 +245,7 @@ def participant_economics(
     perspective='SUPPLIER': revenue = price*output, cost = unit_cost*output + fixed,
     margin = revenue - cost. perspective='BUYER': cost = price*output (+fixed),
     revenue = avoided_cost (declared) — here revenue is the declared value of the
-    conforming output to the buyer; margin = value - price paid.
+    conforming output to the buyer; margin = value - price paid - fixed costs.
     """
     p = str(perspective).upper()
     if p not in ("BUYER", "SUPPLIER"):
@@ -261,7 +261,7 @@ def participant_economics(
         revenue, cost = gross, ucost * out + fixed
     else:
         # buyer: unit_cost is the avoided cost per unit (declared value)
-        revenue, cost = ucost * out + fixed, gross
+        revenue, cost = ucost * out, gross + fixed
     margin = revenue - cost
     ratio = (Fraction(margin) / Fraction(revenue)) if revenue != 0 else None
     cpc = (cost / out) if out > 0 else None
@@ -388,20 +388,28 @@ def select_opportunity_portfolio(
     otherwise the item is fractional and rejected here). Optional max_items cap.
     Optimality boundary: exact optimum for the declared items/capacity; the
     search space is 2^n, so n is capped (default 24) to keep the oracle honest.
+    Values are incremental. Keeping the current arrangement uses no additional
+    capacity and wins ties at zero.
     """
     cap = _money(capacity, "capacity")
     _require(len(items) <= 24, "portfolio oracle supports at most 24 items (2^24 subsets).")
+    ids = [it.id for it in items]
+    _require(
+        all(isinstance(i, str) and i.strip() for i in ids) and len(set(ids)) == len(ids),
+        "Opportunity IDs must be non-empty and unique.",
+    )
+    _require(
+        max_items is None or (type(max_items) is int and max_items >= 0),
+        "max_items must be a non-negative integer.",
+    )
     for it in items:
         _require(it.capacity_required > 0, f"item {it.id} capacity_required must be positive.")
         _require(
             it.min_allocation == 0,
             f"item {it.id} uses fractional allocation; the 0/1 oracle rejects it.",
         )
-        if max_items is not None and it.capacity_required > cap:
-            continue
-    ids = [it.id for it in items]
     best_subset: tuple[str, ...] = ()
-    best_value = Decimal("-1")
+    best_value = Decimal("0")
     n = len(items)
     for mask in range(1, 1 << n):
         if max_items is not None and bin(mask).count("1") > max_items:
