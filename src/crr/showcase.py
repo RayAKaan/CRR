@@ -10,10 +10,70 @@ from fastapi import APIRouter
 from fastapi.responses import HTMLResponse
 
 from crr.network_api import example
-from crr.network_planning import Network, solve
+from crr.network_operations import revised
+from crr.network_planning import Network, alerts, solve
+from crr.pilot_outcomes import Observation, reconcile
+from crr.resource_paths import screen
 from crr.resource_workspace import library
+from crr.saudi_market import directory
 
 router = APIRouter()
+
+
+def _journey(data, records, now, baseline):
+    """Rehearse a changed quote, a separate pilot and a buyer-led search without writes."""
+    # Same complete revision set as docs/examples/quote-update.csv.
+    updated = revised(
+        data,
+        "quote_reference,revision,observed,quote_through,price_sar_input_t,max_input_t,max_output_t\n"
+        "Q-A,QA-2,2026-12-26,2027-02-10,300,30,25\n"
+        "Q-B,QB-2,2026-12-26,2027-02-10,300,30,25\n"
+        "Q-C,QC-2,2026-12-26,2027-02-10,300,10,25\n"
+        "Q-D,QD-2,2026-12-26,2027-02-10,300,30,25\n",
+    )
+    rerun = solve(updated, records, now.date())
+    # Fictional totals for equivalent output under the *revised* plan.
+    trial = Observation(
+        disposition="switch",
+        supplier_before="7200",
+        supplier_after="9900",
+        buyer_before="20808",
+        buyer_after="19408",
+        review_cost="75",
+        fee="25",
+        evidence="Illustrative revised-plan ledger",
+        share_with_reviewer="synthetic-summary",
+    )
+    need = next(pair for pair in records if pair[0].record_id == "demo-application-agriculture")
+    materials = [pair for pair in records if pair[0].kind == "MATERIAL"]
+    uses = [pair for pair in records if pair[0].kind == "APPLICATION"]
+    matches = screen(need, materials, {}, now)
+    return {
+        "date_leads": directory("dates", 0)["count"],
+        "uses": {
+            pair[0].title: {
+                item["application"]["title"]: item["status"]
+                for item in screen(pair, uses, {}, now)["results"]
+            }
+            for pair in materials
+        },
+        "stone_limit": str(next(b.max_input_t for b in updated.bids if b.name == "C")),
+        "updated": rerun["best"],
+        "alerts": alerts(baseline, rerun),
+        "trial": reconcile(trial, rerun["best"]["downside_sar"]),
+        "review": trial.review_cost,
+        "fee": trial.fee,
+        "direction": matches["direction"],
+        "review_required": matches["human_review_required"],
+        "materials": {
+            m["material"]["record_id"]: {
+                "status": m["status"],
+                "moisture": (m["checks"][0]["reading"] or {}).get("value"),
+                "limit": m["checks"][0]["required"]["value"],
+            }
+            for m in matches["results"]
+        },
+    }
 
 
 @cache
@@ -46,6 +106,7 @@ def scenarios() -> str:
             },
         }
         if (capacity, fines, haul) == ("12", "11", "0.20"):
+            cases["12/11/0.20"]["journey"] = _journey(data, profiles, now, result["best"])
             route = next(row for row in result["options"] if row["id"] == "B")
             check = route["reviews"][0]["checks"][0]
             cases["12/11/0.20"]["concrete"] = {
@@ -65,9 +126,9 @@ def showcase(ar: bool = False):
         .read_text("utf-8")
         .replace("@LANG@", "ar" if ar else "en")
         .replace("@DIR@", "rtl" if ar else "ltr")
-        .replace("@DATA@", scenarios())
     )
     page = re.sub(r"\[\[([^|]+)\|([^\]]+)\]\]", lambda m: m[2 if ar else 1], page)
+    page = page.replace("@DATA@", scenarios())
     return page.replace(
         "@SCENE@", files("crr").joinpath("industrial_scene.js").read_text("utf-8")
     ).replace("@STORY@", files("crr").joinpath("showcase.js").read_text("utf-8"))

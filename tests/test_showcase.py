@@ -48,6 +48,41 @@ def test_followed_load_matches_selected_route():
     assert net == Decimal(load["joint_delta_sar"]) == Decimal("2254")
 
 
+def test_revised_plan_and_trial_are_separate():
+    base = json.loads(scenarios())["12/11/0.20"]
+    story = base["journey"]
+    assert base["best"]["selected"] == ["B", "C"]
+    assert story["stone_limit"] == "10"
+    assert story["alerts"] == ["PLAN_CHANGED", "VALUE_DOWN", "BLOCKED:C"]
+    assert story["updated"]["selected"] == ["A", "D"]
+    trial = story["trial"]
+    assert trial["forecast_sar"] == story["updated"]["downside_sar"] == "4162.00"
+    assert trial["gross_sar"] == "4100"
+    assert trial["variance_before_program_sar"] == "-62.00"
+    assert (
+        Decimal(trial["gross_sar"]) - Decimal(story["review"]) - Decimal(story["fee"])
+        == Decimal(trial["net_sar"])
+        == 4000
+    )
+
+
+def test_demand_search_and_material_catalogue():
+    story = json.loads(scenarios())["12/11/0.20"]["journey"]
+    assert story["direction"] == "demand"
+    assert story["review_required"] is True
+    assert story["date_leads"] == 54
+    assert story["materials"]["demo-material-agriculture"] == {
+        "status": "INVESTIGATE",
+        "moisture": "9",
+        "limit": "10",
+    }
+    chips = story["materials"]["demo-material-wood"]
+    assert chips["status"] == "MISSING_INPUT" and chips["moisture"] is None
+    assert len(story["uses"]) == 16
+    assert story["uses"]["Stone screenings"]["Road base trial"] == "CONFLICT"
+    assert story["uses"]["HDPE trim"]["Pellet trial"] == "INVESTIGATE"
+
+
 def test_demo_entry_and_destinations(tmp_path):
     assert TestClient(create_app()).get("/").status_code == 404
     engine, app, keys = open_demo(tmp_path / "sample.db", False)
@@ -64,7 +99,9 @@ def test_demo_entry_and_destinations(tmp_path):
                 assert 'class="chapter"' not in result.text
                 assert 'id="motion"' in result.text and 'id="caption"' in result.text
                 assert "prefers-reduced-motion" in result.text
-                assert '<details id="network">' in result.text
+                assert '<details id="network" name="proof">' in result.text
+                assert '<select id="sample">' in result.text
+                assert '<table id="ledger">' in result.text
                 assert '<dialog id="lab"' in result.text
                 assert (
                     "Their raw material" if direction == "ltr" else "موادّهم الخام"
