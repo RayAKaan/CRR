@@ -1,6 +1,7 @@
 """The public sample is isolated from operational records and workspace rights."""
 
 import json
+from decimal import Decimal
 
 from fastapi.testclient import TestClient
 
@@ -27,6 +28,26 @@ def test_exhibit_states():
             assert all(state["options"][i]["status"] == "BLOCKED" for i in "AC")
 
 
+def test_followed_load_matches_selected_route():
+    base = json.loads(scenarios())["12/11/0.20"]
+    assert "B" in base["best"]["selected"]
+    load = base["concrete"]
+    assert (load["input_t"], load["output_t"], load["km"]) == ("12", "10.20", "80")
+    assert (load["fines"], load["limit"]) == ("8", "12")
+    assert load["supplier_delta_sar"]["demo-material-construction"] == "900"
+    assert load["buyer_delta_sar"] == "1354.00"
+    assert load["joint_delta_sar"] == base["options"]["B"]["value"]
+    costs = (
+        "baseline_plus_handling_sar",
+        "haul_sar",
+        "fixed_sar",
+        "processing_sar",
+        "residual_cost_sar",
+    )
+    net = Decimal(load["avoided_purchase_sar"]) - sum(Decimal(load[k]) for k in costs)
+    assert net == Decimal(load["joint_delta_sar"]) == Decimal("2254")
+
+
 def test_demo_entry_and_destinations(tmp_path):
     assert TestClient(create_app()).get("/").status_code == 404
     engine, app, keys = open_demo(tmp_path / "sample.db", False)
@@ -40,9 +61,14 @@ def test_demo_entry_and_destinations(tmp_path):
                 assert "[[" not in result.text and "@DATA@" not in result.text
                 assert "@SCENE@" not in result.text and "@STORY@" not in result.text
                 assert '<canvas id="model"' in result.text
-                assert result.text.count('class="chapter"') == 4
+                assert 'class="chapter"' not in result.text
+                assert 'id="motion"' in result.text and 'id="caption"' in result.text
+                assert "prefers-reduced-motion" in result.text
+                assert '<details id="network">' in result.text
                 assert '<dialog id="lab"' in result.text
-                assert ("Watch the story" if direction == "ltr" else "شاهد القصة") in result.text
+                assert (
+                    "Their raw material" if direction == "ltr" else "موادّهم الخام"
+                ) in result.text
                 assert all(key not in result.text for key in keys.values())
             for target, path in [
                 ("offer", "/workspace/paths"),
