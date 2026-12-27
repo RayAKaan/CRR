@@ -29,7 +29,7 @@ const story=[
 const high=cases['24/11/1.50'].best;
 const freightGain=Number(high.downside_sar)-Number(cases['12/11/1.50'].best.downside_sar);
 const freightStory={
-  title:tr('Freight test / 0.20 → 1.50 SAR per tonne-km','اختبار النقل / من ٠٫٢٠ إلى ١٫٥٠ ريال لكل طن كم'),
+  title:tr('Freight / 0.20 → 1.50 SAR/t-km','النقل / من ٠٫٢٠ إلى ١٫٥٠ ريال لكل طن كم'),
   headline:tr('More space.<br><em>No extra gain.</em>','مساحة أكبر.<br><em>دون عائد إضافي.</em>'),
   text:tr('Higher freight makes the paper offer too costly. CRR keeps paper on its old route. Doubling capacity now adds '+sar(freightGain)+'.',
     'مع ارتفاع تكلفة النقل، لم يعد عرض الورق مجديًا. يبقي CRR الورق على مساره الحالي. عائد مضاعفة الطاقة الآن '+sar(freightGain)+'.'),
