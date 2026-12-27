@@ -1,0 +1,101 @@
+persona,attempt,scenario,mode,language,expected,observed,elapsed_ms,interactions,note
+small_factory_owner,1,rst_demo_org_alu->dem_demo_org_c,resource_first,en,COMPLETES,COMPLETES,161.9,3,candidates=11 feasible=0 best_net=None
+small_factory_owner,2,rst_demo_org_c->dem_demo_org_d,resource_first,en,COMPLETES,COMPLETES,105.4,2,candidates=33 feasible=11 best_net=6675.0
+small_factory_owner,3,rst_demo_org_d->dem_demo_org_direct,resource_first,en,COMPLETES,COMPLETES,93.4,2,candidates=33 feasible=0 best_net=None
+small_factory_owner,4,rst_demo_org_e->dem_demo_org_e,resource_first,en,COMPLETES,COMPLETES,66.7,2,candidates=0 feasible=0 best_net=None
+small_factory_owner,5,rst_demo_org_f->dem_demo_org_f,resource_first,en,COMPLETES,COMPLETES,84.4,2,candidates=33 feasible=13 best_net=6675.0
+small_factory_owner,6,rst_demo_org_g->dem_demo_org_g,resource_first,en,COMPLETES,COMPLETES,91.8,2,candidates=33 feasible=13 best_net=6675.0
+small_factory_owner,7,rst_demo_org_h->dem_demo_org_h1,resource_first,en,COMPLETES,COMPLETES,292.4,2,candidates=33 feasible=13 best_net=6675.0
+small_factory_owner,8,rst_demo_org_hdpe->dem_demo_org_h2,resource_first,en,COMPLETES,COMPLETES,76.0,2,candidates=33 feasible=13 best_net=6675.0
+small_factory_owner,9,rst_demo_org_alu->dem_demo_org_h3,resource_first,en,COMPLETES,COMPLETES,75.7,2,candidates=11 feasible=0 best_net=None
+small_factory_owner,10,rst_demo_org_c->dem_demo_org_hdpeB,resource_first,en,COMPLETES,COMPLETES,88.1,2,candidates=33 feasible=11 best_net=6675.0
+operations_manager,1,rst_demo_org_alu->dem_demo_org_c,resource_first,en,COMPLETES,COMPLETES,78.6,2,candidates=11 feasible=0 best_net=None
+operations_manager,2,rst_demo_org_c->dem_demo_org_d,resource_first,en,COMPLETES,COMPLETES,88.0,2,candidates=33 feasible=11 best_net=6675.0
+operations_manager,3,rst_demo_org_d->dem_demo_org_direct,resource_first,en,COMPLETES,COMPLETES,87.9,2,candidates=33 feasible=0 best_net=None
+operations_manager,4,rst_demo_org_e->dem_demo_org_e,resource_first,en,COMPLETES,COMPLETES,89.0,2,candidates=0 feasible=0 best_net=None
+operations_manager,5,rst_demo_org_f->dem_demo_org_f,resource_first,en,COMPLETES,COMPLETES,89.3,2,candidates=33 feasible=13 best_net=6675.0
+operations_manager,6,rst_demo_org_g->dem_demo_org_g,resource_first,en,COMPLETES,COMPLETES,95.8,2,candidates=33 feasible=13 best_net=6675.0
+operations_manager,7,rst_demo_org_h->dem_demo_org_h1,resource_first,en,COMPLETES,COMPLETES,89.9,2,candidates=33 feasible=13 best_net=6675.0
+operations_manager,8,rst_demo_org_hdpe->dem_demo_org_h2,resource_first,en,COMPLETES,COMPLETES,89.0,2,candidates=33 feasible=13 best_net=6675.0
+operations_manager,9,rst_demo_org_alu->dem_demo_org_h3,resource_first,en,COMPLETES,COMPLETES,82.0,2,candidates=11 feasible=0 best_net=None
+operations_manager,10,rst_demo_org_c->dem_demo_org_hdpeB,resource_first,en,COMPLETES,COMPLETES,93.5,2,candidates=33 feasible=11 best_net=6675.0
+procurement_manager,1,rst_demo_org_alu->dem_demo_org_c,resource_first,en,COMPLETES,COMPLETES,72.9,2,candidates=11 feasible=0 best_net=None
+procurement_manager,2,rst_demo_org_c->dem_demo_org_d,demand_first,en,COMPLETES,COMPLETES,153.2,2,candidates=19 feasible=5 best_net=625.0
+procurement_manager,3,rst_demo_org_d->dem_demo_org_direct,resource_first,en,COMPLETES,COMPLETES,88.9,2,candidates=33 feasible=0 best_net=None
+procurement_manager,4,rst_demo_org_e->dem_demo_org_e,demand_first,en,COMPLETES,COMPLETES,82.9,2,candidates=19 feasible=5 best_net=625.0
+procurement_manager,5,rst_demo_org_f->dem_demo_org_f,resource_first,en,COMPLETES,COMPLETES,89.4,2,candidates=33 feasible=13 best_net=6675.0
+procurement_manager,6,rst_demo_org_g->dem_demo_org_g,demand_first,en,COMPLETES,COMPLETES,85.3,2,candidates=19 feasible=5 best_net=2200.0
+procurement_manager,7,rst_demo_org_h->dem_demo_org_h1,resource_first,en,COMPLETES,COMPLETES,91.4,2,candidates=33 feasible=13 best_net=6675.0
+procurement_manager,8,rst_demo_org_hdpe->dem_demo_org_h2,demand_first,en,COMPLETES,COMPLETES,78.7,2,candidates=19 feasible=4 best_net=6100.0
+procurement_manager,9,rst_demo_org_alu->dem_demo_org_h3,resource_first,en,COMPLETES,COMPLETES,77.5,2,candidates=11 feasible=0 best_net=None
+procurement_manager,10,rst_demo_org_c->dem_demo_org_hdpeB,demand_first,en,COMPLETES,COMPLETES,81.1,2,candidates=19 feasible=5 best_net=1150.0
+recycling_operator,1,rst_demo_org_alu->dem_demo_org_c,resource_first,en,DECISION_EXPLAINED,COMPLETES,67.8,2,candidates=11 feasible=0 blockers=25
+recycling_operator,2,rst_demo_org_c->dem_demo_org_d,resource_first,en,DECISION_EXPLAINED,COMPLETES,88.7,2,candidates=33 feasible=11 blockers=40
+recycling_operator,3,rst_demo_org_d->dem_demo_org_direct,resource_first,en,DECISION_EXPLAINED,COMPLETES,112.2,2,candidates=33 feasible=0 blockers=100
+recycling_operator,4,rst_demo_org_e->dem_demo_org_e,resource_first,en,DECISION_EXPLAINED,COMPLETES,70.6,2,candidates=0 feasible=0 blockers=1
+recycling_operator,5,rst_demo_org_f->dem_demo_org_f,resource_first,en,DECISION_EXPLAINED,COMPLETES,88.1,2,candidates=33 feasible=13 blockers=35
+recycling_operator,6,rst_demo_org_g->dem_demo_org_g,resource_first,en,DECISION_EXPLAINED,COMPLETES,106.6,2,candidates=33 feasible=13 blockers=35
+recycling_operator,7,rst_demo_org_h->dem_demo_org_h1,resource_first,en,DECISION_EXPLAINED,COMPLETES,94.6,2,candidates=33 feasible=13 blockers=31
+recycling_operator,8,rst_demo_org_hdpe->dem_demo_org_h2,resource_first,en,DECISION_EXPLAINED,COMPLETES,95.5,2,candidates=33 feasible=13 blockers=31
+recycling_operator,9,rst_demo_org_alu->dem_demo_org_h3,resource_first,en,DECISION_EXPLAINED,COMPLETES,79.8,2,candidates=11 feasible=0 blockers=25
+recycling_operator,10,rst_demo_org_c->dem_demo_org_hdpeB,resource_first,en,DECISION_EXPLAINED,COMPLETES,98.9,2,candidates=33 feasible=11 blockers=40
+waste_supervisor,1,rst_demo_org_alu->dem_demo_org_c,resource_first,en,EXPLANATION_PRESENT,COMPLETES,75.9,2,blockers=25 feasible=0
+waste_supervisor,2,rst_demo_org_c->dem_demo_org_d,resource_first,en,EXPLANATION_PRESENT,COMPLETES,88.7,2,blockers=40 feasible=11
+waste_supervisor,3,rst_demo_org_d->dem_demo_org_direct,resource_first,en,EXPLANATION_PRESENT,COMPLETES,87.6,2,blockers=100 feasible=0
+waste_supervisor,4,rst_demo_org_e->dem_demo_org_e,resource_first,en,EXPLANATION_PRESENT,COMPLETES,60.4,2,blockers=1 feasible=0
+waste_supervisor,5,rst_demo_org_f->dem_demo_org_f,resource_first,en,EXPLANATION_PRESENT,COMPLETES,91.5,2,blockers=35 feasible=13
+waste_supervisor,6,rst_demo_org_g->dem_demo_org_g,resource_first,en,EXPLANATION_PRESENT,COMPLETES,92.3,2,blockers=35 feasible=13
+waste_supervisor,7,rst_demo_org_h->dem_demo_org_h1,resource_first,en,EXPLANATION_PRESENT,COMPLETES,90.2,2,blockers=31 feasible=13
+waste_supervisor,8,rst_demo_org_hdpe->dem_demo_org_h2,resource_first,en,EXPLANATION_PRESENT,COMPLETES,85.9,2,blockers=31 feasible=13
+waste_supervisor,9,rst_demo_org_alu->dem_demo_org_h3,resource_first,en,EXPLANATION_PRESENT,COMPLETES,81.8,2,blockers=25 feasible=0
+waste_supervisor,10,rst_demo_org_c->dem_demo_org_hdpeB,resource_first,en,EXPLANATION_PRESENT,COMPLETES,92.7,2,blockers=40 feasible=11
+date_processor,1,rst_demo_org_alu->dem_demo_org_c,resource_first,en,COMPLETES,COMPLETES,77.3,2,candidates=11 feasible=0 best_net=None
+date_processor,2,rst_demo_org_c->dem_demo_org_d,resource_first,en,COMPLETES,COMPLETES,88.8,2,candidates=33 feasible=11 best_net=6675.0
+date_processor,3,rst_demo_org_d->dem_demo_org_direct,resource_first,en,COMPLETES,COMPLETES,88.1,2,candidates=33 feasible=0 best_net=None
+date_processor,4,rst_demo_org_e->dem_demo_org_e,resource_first,en,COMPLETES,COMPLETES,94.7,2,candidates=0 feasible=0 best_net=None
+date_processor,5,rst_demo_org_f->dem_demo_org_f,resource_first,en,COMPLETES,COMPLETES,93.8,2,candidates=33 feasible=13 best_net=6675.0
+date_processor,6,rst_demo_org_g->dem_demo_org_g,resource_first,en,COMPLETES,COMPLETES,87.1,2,candidates=33 feasible=13 best_net=6675.0
+date_processor,7,rst_demo_org_h->dem_demo_org_h1,resource_first,en,COMPLETES,COMPLETES,90.0,2,candidates=33 feasible=13 best_net=6675.0
+date_processor,8,rst_demo_org_hdpe->dem_demo_org_h2,resource_first,en,COMPLETES,COMPLETES,93.1,2,candidates=33 feasible=13 best_net=6675.0
+date_processor,9,rst_demo_org_alu->dem_demo_org_h3,resource_first,en,COMPLETES,COMPLETES,65.6,2,candidates=11 feasible=0 best_net=None
+date_processor,10,rst_demo_org_c->dem_demo_org_hdpeB,resource_first,en,COMPLETES,COMPLETES,79.2,2,candidates=33 feasible=11 best_net=6675.0
+financial_controller,1,rst_demo_org_alu->dem_demo_org_c,resource_first,en,ECONOMICS_PRESENT,COMPLETES,84.3,2,best_net=None
+financial_controller,2,rst_demo_org_c->dem_demo_org_d,resource_first,en,ECONOMICS_PRESENT,COMPLETES,85.5,2,best_net=6675.0
+financial_controller,3,rst_demo_org_d->dem_demo_org_direct,resource_first,en,ECONOMICS_PRESENT,COMPLETES,89.6,2,best_net=None
+financial_controller,4,rst_demo_org_e->dem_demo_org_e,resource_first,en,ECONOMICS_PRESENT,COMPLETES,68.0,2,best_net=None
+financial_controller,5,rst_demo_org_f->dem_demo_org_f,resource_first,en,ECONOMICS_PRESENT,COMPLETES,96.0,2,best_net=6675.0
+financial_controller,6,rst_demo_org_g->dem_demo_org_g,resource_first,en,ECONOMICS_PRESENT,COMPLETES,98.6,2,best_net=6675.0
+financial_controller,7,rst_demo_org_h->dem_demo_org_h1,resource_first,en,ECONOMICS_PRESENT,COMPLETES,88.1,2,best_net=6675.0
+financial_controller,8,rst_demo_org_hdpe->dem_demo_org_h2,resource_first,en,ECONOMICS_PRESENT,COMPLETES,103.3,2,best_net=6675.0
+financial_controller,9,rst_demo_org_alu->dem_demo_org_h3,resource_first,en,ECONOMICS_PRESENT,COMPLETES,277.6,2,best_net=None
+financial_controller,10,rst_demo_org_c->dem_demo_org_hdpeB,resource_first,en,ECONOMICS_PRESENT,COMPLETES,133.2,2,best_net=6675.0
+logistics_coordinator,1,rst_demo_org_alu->dem_demo_org_c,resource_first,en,FREIGHT_SENSITIVE,COMPLETES,84.2,4,net low-freight=None high-freight=None
+logistics_coordinator,2,rst_demo_org_c->dem_demo_org_d,resource_first,en,FREIGHT_SENSITIVE,COMPLETES,92.6,4,net low-freight=6675.0 high-freight=2506525.0
+logistics_coordinator,3,rst_demo_org_d->dem_demo_org_direct,resource_first,en,FREIGHT_SENSITIVE,COMPLETES,1261.6,4,net low-freight=None high-freight=None
+logistics_coordinator,4,rst_demo_org_e->dem_demo_org_e,resource_first,en,FREIGHT_SENSITIVE,COMPLETES,1545.3,4,net low-freight=None high-freight=None
+logistics_coordinator,5,rst_demo_org_f->dem_demo_org_f,resource_first,en,FREIGHT_SENSITIVE,COMPLETES,85.5,4,net low-freight=6675.0 high-freight=5005800.0
+logistics_coordinator,6,rst_demo_org_g->dem_demo_org_g,resource_first,en,FREIGHT_SENSITIVE,COMPLETES,87.1,4,net low-freight=6675.0 high-freight=5005800.0
+logistics_coordinator,7,rst_demo_org_h->dem_demo_org_h1,resource_first,en,FREIGHT_SENSITIVE,COMPLETES,99.9,4,net low-freight=6675.0 high-freight=5005800.0
+logistics_coordinator,8,rst_demo_org_hdpe->dem_demo_org_h2,resource_first,en,FREIGHT_SENSITIVE,COMPLETES,91.0,4,net low-freight=6675.0 high-freight=5005800.0
+logistics_coordinator,9,rst_demo_org_alu->dem_demo_org_h3,resource_first,en,FREIGHT_SENSITIVE,COMPLETES,99.4,4,net low-freight=None high-freight=None
+logistics_coordinator,10,rst_demo_org_c->dem_demo_org_hdpeB,resource_first,en,FREIGHT_SENSITIVE,COMPLETES,93.6,4,net low-freight=6675.0 high-freight=2506525.0
+sustainability_manager,1,rst_demo_org_alu->dem_demo_org_c,resource_first,en,PROVENANCE_PRESENT,COMPLETES,80.4,2,"provenance + knowledge revision present, no fabricated carbon metric"
+sustainability_manager,2,rst_demo_org_c->dem_demo_org_d,resource_first,en,PROVENANCE_PRESENT,COMPLETES,91.3,2,"provenance + knowledge revision present, no fabricated carbon metric"
+sustainability_manager,3,rst_demo_org_d->dem_demo_org_direct,resource_first,en,PROVENANCE_PRESENT,COMPLETES,83.8,2,"provenance + knowledge revision present, no fabricated carbon metric"
+sustainability_manager,4,rst_demo_org_e->dem_demo_org_e,resource_first,en,PROVENANCE_PRESENT,COMPLETES,75.3,2,"provenance + knowledge revision present, no fabricated carbon metric"
+sustainability_manager,5,rst_demo_org_f->dem_demo_org_f,resource_first,en,PROVENANCE_PRESENT,COMPLETES,92.9,2,"provenance + knowledge revision present, no fabricated carbon metric"
+sustainability_manager,6,rst_demo_org_g->dem_demo_org_g,resource_first,en,PROVENANCE_PRESENT,COMPLETES,89.5,2,"provenance + knowledge revision present, no fabricated carbon metric"
+sustainability_manager,7,rst_demo_org_h->dem_demo_org_h1,resource_first,en,PROVENANCE_PRESENT,COMPLETES,103.0,2,"provenance + knowledge revision present, no fabricated carbon metric"
+sustainability_manager,8,rst_demo_org_hdpe->dem_demo_org_h2,resource_first,en,PROVENANCE_PRESENT,COMPLETES,91.8,2,"provenance + knowledge revision present, no fabricated carbon metric"
+sustainability_manager,9,rst_demo_org_alu->dem_demo_org_h3,resource_first,en,PROVENANCE_PRESENT,COMPLETES,81.3,2,"provenance + knowledge revision present, no fabricated carbon metric"
+sustainability_manager,10,rst_demo_org_c->dem_demo_org_hdpeB,resource_first,en,PROVENANCE_PRESENT,COMPLETES,104.8,2,"provenance + knowledge revision present, no fabricated carbon metric"
+arabic_first_customer,1,rst_demo_org_alu->dem_demo_org_c,resource_first,ar,ARABIC_RTL,COMPLETES,89.7,3,rtl=True
+arabic_first_customer,2,rst_demo_org_c->dem_demo_org_d,resource_first,ar,ARABIC_RTL,COMPLETES,100.1,3,rtl=True
+arabic_first_customer,3,rst_demo_org_d->dem_demo_org_direct,resource_first,ar,ARABIC_RTL,COMPLETES,95.8,3,rtl=True
+arabic_first_customer,4,rst_demo_org_e->dem_demo_org_e,resource_first,ar,ARABIC_RTL,COMPLETES,98.6,3,rtl=True
+arabic_first_customer,5,rst_demo_org_f->dem_demo_org_f,resource_first,ar,ARABIC_RTL,COMPLETES,101.6,3,rtl=True
+arabic_first_customer,6,rst_demo_org_g->dem_demo_org_g,resource_first,ar,ARABIC_RTL,COMPLETES,122.9,3,rtl=True
+arabic_first_customer,7,rst_demo_org_h->dem_demo_org_h1,resource_first,ar,ARABIC_RTL,COMPLETES,113.5,3,rtl=True
+arabic_first_customer,8,rst_demo_org_hdpe->dem_demo_org_h2,resource_first,ar,ARABIC_RTL,COMPLETES,133.3,3,rtl=True
+arabic_first_customer,9,rst_demo_org_alu->dem_demo_org_h3,resource_first,ar,ARABIC_RTL,COMPLETES,88.1,3,rtl=True
+arabic_first_customer,10,rst_demo_org_c->dem_demo_org_hdpeB,resource_first,ar,ARABIC_RTL,COMPLETES,87.7,3,rtl=True

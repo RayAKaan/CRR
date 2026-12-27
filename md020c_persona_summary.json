@@ -1,0 +1,19 @@
+{
+  "attempts": 100,
+  "completed": 100,
+  "completion_rate": 1.0,
+  "per_persona_completed": {
+    "small_factory_owner": 10,
+    "operations_manager": 10,
+    "procurement_manager": 10,
+    "recycling_operator": 10,
+    "waste_supervisor": 10,
+    "date_processor": 10,
+    "financial_controller": 10,
+    "logistics_coordinator": 10,
+    "sustainability_manager": 10,
+    "arabic_first_customer": 10
+  },
+  "wall_seconds": 15.9,
+  "classification": "AUTOMATED deterministic qualification - NOT human usability research"
+}

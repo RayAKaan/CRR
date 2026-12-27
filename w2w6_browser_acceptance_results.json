@@ -1,0 +1,248 @@
+{
+  "base_url": "http://127.0.0.1:8390",
+  "browser": "msedge",
+  "results": [
+    {
+      "check": "W2: login page loads",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W2: redirects to dashboard",
+      "passed": true,
+      "detail": "http://127.0.0.1:8390/workspace"
+    },
+    {
+      "check": "W2: dashboard tenant shown",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W2: genesis section loads",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W2: discovery session created",
+      "passed": true,
+      "detail": "sess_b4635576"
+    },
+    {
+      "check": "W2: session run",
+      "passed": true,
+      "detail": "url=http://127.0.0.1:8390/workspace/section/genesis?ok=ran%20session%20sess_b4635576"
+    },
+    {
+      "check": "W2: investigation budget opened",
+      "passed": true,
+      "detail": "budg_096c6731"
+    },
+    {
+      "check": "W2: budget reserve recorded",
+      "passed": true,
+      "detail": "url=http://127.0.0.1:8390/workspace/section/investigations?ok=reserved%20on%20budg_096c6731"
+    },
+    {
+      "check": "W2: qualification opened as DRAFT",
+      "passed": true,
+      "detail": "qual_3badff02"
+    },
+    {
+      "check": "W2: decisions section loads",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W2: decisions section renders (no fake commercial semantics)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W2: dashboard reload persists state",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W2: logout redirects to login",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W2: resources section readable",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W3: login page loads",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W3: redirects to dashboard",
+      "passed": true,
+      "detail": "http://127.0.0.1:8390/workspace"
+    },
+    {
+      "check": "W3: dashboard tenant shown",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W3: commercial section renders read-only held notice",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W3: no held canonical semantics adopted",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W3: execution section renders read-only held notice",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W3: commercial execution held (B1-B6 BLOCKED_DECISION)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W4: login page loads",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W4: redirects to dashboard",
+      "passed": true,
+      "detail": "http://127.0.0.1:8390/workspace"
+    },
+    {
+      "check": "W4: dashboard tenant shown",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W4: intent created",
+      "passed": true,
+      "detail": "intent_173e8588"
+    },
+    {
+      "check": "W4: monitoring watch declared and persisted",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W4: monitoring page renders (fail-closed on UNKNOWN)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W4: run assessment page loads for recalculation",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W5: login page loads",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W5: redirects to dashboard",
+      "passed": true,
+      "detail": "http://127.0.0.1:8390/workspace"
+    },
+    {
+      "check": "W5: dashboard tenant shown",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W5: invalid input yields safe error page",
+      "passed": true,
+      "detail": "url=http://127.0.0.1:8390/workspace/enter/state"
+    },
+    {
+      "check": "W5: unauthorized section access denied (redirect to login)",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W5-relogin: login page loads",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W5-relogin: redirects to dashboard",
+      "passed": true,
+      "detail": "http://127.0.0.1:8390/workspace"
+    },
+    {
+      "check": "W5-relogin: dashboard tenant shown",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W5: session recovery - dashboard loads after relogin",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W5: browser console integrity on sections page",
+      "passed": true,
+      "detail": "[]"
+    },
+    {
+      "check": "W6-org1: login page loads",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W6-org1: redirects to dashboard",
+      "passed": true,
+      "detail": "http://127.0.0.1:8390/workspace"
+    },
+    {
+      "check": "W6-org1: dashboard tenant shown",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W6: org1 sees own resource states",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W6-org2: login page loads",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W6-org2: redirects to dashboard",
+      "passed": true,
+      "detail": "http://127.0.0.1:8390/workspace"
+    },
+    {
+      "check": "W6-org2: dashboard tenant shown",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W6: org2 does NOT see org1's resource states",
+      "passed": true,
+      "detail": "st_org1_77fa6c3c"
+    },
+    {
+      "check": "W6: org2 sees its own dashboard",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "W6: org2 evidence boundary enforced",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "passed": 48,
+  "total": 48
+}

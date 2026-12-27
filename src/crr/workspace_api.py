@@ -75,6 +75,7 @@ from crr.transaction_model import Transaction
 from crr.transformation_model import Transformation
 from crr.verification_model import VerificationRecord
 from crr.workflow_api import compute_freshness
+from crr.workspace_run_model import WorkspaceRun  # noqa: F401 - registers the table for create_all
 
 router = APIRouter()
 
@@ -146,7 +147,8 @@ def _page(title: str, body: str, *, status_code: int = 200, mobile: bool = False
  nav {{ background: #1c2330; padding: 8px 16px; }}
  nav a {{ color: #cfe3ff; margin-right: 14px; text-decoration: none; }}
  main {{ padding: 16px 24px; max-width: 1100px; }}
- table {{ border-collapse: collapse; background: #fff; margin: 8px 0; }}
+ table {{ border-collapse: collapse; background: #fff; margin: 8px 0;
+  display: block; overflow-x: auto; max-width: 100%; }}
  th, td {{ border: 1px solid #d4d9e0; padding: 4px 8px; font-size: 13px; text-align: left; }}
  th {{ background: #eceff3; }}
  .card {{ background: #fff; border: 1px solid #d4d9e0; border-radius: 6px;
@@ -161,7 +163,8 @@ def _page(title: str, body: str, *, status_code: int = 200, mobile: bool = False
  pre {{ background: #eceff3; padding: 8px; overflow-x: auto; font-size: 12px; }}
 </style></head><body>
 <div class="banner">{_esc(BANNER)}</div>
-<nav><a href="/workspace">Dashboard</a><a href="/workspace/datasets">Datasets</a>
+<nav><a href="/workspace">Dashboard</a><a href="/workspace/value-scan">Value Scan</a>
+<a href="/workspace/datasets">Datasets</a>
 <a href="/workspace/enter">Enter synthetic data</a><a href="/workspace/run">Run assessment</a>
 <a href="/workspace/coordination">Coordination</a><a href="/workspace/knowledge">Knowledge</a>
 <a href="/workspace/qualifications">Qualifications</a><a href="/workspace/logout">Sign out</a></nav>
@@ -213,12 +216,62 @@ def _require(request: Request, session: Session):
     return principal, None
 
 
-def _runs(request: Request) -> dict:
-    store = getattr(request.app.state, "workspace_runs", None)
-    if store is None:
-        store = {}
-        request.app.state.workspace_runs = store
-    return store
+def _save_run(
+    session: Session,
+    principal,
+    *,
+    data: dict[str, Any],
+    mode: str,
+    subject_id: str | None,
+    now: datetime,
+) -> str:
+    """Persist a saved assessment run durably (append-only, tenant-scoped).
+
+    Reuses the application's PostgreSQL/SQLite persistence rather than
+    process-local state, so a saved run and its report survive a restart.
+    """
+    run_id = uuid4().hex[:16]
+    session.add(
+        WorkspaceRun(
+            id=run_id,
+            organization_id=principal.organization_id,
+            created_by=principal.actor_id,
+            mode=mode,
+            subject_id=subject_id,
+            payload=data,
+            created_at=now,
+        )
+    )
+    # keep a bounded history per tenant (oldest evicted beyond MAX_STORED_RUNS)
+    stale_ids = session.scalars(
+        select(WorkspaceRun.id)
+        .where(WorkspaceRun.organization_id == principal.organization_id)
+        .order_by(WorkspaceRun.created_at.desc())
+        .offset(MAX_STORED_RUNS)
+    ).all()
+    for stale in stale_ids:
+        session.delete(session.get(WorkspaceRun, stale))
+    session.commit()
+    return run_id
+
+
+def _get_run(session: Session, principal, run_id: str) -> dict[str, Any] | None:
+    """Tenant-scoped load of a saved run, in the historical dict shape."""
+    row = session.scalar(
+        select(WorkspaceRun).where(
+            WorkspaceRun.organization_id == principal.organization_id,
+            WorkspaceRun.id == run_id,
+        )
+    )
+    if row is None:
+        return None
+    return {
+        "data": row.payload,
+        "created_at": row.created_at.isoformat(),
+        "organization_id": row.organization_id,
+        "mode": row.mode,
+        "subject_id": row.subject_id,
+    }
 
 
 def _demo_location(session: Session, org_id: str, actor_id: str) -> str:
@@ -1528,17 +1581,14 @@ async def run_post(
         "records_available_for_consideration": records_available,
         "records_scanned": records_scanned,
     }
-    run_id = uuid4().hex[:16]
-    store = _runs(request)
-    store[run_id] = {
-        "data": data,
-        "created_at": now.isoformat(),
-        "organization_id": principal.organization_id,
-        "mode": mode,
-        "subject_id": resource_state_id if mode == "resource_first" else demand_id,
-    }
-    while len(store) > MAX_STORED_RUNS:
-        store.pop(next(iter(store)))
+    run_id = _save_run(
+        session,
+        principal,
+        data=data,
+        mode=mode,
+        subject_id=resource_state_id if mode == "resource_first" else demand_id,
+        now=now,
+    )
     return RedirectResponse(f"/workspace/runs/{run_id}", status_code=303)
 
 
@@ -1608,11 +1658,11 @@ def run_results(
     principal, redirect = _require(request, session)
     if redirect is not None:
         return redirect
-    run = _runs(request).get(run_id)
+    run = _get_run(session, principal, run_id)
     if run is None or run["organization_id"] != principal.organization_id:
         return _page(
             "Run not found",
-            "<p>No such run in your tenant (runs are in-memory).</p>",
+            "<p>No such run in your tenant.</p>",
             status_code=404,
         )
     data = run["data"]
@@ -1716,7 +1766,7 @@ def run_export_json(
     principal, redirect = _require(request, session)
     if redirect is not None:
         return redirect
-    run = _runs(request).get(run_id)
+    run = _get_run(session, principal, run_id)
     if run is None or run["organization_id"] != principal.organization_id:
         return Response(
             json.dumps(
@@ -1748,7 +1798,7 @@ def run_export_csv(
     principal, redirect = _require(request, session)
     if redirect is not None:
         return redirect
-    run = _runs(request).get(run_id)
+    run = _get_run(session, principal, run_id)
     if run is None or run["organization_id"] != principal.organization_id:
         return Response("run not found in your tenant", status_code=404)
     data = run["data"]

@@ -72,3 +72,21 @@ registry for disconnected controls (P20-02).
 - P20-04: W1 browser journey verified 12/12 PASS (UI dataset load, real assessment, reload persistence) - commit bf5bae9.
 - P20-10: deterministic performance scaling 10..100000 records executed, 0 errors - commit 814d9fc.
 - Pending: P20-06 process-level worker experiments (Docker daemon was down), W2-W6, scientific A-G evaluation, P20-11 final acceptance.
+
+## Update (P20-06 + acceptance)
+- P20-06: process-level worker experiments 7/7 PASS against PostgreSQL (commit 2ca98bf); evidence p20_worker_experiments.json.
+- Defect fixed: date-fragile offer fixture (hardcoded valid_until 2026-12-15); now relative and bounded within the opportunity window (1ced7c3). crr_ctl worker kinds now include MONITORING_REASSESSMENT.
+- MD020_FINAL_REPORT.md records the incremental acceptance matrix (A-R sections) with honest PARTIAL statuses.
+- Next operations: W2-W6 browser assertions; scientific A-G evaluation with pinned revision; final full regression; regenerate recovery bundle; MD020_FINAL_REPORT final pass.
+
+## Update (continuation session: W2-W6 + science)
+- P20-04: W2-W6 browser journeys executed with Playwright+Edge: lc15_browser_w2_w6.py -> 48/48 checks PASS (w2w6_browser_acceptance_results.json). W1 remains 12/12. W3 commercial execution stays BLOCKED_DECISION (B1-B6) - the held/read-only surface and denial are asserted, no held semantics adopted.
+- Defects found+fixed in the journey harness (not product): duplicate form field names needed form-scoped selectors; HTML5 required `unit` field was unfilled.
+- P20-10: model identity pinned: Qwen/Qwen2.5-0.5B-Instruct revision 7ae557604adf67be50417f59c2c2f167def9a775 (cached, offline), transformers 5.27.0, torch 2.15.0+cpu, CPU fp16, 16 GB RAM. Loopback inference server (scripts/inference_server.py @127.0.0.1:8765) executes the generative arms. Arm C/D now run real inference with resumable per-case checkpoints (benchmarks/results/p20_generative_progress.json). Deterministic arms A,B,E,F,G EXECUTED (benchmarks/results/p20_scientific_A_G.json). Population digest 94278b7a… matches the frozen record.
+- P20-07: demand PATCH now schedules DEMAND_REVISION reassessment via the same secondary-transaction pattern as resource changes.
+- Baseline regression on this host: 673 non-PG passed + 25 PG passed, 1 PG test fails only because pg_dump is absent from the Windows PATH (environment, not product), 9 skipped.
+
+## Resume note (after 85c2e18)
+- Repository advanced with authorized frontend integration commits (a01ac06..93e3e29): supplied CRR Routing UI served at /, SPA no-store caching, semantic route-state tokens; plus a WIP preservation commit for uncommitted static/handoff artifacts.
+- Next operation: complete W2-W6 browser assertions, scientific A-G evaluation, final regression, fresh recovery bundle.
+- No founder decision outstanding beyond B1-B6.
