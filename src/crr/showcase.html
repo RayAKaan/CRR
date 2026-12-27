@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="@LANG@" dir="@DIR@">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CRR · [[Industrial resource routing|توجيه الموارد الصناعية]]</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f1ea;color:#171a17;font:17px/1.5 Arial,sans-serif}
+a{color:inherit;text-decoration:none}button,select{font:inherit;color:inherit;cursor:pointer}
+button,a,select{touch-action:manipulation}button{border:0;background:none;padding:10px}
+:focus-visible{outline:3px solid #d95b20;outline-offset:4px}
+header,main,footer{width:min(92%,1440px);margin:auto}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:20px}
+header{height:84px;border-bottom:1px solid #bbbcb3}nav{font-size:15px}nav a{padding:10px 0}
+.brand{font:bold 30px Arial;letter-spacing:-2px;direction:ltr;display:flex;align-items:center;gap:10px}
+.brand:before{content:"";width:28px;height:24px;background:linear-gradient(135deg,#b8481a 42%,transparent 42% 55%,#b8481a 55%);transform:skew(-12deg)}
+#intro{display:grid;grid-template-columns:41% 59%;align-items:center;min-height:67vh;padding-block:5vh}
+small,.mono{font:13px/1.5 Consolas,monospace;letter-spacing:.05em;text-transform:uppercase}
+small{color:#95411d}h1,h2,p{margin:0}h1{font-size:clamp(56px,6.6vw,108px);line-height:.99;letter-spacing:-.07em;font-weight:500;margin:26px 0}
+h2{font-size:clamp(32px,3.8vw,64px);line-height:1.06;letter-spacing:-.05em;font-weight:500}
+p{max-width:44ch;color:#48514a}#intro p{font-size:clamp(18px,1.5vw,23px)}
+.cta{display:inline-block;margin-top:28px;background:#153e37;color:white;padding:15px 24px;border-radius:4px}
+.cta:hover{background:#964122}svg{display:block;width:100%;overflow:visible}
+figure{margin:0;position:relative}figcaption{text-align:center;color:#545b53}
+#lab{background:#112f2c;color:#fbf6ec;padding:clamp(18px,3vw,52px);scroll-margin-top:12px}
+#lab small{color:#ffb284}#lab p{color:#d2dfd9}#lab h2{margin:14px 0 30px}
+.controls,.choices,.values{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+select{display:block;background:#204540;width:100%;padding:12px;border:1px solid #78958d;border-radius:3px;margin-top:8px}
+label{font-size:16px}.values{margin-top:30px;border-block:1px solid #54706a;padding-block:22px}
+b{font:500 clamp(28px,3.8vw,60px)/1.3 Arial;display:block;direction:ltr;unicode-bidi:isolate}
+.values div:nth-child(2) b{color:#ffac78}#why{font-size:21px;max-width:78ch;margin-block:22px}
+#routes{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+article{border-inline-start:3px solid #849590;padding-inline:16px}article.on{border-color:#ff9253}
+article span{display:block;color:#c6d5cf;font-size:15px}article.on span{color:#ffb284}
+#lab .line{margin-top:24px;flex-wrap:wrap}button{text-decoration:underline;text-underline-offset:4px}
+#work{padding:72px 0}.choices{margin-top:36px}.choices a{border-top:1px solid;padding-top:20px;font-size:23px}
+.choices a:hover,nav a:hover{color:#9b411c}.choices p{font-size:16px;margin-top:10px}
+footer{border-top:1px solid #bbbcb3;padding:22px 0 44px;font-size:14px}
+[dir=rtl] :is(h1,h2,.mono,small){letter-spacing:0;line-height:1.32;font-family:Arial,sans-serif}
+[dir=rtl] b{text-align:right}.active{stroke:#bf4815;stroke-width:5;stroke-dasharray:10 5;animation:run 1s linear infinite}
+@keyframes run{to{stroke-dashoffset:-30}}@media(prefers-reduced-motion:reduce){.active{animation:none}}
+@media(max-width:850px){#intro{grid-template-columns:1fr;padding:36px 0}h1{font-size:clamp(44px,10vw,72px)}
+figure{max-width:640px;margin:20px auto 0}header{height:70px}nav{gap:14px}nav a:first-child{display:none}
+.controls,.choices,#routes{grid-template-columns:1fr}.values{gap:10px;font-size:14px}b{font-size:clamp(21px,5vw,36px)}
+#why{font-size:18px}.choices{gap:28px}#lab .line{gap:8px}#lab{margin-inline:-2%}}
+@media(max-width:430px){.values{grid-template-columns:1fr}.values div{display:flex;align-items:center;justify-content:space-between;gap:8px}}
+#tour{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:26px}
+#tour button{text-decoration:none;border:1px solid #78958d;border-radius:4px;font-size:15px}
+#tour button[aria-pressed=true]{background:#f3f1ea;color:#112f2c}
+@media(max-width:540px){#tour{display:grid;grid-template-columns:1fr 1fr}}
+</style>
+<header><a class="brand" href="#intro">CRR</a><nav><a href="#lab">[[Try the demo|جرّب المحاكاة]]</a>
+<a id="lang" href="[[/?ar=1|/]]" lang="[[ar|en]]">[[العربية|English]]</a>
+<a href="#work">[[Workspace|مساحة العمل]] ↗</a></nav></header>
+<main>
+<section id="intro">
+<div><small>01 / [[The invisible economy|الاقتصاد الخفي]]</small>
+<h1>[[Find the next use for your materials.|اكتشف الاستخدام التالي لموادك.]]</h1>
+<p>[[CRR compares where your materials could go, who could use them and what’s left after processing and freight.|يقارن CRR بين وجهات المواد ومن يمكنه استخدامها وما يتبقى من قيمتها بعد المعالجة والنقل.]]</p>
+<a class="cta" href="#lab">[[Run the network|جرّب الشبكة]] &nbsp; ↓</a></div>
+<figure>
+<svg viewBox="0 0 720 525" role="img" aria-label="[[Three sources connected to two processing plants. Selected routes are listed below.|ثلاثة مصادر تتصل بمنشأتين للمعالجة. المسارات المختارة مذكورة أدناه.]]">
+<defs>
+<pattern id="grid" width="64" height="32" patternUnits="userSpaceOnUse"><path d="M0 16L32 0 64 16 32 32Z" fill="none" stroke="#d1cfc4" stroke-width=".7"/></pattern>
+<pattern id="rib" width="5" height="6" patternUnits="userSpaceOnUse"><path d="M0 0V6" stroke="#454e48"/></pattern>
+<g id="shed" stroke="#46504a" stroke-width="1.3" stroke-linejoin="round">
+<path d="M-64 0V-44L0-12V32Z" fill="#909790"/><path d="M0 32V-12L48-36V8Z" fill="#d9d9cd"/>
+<path d="M-64-44L-16-68 48-36 0-12Z" fill="#fffdf5"/><path d="M-64 0V-44L0-12V32Z" fill="url(#rib)"/>
+<path d="M10 27V2L29-8V17Z" fill="#303d38"/><path d="M-57-31L-6-6V3L-57-22Z" fill="#34423b"/>
+<path d="M-50-51L14-19M-39-56L25-24M-28-62L36-30" stroke="#b2b4a9"/></g>
+<g id="tank" stroke="#525952"><path d="M-16 0V-70H16V0A16 7 0 0 1-16 0" fill="#c5c7bd"/>
+<path d="M-16 0V-70H-6V6Q-16 4-16 0" fill="#838c85" stroke="none"/><ellipse cy="-70" rx="16" ry="7" fill="#fcfaf3"/>
+<path d="M-16-16a16 7 0 0 0 32 0M-16-56a16 7 0 0 0 32 0" fill="none"/></g>
+<g id="works"><path d="M-100 0L0-50 100 0 0 50Z" fill="#b9bdb4" stroke="#737b74"/>
+<use href="#tank" x="-47" y="-8"/><use href="#tank" x="-14" y="-24"/><use href="#shed" x="31" y="-2"/>
+<path d="M-80 0L-33 24M-72-4L-25 20" stroke="#fffdf4" stroke-width="3"/></g>
+</defs>
+<path d="M8 264L359 78 710 251 352 499Z" fill="url(#grid)"/>
+<path d="M190 85q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(0 0)"/>
+<path d="M190 90q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(1.6 0)"/>
+<path d="M190 95q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(3.2 0)"/>
+<path d="M190 100q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(4.800000000000001 0)"/>
+<path d="M190 105q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(6.4 0)"/>
+<path d="M190 110q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(8 0)"/>
+<path d="M190 115q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(9.600000000000001 0)"/>
+<path d="M190 120q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(11.200000000000001 0)"/>
+<path d="M190 125q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(12.8 0)"/>
+<path d="M190 130q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(14.4 0)"/>
+<path d="M190 135q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(16 0)"/>
+<path d="M190 140q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(17.6 0)"/>
+<path d="M190 145q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(19.200000000000003 0)"/>
+<path d="M190 150q110 -96 230 -48t267 50" fill="none" stroke="#c9ae83" opacity=".55" transform="translate(20.8 0)"/>
+<g fill="none" stroke="#cbc9bd" stroke-width="8" stroke-linejoin="round">
+<path id="B" d="M123 186L264 257 491 143"/><path id="C" d="M174 335L327 258 548 369"/>
+<path id="D" d="M344 449L477 382 508 398 548 369"/>
+<path id="A" d="M174 335L444 200 406 181 491 143M123 186L226 134 361 201 406 181"/></g>
+<use href="#works" x="515" y="132"/><use href="#works" x="575" y="361"/>
+<use href="#shed" x="124" y="175"/><use href="#shed" x="177" y="319"/><use href="#shed" x="339" y="435"/>
+<g fill="#192c27" font-size="20" text-anchor="middle" font-weight="bold">
+<text x="124" y="234">[[Concrete|خرسانة]]</text><text x="174" y="384">[[Stone|حجر]]</text>
+<text x="339" y="500">[[Paper|ورق]]</text><text x="530" y="214">P1</text><text x="581" y="444">P2</text></g>
+</svg>
+<figcaption class="mono">[[3 batches × 12 t · 2 plants · 4 bids|٣ دفعات × ١٢ طنًا · منشأتان · ٤ عروض]]</figcaption>
+</figure></section>
+<section id="lab">
+<small>02 / [[Synthetic demonstration · 26 Dec 2026|محاكاة افتراضية · ٢٦ ديسمبر ٢٠٢٦]]</small>
+<h2>[[Is another 12 tonnes worth it?|ما قيمة إضافة ١٢ طنًا؟]]</h2>
+<noscript>[[Enable JavaScript to compare routes.|فعّل جافاسكربت لمقارنة المسارات.]]</noscript>
+<div id="tour" role="group" aria-label="[[Guided demonstration|عرض إرشادي]]">
+<button data-scene="12/11/0.20">[[1. Compare routes|١. قارن المسارات]]</button>
+<button data-scene="24/11/0.20">[[2. Expand the plant|٢. وسّع المنشأة]]</button>
+<button data-scene="24/11/1.50">[[3. Raise freight|٣. ارفع تكلفة النقل]]</button>
+<button data-scene="24/13/1.50">[[4. Fail a quality check|٤. اختبر تراجع الجودة]]</button>
+</div>
+<div class="controls">
+<label>[[Plant 2 capacity|طاقة المنشأة الثانية]]<select id="capacity">
+<option value="0">[[Closed|مغلقة]]</option><option selected value="12">12 [[tonnes|طنًا]]</option><option value="24">24 [[tonnes|طنًا]]</option></select></label>
+<label>[[Stone fines · max 12%|المواد الناعمة في الحجر · الحد ١٢٪]]<select id="fines"><option value="11">11%</option><option value="13">13%</option></select></label>
+<label>[[Freight · SAR per t-km|النقل · ريال لكل طن كم]]<select id="haul"><option>0.20</option><option>1.50</option></select></label></div>
+<div aria-live="polite" aria-atomic="true">
+<div class="values"><div>[[Largest gain first|أكبر عائد أولًا]]<b id="greedy"></b></div>
+<div>[[CRR selection|اختيار CRR]]<b id="best"></b></div>
+<div>[[Difference|الفرق]]<b id="gain"></b></div></div>
+<p id="why"></p></div>
+<div id="routes"></div>
+<div class="line"><p>[[SAR · Modeled joint gain over current use under adverse assumptions. Excludes expansion cost. All routes require review.|ريال سعودي · عائد مشترك تقديري فوق الاستخدام الحالي في ظروف غير مواتية. لا يشمل تكلفة التوسعة. كل المسارات تحتاج إلى مراجعة.]]</p>
+<div><button id="reset">[[Reset|إعادة ضبط]]</button><a href="#intro">[[View map|عرض الخريطة]] ↑</a></div></div>
+</section>
+<section id="work"><small>03 / [[Operator workspace · Sign in|مساحة المشغّل · تسجيل الدخول]]</small>
+<h2>[[Where do you want to start?|من أين تريد أن تبدأ؟]]</h2>
+<div class="choices">
+<a href="/workspace/login?start=offer&ar=[[0|1]]">[[I have a resource|لديّ مورد]] ↗<p>[[Compare possible uses for a material.|قارن الاستخدامات الممكنة لمادة.]]</p></a>
+<a href="/workspace/login?start=need&ar=[[0|1]]">[[I need an input|أحتاج إلى مادة]] ↗<p>[[Look for inputs that fit a requirement.|ابحث عن مواد تلبي متطلباتك.]]</p></a>
+<a href="/workspace/login?network=1&ar=[[0|1]]">[[Improve my network|تحسين شبكتي]] ↗<p>[[Check shared capacity and review quotes.|تحقق من الطاقة المشتركة وراجع العروض.]]</p></a></div></section>
+</main><footer>CRR &nbsp; / &nbsp; Computational Resource Routing · [[Development preview · Fictional data only|نسخة تجريبية · بيانات افتراضية فقط]]</footer>
+<script>
+const cases=@DATA@;
+const el=id=>document.getElementById(id);
+const controls=['capacity','fines','haul'].map(el);
+const names={A:'[[Concrete + stone → P1|خرسانة وحجر ← P1]]',B:'[[Concrete → P1|خرسانة ← P1]]',C:'[[Stone → P2|حجر ← P2]]',D:'[[Paper → P2|ورق ← P2]]'};
+const format=value=>Number(value).toLocaleString('en-US');
+function render(){
+ const [cap,fines,haul]=controls.map(c=>c.value);
+ const scene=[cap,fines,haul].join('/');
+ const current=cases[scene];
+ document.querySelectorAll('[data-scene]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scene===scene));
+ const {best,greedy,gain,options}=current;
+ el('best').textContent=format(best.downside_sar);
+ el('greedy').textContent=format(greedy.downside_sar);
+ el('gain').textContent='+'+format(gain);
+ const plan=x=>x.selected.join(' + ');
+ const delta=Number(cases['24/'+fines+'/'+haul].best.downside_sar)-Number(cases['12/'+fines+'/'+haul].best.downside_sar);
+ const note=fines==='13'?'[[Stone exceeds the fines limit. Both bids using it are blocked.|يتجاوز الحجر حد المواد الناعمة، لذا يُستبعد العرضان اللذان يستخدمانه.]]':
+ haul==='1.50'?'[[Higher freight makes the pooled bid and paper bid too costly for at least one party.|ترفع تكاليف النقل تكلفة العرض المشترك وعرض الورق على طرف واحد على الأقل.]]':
+ cap==='0'?'[[Plant 2 is closed. Pooling concrete and stone keeps both moving through Plant 1.|المنشأة الثانية مغلقة. يتيح الجمع بين الخرسانة والحجر معالجتهما في المنشأة الأولى.]]':
+ cap==='12'?'[[Stone and paper compete for the same 12 tonnes at Plant 2. Stone contributes more. Try 24 tonnes.|يتنافس الحجر والورق على ١٢ طنًا في المنشأة الثانية. عائد الحجر أعلى. جرّب ٢٤ طنًا.]]':
+ '[[Plant 2 can now take paper alongside stone. |يمكن الآن معالجة الورق والحجر معًا في المنشأة الثانية. ]]';
+ el('why').textContent='[[Largest first|الأكبر أولًا]] '+plan(greedy)+' · CRR '+plan(best)+'. '+note+' [[Expansion from 12 to 24 t adds|تضيف التوسعة من ١٢ إلى ٢٤ طنًا]] '+format(delta)+' SAR.';
+ el('routes').replaceChildren();
+ for(const [id,row] of Object.entries(options)){
+  const on=best.selected.includes(id);
+  const path=el(id);
+  path.classList.toggle('active',on);
+  if(on)path.parentNode.append(path);
+  const article=document.createElement('article');
+  article.classList.toggle('on',on);
+  article.textContent=id+' / '+names[id];
+  const status=document.createElement('span');
+  status.textContent=on?'[[Selected|مختار]] · '+format(row.value)+' SAR':
+    row.status==='BLOCKED'?'[[Fines above limit|تجاوز حد المواد الناعمة]]':
+    cap==='0'&&'CD'.includes(id)?'[[Plant closed|المنشأة مغلقة]]':
+    row.status!=='ROBUST'?'[[Revise terms|مراجعة الشروط]]':
+    id==='D'?'[[No spare capacity|لا توجد طاقة متاحة]]':'[[Same batch used elsewhere|استُخدمت الدفعة في مسار آخر]]';
+  article.append(status);el('routes').append(article);
+ }
+ el('lang').href='[[/?ar=1|/]]'+'#'+scene;
+}
+const key=location.hash.slice(1);
+if(Object.hasOwn(cases,key))controls.forEach((c,i)=>c.value=key.split('/')[i]);
+controls.forEach(c=>c.onchange=render);
+function setScene(scene){
+ controls.forEach((c,i)=>c.value=scene.split('/')[i]);
+ render();
+}
+document.querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>setScene(b.dataset.scene));
+el('reset').onclick=()=>setScene('12/11/0.20');
+render();
+if(Object.hasOwn(cases,key))el('lab').scrollIntoView();
+</script></html>
