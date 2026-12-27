@@ -210,7 +210,7 @@ if __name__ == "__main__":
 
             install_monitor(app)
         try:
-            print("Synthetic data only. Open http://127.0.0.1:8396/workspace/login")
+            print("Synthetic data only. Open http://127.0.0.1:8396/")
             print("Use separate browser profiles. Temporary keys expire in two hours.")
             for role, key in keys.items():
                 print(f"{role}: {key}", flush=True)

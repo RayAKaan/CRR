@@ -707,7 +707,8 @@ def _seed_preset(session: Session, org_id: str, key: str) -> list[str]:
 
 @router.get("/workspace/login", response_class=HTMLResponse)
 def login_page(request: Request):
-    if request.query_params.get("network") == "1" and getattr(
+    start = request.query_params.get("start")
+    if (start in ("offer", "need") or request.query_params.get("network") == "1") and getattr(
         request.app.state, "network_plans", {}
     ):
         from crr.network_workspace import shell
@@ -716,6 +717,8 @@ def login_page(request: Request):
         label = "مفتاح الدخول" if ar else "API key"
         submit = "تسجيل الدخول" if ar else "Sign in"
         target = "network_ar" if ar else "network_en"
+        if start in ("offer", "need"):
+            target = start
         return shell(
             ar,
             f"""<form method="post" action="/workspace/login">
@@ -773,6 +776,8 @@ async def login_post(
         location = {
             "network_en": "/workspace/network",
             "network_ar": "/workspace/network?ar=1",
+            "offer": "/workspace/paths",
+            "need": "/workspace/market",
         }.get(form.get("destination", ""), location)
     response = RedirectResponse(location, status_code=303)
     # CP41 (MD014): HttpOnly + SameSite=Lax always; Secure when the request is
@@ -836,7 +841,13 @@ def dashboard(request: Request, session: Annotated[Session, Depends(_session_dep
     cap_rows = "".join(
         f"<tr><td>{_esc(c.id)}</td><td>{_esc(c.output_specifications)}</td></tr>" for c in caps
     )
-    body = f"""
+    choices = ""
+    if getattr(request.app.state, "network_plans", {}):
+        choices = """<div class="card"><h2>Start a review</h2>
+        <a href="/workspace/paths">I have a resource</a> ·
+        <a href="/workspace/market">I need an input</a> ·
+        <a href="/workspace/network">Improve my network</a></div>"""
+    body = f"""{choices}
 <div class="card"><h2>Demo tenant: {_esc(principal.organization_id)}</h2>
 <p class="muted">All records below are synthetic demo records in your own tenant.</p></div>
 <div class="card"><h2>Resource states</h2>
