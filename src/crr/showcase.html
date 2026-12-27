@@ -121,6 +121,34 @@ td:last-child,th:last-child{text-align:end}
 #methods{min-height:36px}
 main{background:linear-gradient(transparent 81%,var(--ink) 81%)}
 @media(max-width:460px){#split{font-size:13px}#lab p{font-size:15px}#costs{font-size:14px}}
+.delta,#ledger tr:last-child{font-size:16px;line-height:1.45;padding:9px 0;color:var(--ink)}
+.delta strong,#ledger td:last-child{white-space:nowrap}
+.delta+.delta,#uses>.delta,.evidence{border-top:1px solid var(--border)}
+#lab details[open]>summary{color:#953817}
+#lab details details{margin:12px 0;padding-top:0;border:0;font-size:14px}
+#lab details>p{font-size:16px;margin:12px 0}
+#lab #find .hint{font-size:14px;color:var(--muted)}
+#ledger tr:last-child{font-weight:bold;color:#953817}
+#uses{margin-top:14px}
+#find label{display:block;margin-top:15px}
+#sample{width:100%}
+#lab .row:first-child{position:sticky;top:0;background:var(--paper);z-index:1}
+#lab[open]{scrollbar-width:thin}
+#lab .row small{color:var(--muted)}
+#lab #balance{margin-bottom:0}
+#lab details details summary{display:inline-block;text-decoration:underline;text-underline-offset:3px;padding-block:4px}
+#lab details[open]>summary{outline-offset:2px}
+#lab .primary{margin-top:2px}
+#lab #clues{font-size:15px}
+#lab #clues[hidden]{display:none}
+#methods{padding:5px 0}
+
+#uses .delta{flex-wrap:wrap;gap:4px}
+#uses .delta strong{font-size:14px;color:#91421f}
+#lab summary{line-height:1.4}
+@media(max-height:630px) and (max-width:619px){
+ #caption{font-size:13px;line-height:1.18}footer small{font-size:12px}
+}
 </style>
 <body>
 <main>
@@ -143,8 +171,9 @@ main{background:linear-gradient(transparent 81%,var(--ink) 81%)}
 </footer>
 </main>
 <dialog id="lab" aria-labelledby="labTitle">
-<div class="row"><small>[[Fictional quotes · 26 Dec 2026|عروض افتراضية · ٢٦ ديسمبر ٢٠٢٦]]</small><button class="circle close" aria-label="[[Close|إغلاق]]">×</button></div>
-<h2 id="labTitle">[[Where does the gain come from?|من أين يأتي العائد؟]]</h2>
+<div class="row"><small>[[Illustrative case · 26 Dec 2026|مثال افتراضي · ٢٦ ديسمبر ٢٠٢٦]]</small><button class="circle close" aria-label="[[Close|إغلاق]]">×</button></div>
+<h2 id="labTitle">[[How CRR decides|كيف يختار CRR]]</h2>
+<details id="batch" name="proof"><summary>[[What does each side gain?|كم يكسب كل طرف؟]]</summary>
 <div id="split">
 <div>[[Crew earns more|زيادة دخل فريق الهدم]]<strong id="supply"></strong></div>
 <div>[[Buyer saves|وفر المشتري]]<strong id="buy"></strong></div>
@@ -154,7 +183,8 @@ main{background:linear-gradient(transparent 81%,var(--ink) 81%)}
 <details><summary>[[Check the costs|تفاصيل التكاليف]]</summary>
 <table id="costs"><tbody></tbody></table>
 </details>
-<details id="network"><summary>[[Why the biggest deal can pay less|لماذا قد يكون عائد أكبر صفقة أقل؟]]</summary>
+</details>
+<details id="network" name="proof"><summary>[[Why the biggest deal can pay less|لماذا قد يكون عائد أكبر صفقة أقل؟]]</summary>
 <p>[[Now include stone and paper. Two plants share the work. CRR compares combinations that fit their capacity and the buyers’ requirements.|ماذا لو احتاج الحجر والورق إلى معالجة أيضًا؟ قد يحول اختيار أكبر صفقة أولًا دون الجمع بين عروض أفضل.]]</p>
 <div id="inputs">
 <label>[[Plant 2 capacity|طاقة المنشأة الثانية]]<select id="capacity">
@@ -166,7 +196,28 @@ main{background:linear-gradient(transparent 81%,var(--ink) 81%)}
 <table><thead><tr><th>[[Offer|العرض]]</th><th>[[CRR’s decision|قرار CRR]]</th></tr></thead><tbody id="routes"></tbody></table>
 </div>
 <p id="fineprint">[[Values show the modeled gain for suppliers and buyers together over current use under adverse assumptions. Expansion costs are excluded. All routes require review.|القيم هي العائد الإضافي التقديري للموردين والمشترين معًا مقارنة بالاستخدام الحالي في ظروف غير مواتية. لا تشمل تكلفة التوسعة. كل مسار يحتاج إلى مراجعة.]]</p>
-<button class="link" id="reset">[[Reset|إعادة الضبط]]</button></details><button class="primary close">[[Back to story|العودة للقصة]]</button>
+<button class="link" id="reset">[[Reset|إعادة الضبط]]</button></details>
+<details id="revision" name="proof">
+<summary>[[What changes when an offer falls through?|ماذا لو تغيّر أحد العروض؟]]</summary>
+<p id="reroute"></p>
+<div class="row delta"><span>[[Original plan|الخطة الأصلية]]</span><strong id="oldValue"></strong></div>
+<div class="row delta"><span>[[Revised plan|الخطة المعدّلة]]</span><strong id="newValue"></strong></div>
+<p>[[CRR keeps the original estimate and flags the change for review. A person still has to approve a new route.|يحتفظ CRR بالتقدير الأول وينبّه المراجع إلى التغيير. أي مسار جديد يحتاج إلى موافقة بشرية.]]</p>
+</details>
+<details id="outcomes" name="proof">
+<summary>[[Did the trial match the forecast?|هل طابقت التجربة التوقعات؟]]</summary>
+<p>[[This fictional trial compares costs for the same usable output across both plants.|تقارن هذه التجربة الافتراضية تكاليف إنتاج الكمية الصالحة نفسها في المنشأتين.]]</p>
+<table id="ledger"><tbody></tbody></table>
+<p id="review"></p>
+</details>
+<details id="find" name="proof">
+<summary>[[What else could we use?|ما المواد الأخرى الممكنة؟]]</summary>
+<label>[[Choose a material|اختر مادة]]<select id="sample"></select></label>
+<div id="uses" aria-live="polite"></div>
+<p id="clues"></p>
+<p class="hint">[[These are leads to investigate. A material match alone cannot establish supply, safety or permission to use it.|هذه فرص للدراسة. توافق المادة وحده لا يثبت توافرها أو سلامتها أو السماح باستخدامها.]]</p>
+</details>
+<button class="primary close">[[Back to story|العودة للقصة]]</button>
 </dialog>
 <dialog id="work" class="workspace" aria-labelledby="workTitle">
 <div class="row"><small>[[Operator sign-in|دخول المشغّل]]</small><button class="circle close" aria-label="[[Close|إغلاق]]">×</button></div>
