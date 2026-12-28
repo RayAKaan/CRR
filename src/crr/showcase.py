@@ -6,7 +6,7 @@ from functools import cache
 from importlib.resources import files
 from itertools import product
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from crr.network_api import example
@@ -119,7 +119,7 @@ def scenarios() -> str:
 
 
 @router.get("/", response_class=HTMLResponse, include_in_schema=False)
-def showcase(ar: bool = False):
+def showcase(request: Request, ar: bool = False):
     page = (
         files("crr")
         .joinpath("showcase.html")
@@ -127,7 +127,11 @@ def showcase(ar: bool = False):
         .replace("@LANG@", "ar" if ar else "en")
         .replace("@DIR@", "rtl" if ar else "ltr")
     )
+    if request.app.state.nazmak:
+        page = re.sub(r"\[\[Operator sign-in\|[^\]]+\]\]", "Nazmak", page)
     page = re.sub(r"\[\[([^|]+)\|([^\]]+)\]\]", lambda m: m[2 if ar else 1], page)
+    if request.app.state.nazmak:
+        page = page.replace("/workspace/login?", "/login?")
     page = page.replace("@DATA@", scenarios())
     return page.replace(
         "@SCENE@", files("crr").joinpath("industrial_scene.js").read_text("utf-8")

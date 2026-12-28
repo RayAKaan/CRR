@@ -1,0 +1,262 @@
+"""Nazmak account boundary. Mounted only in configured synthetic workspaces."""
+
+import re
+from dataclasses import replace
+from urllib.parse import urlencode
+
+from fastapi import APIRouter, Request
+from fastapi.responses import RedirectResponse, Response
+from sqlalchemy import delete
+from starlette.concurrency import run_in_threadpool
+
+from crr import identity
+from crr.account_pages import page
+from crr.factors import Challenges
+from crr.models import Actor, BrowserSession, Organization
+from crr.nazmak import Denied, Unavailable
+
+router = APIRouter(include_in_schema=False)
+MFA = "__Host-nazmak-mfa"
+FLOW = "__Host-nazmak-flow"
+ROUTES = {
+    "/login",
+    "/signup",
+    "/auth/verify",
+    "/auth/google",
+    "/auth/callback",
+    "/logout",
+    "/settings",
+    "/app",
+    "/app/crr",
+}
+
+
+def location(request, target):
+    from crr.workspace_api import _DESTINATIONS
+
+    if getattr(request.app.state, "network_plans", {}):
+        return _DESTINATIONS.get(target, "/workspace")
+    return "/workspace"
+
+
+def destination(values):
+    from crr.workspace_api import _DESTINATIONS
+
+    ar = values.get("ar") == "1"
+    target = values.get("destination", "")
+    if values.get("start") in ("offer", "need"):
+        target = values["start"]
+    if values.get("network") == "1" or target in ("network_en", "network_ar"):
+        target = "network_ar" if ar else "network_en"
+    return ar, target if target in _DESTINATIONS else ""
+
+
+def entry(request):
+    ar, target = destination(request.query_params)
+    return RedirectResponse("/login?" + urlencode({"ar": int(ar), "destination": target}), 303)
+
+
+def configure(app, provider):
+    demo = bool(
+        getattr(app.state, "catalogue_development_tenant", None)
+        and app.state.catalogue_development_tenant
+        == getattr(app.state, "verification_development_tenant", None)
+    )
+    app.state.nazmak = replace(provider, demo=demo) if provider else None
+    if not provider:
+        return
+    app.state.challenges = Challenges()
+    app.include_router(router)
+
+    @app.middleware("http")
+    async def guard(request, call_next):
+        path = request.url.path.rstrip("/")
+        if path in ROUTES or path.startswith("/auth/") or path.startswith("/workspace"):
+            if str(request.base_url).rstrip("/") != provider.origin or (
+                request.method not in {"GET", "HEAD"}
+                and request.headers.get("origin") != provider.origin
+            ):
+                return Response(status_code=403)
+            if path == "/workspace/login":
+                return entry(request) if request.method == "GET" else Response(status_code=404)
+            if path == "/workspace/logout" and request.method == "GET":
+                return RedirectResponse("/settings", 303)
+            result = await call_next(request)
+            result.headers["Cache-Control"] = "no-store"
+            result.headers["Referrer-Policy"] = "same-origin"
+            return result
+        return await call_next(request)
+
+
+@router.get("/login")
+@router.get("/signup")
+@router.get("/app")
+@router.get("/app/crr")
+@router.get("/settings")
+def account(request: Request):
+    provider = request.app.state.nazmak
+    ar, target = destination(request.query_params)
+    with request.app.state.session_factory() as db:
+        principal = identity.principal(request, db)
+        if principal:
+            if request.url.path == "/settings":
+                actor = db.get(Actor, principal.actor_id)
+                org = db.get(Organization, principal.organization_id)
+                role = "reviewer" if "qualifications:review" in principal.scopes else "operator"
+                return page(provider, ar, account=(actor.name, org.name, role))
+            return RedirectResponse(location(request, target), 303)
+    if request.url.path not in ("/login", "/signup"):
+        return entry(request)
+    return page(provider, ar, target, signup=request.url.path == "/signup")
+
+
+def complete(request, result, ar, target, password="", factor_code=""):
+    provider = request.app.state.nazmak
+    flows = request.app.state.challenges
+    if factor_code:
+        subject, lifetime, token = flows.verify(provider, request.cookies.get(MFA, ""), factor_code)
+    else:
+        subject, lifetime, factor = provider.verified(result)
+        token = result["access_token"]
+        if factor:
+            key = flows.begin(provider, subject, factor, token)
+            response = page(provider, ar, target, mfa=True, reset=bool(password))
+            response.set_cookie(
+                MFA, key, secure=True, httponly=True, samesite="lax", max_age=180, path="/"
+            )
+            return response
+    if password:
+        if not 12 <= len(password) <= 128:
+            raise Denied
+        provider.call("user", {"password": password}, bearer=token, method="PUT")
+    with request.app.state.session_factory() as db:
+        member = identity.membership(db, provider.url, subject)
+        if (
+            not member
+            or member.role not in identity.ROLES
+            or not identity.active(db, member.organization_id, member.actor_id)
+        ):
+            return page(provider, ar, target, status=403, error="pending")
+        if password:
+            db.execute(delete(BrowserSession).where(BrowserSession.binding == member.id))
+        return identity.issue(
+            request, db, RedirectResponse(location(request, target), 303), member.id, lifetime
+        )
+
+
+@router.post("/logout")
+def logout(request: Request):
+    with request.app.state.session_factory() as db:
+        response = identity.sign_out(request, db, RedirectResponse("/login", 303))
+        for key in (MFA, FLOW):
+            response.delete_cookie(key, path="/", secure=True, httponly=True, samesite="lax")
+        return response
+
+
+@router.post("/login")
+@router.post("/signup")
+@router.post("/auth/google")
+@router.post("/auth/verify")
+@router.post("/auth/factor")
+async def authenticate(request: Request):
+    from crr.workspace_api import _form
+
+    provider = request.app.state.nazmak
+    if (
+        request.headers.get("content-type", "").partition(";")[0]
+        != "application/x-www-form-urlencoded"
+    ):
+        return Response(status_code=415)
+    try:
+        form = await _form(request)
+    except ValueError:
+        return Response(status_code=400)
+    ar, target = destination(form)
+    path = request.url.path
+    signup = path == "/signup"
+    if path == "/auth/google":
+        if not provider.google:
+            return Response(status_code=404)
+        verifier, url = provider.authorize()
+        response = RedirectResponse(url, 303)
+        response.set_cookie(
+            FLOW,
+            f"{verifier}.{int(ar)}.{target}",
+            secure=True,
+            httponly=True,
+            samesite="lax",
+            max_age=300,
+            path="/",
+        )
+        return response
+    password = form.get("new_password", "")
+    if path == "/auth/factor":
+        code = form.get("code", "").strip()
+        try:
+            if not re.fullmatch("[0-9]{6}", code):
+                raise Denied
+            response = await run_in_threadpool(complete, request, None, ar, target, password, code)
+        except Denied:
+            response = page(provider, ar, target, status=401, error="expired")
+        except Unavailable:
+            response = page(provider, ar, target, status=503, error="unavailable")
+        response.delete_cookie(MFA, path="/", secure=True, httponly=True, samesite="lax")
+        return response
+    email = form.get("email", "").strip()
+    if len(email) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
+        return page(provider, ar, target, signup=signup, status=422, error="invalid")
+    verify = path == "/auth/verify"
+    try:
+        if path == "/login" and form.get("password"):
+            result = await run_in_threadpool(
+                provider.call,
+                "token?grant_type=password",
+                {"email": email, "password": form["password"]},
+            )
+            return await run_in_threadpool(complete, request, result, ar, target)
+        if verify:
+            code = form.get("code", "").strip()
+            if not re.fullmatch("[0-9]{6,10}", code):
+                raise Denied
+            result = await run_in_threadpool(
+                provider.call, "verify", {"email": email, "token": code, "type": "email"}
+            )
+            return await run_in_threadpool(complete, request, result, ar, target, password)
+        await run_in_threadpool(provider.call, "otp", {"email": email, "create_user": signup})
+    except Denied:
+        if verify:
+            return page(provider, ar, target, email=email, status=401, error="invalid")
+        if form.get("password"):
+            return page(provider, ar, target, status=401, error="invalid")
+        # Avoid disclosing registered addresses.
+    except Unavailable:
+        return page(provider, ar, target, signup=signup, status=503, error="unavailable")
+    return page(provider, ar, target, signup=signup, email=email)
+
+
+@router.get("/auth/callback")
+def callback(request: Request):
+    provider = request.app.state.nazmak
+    ar, target = False, ""
+    try:
+        parts = request.cookies.get(FLOW, "").split(".")
+        code = request.query_params.get("code", "")
+        if (
+            not provider.google
+            or len(parts) != 3
+            or not re.fullmatch("[a-zA-Z0-9_-]{64}", parts[0])
+            or not code
+            or len(code) > 1024
+        ):
+            raise Denied
+        ar, target = destination({"ar": parts[1], "destination": parts[2]})
+        result = provider.call(
+            "token?grant_type=pkce", {"auth_code": code, "code_verifier": parts[0]}
+        )
+        response = complete(request, result, ar, target)
+    except Denied:
+        response = page(provider, ar, target, status=401, error="invalid")
+    except Unavailable:
+        response = page(provider, ar, target, status=503, error="unavailable")
+    response.delete_cookie(FLOW, path="/", secure=True, httponly=True, samesite="lax")
+    return response

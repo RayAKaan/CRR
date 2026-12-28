@@ -1221,10 +1221,10 @@ def create_app(
     from crr.cloud_jobs import CloudRuntime
 
     app.state.cloud_runtime = CloudRuntime()
+    from crr import accounts, nazmak
     from crr.security import configure_security
     from crr.security import router as security_router
 
-    configure_security(app)
     app.include_router(security_router)
     if catalogue_development_tenant is not None:
         from crr.catalogue_api import router as catalogue_router
@@ -1268,6 +1268,8 @@ def create_app(
         app.include_router(pilot_outcomes)
         app.include_router(pilot_workspace)
         app.include_router(showcase_router)
+    accounts.configure(app, nazmak.configuration())
+    configure_security(app)
     return app
 
 

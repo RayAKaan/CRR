@@ -114,11 +114,27 @@ def demo(engine, *, resume=False):
     app.state.network_plans = {org: "team"}
     if not resume:
         Base.metadata.create_all(engine)
+    else:
+        from crr.models import BrowserSession, Membership
+
+        Base.metadata.create_all(engine, tables=[Membership.__table__, BrowserSession.__table__])
     now = datetime.now(UTC)
     keys = {}
     with sessions.begin() as db:
         if not resume:
             db.add(Organization(id=org, name="Synthetic mill", status="ACTIVE", created_at=now))
+            db.flush()
+        if app.state.nazmak and not db.get(Actor, "nazmak-admin"):
+            db.add(
+                Actor(
+                    id="nazmak-admin",
+                    organization_id=org,
+                    role="ORG_ADMIN",
+                    name="Synthetic administrator",
+                    active=True,
+                    created_at=now,
+                )
+            )
             db.flush()
         for actor, scopes in (
             ("operator", WRITE | {"intelligence:advise"}),
@@ -210,10 +226,13 @@ if __name__ == "__main__":
 
             install_monitor(app)
         try:
-            print("Synthetic data only. Open http://127.0.0.1:8396/")
-            print("Use separate browser profiles. Temporary keys expire in two hours.")
-            for role, key in keys.items():
-                print(f"{role}: {key}", flush=True)
+            if app.state.nazmak:
+                print("Synthetic account mode. Use the configured HTTPS origin.")
+            else:
+                print("Synthetic data only. Open http://127.0.0.1:8396/")
+                print("Use separate browser profiles. Temporary keys expire in two hours.")
+                for role, key in keys.items():
+                    print(f"{role}: {key}", flush=True)
             uvicorn.run(app, host="127.0.0.1", port=8396, access_log=False)
         finally:
             engine.dispose()

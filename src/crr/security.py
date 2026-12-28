@@ -229,7 +229,15 @@ def configure_security(app) -> None:
                         retryable=False,
                     )
         path = request.url.path
-        if path == "/workspace/login" and request.method == "POST":
+        if path in {
+            "/workspace/login",
+            "/login",
+            "/signup",
+            "/auth/verify",
+            "/auth/factor",
+            "/auth/google",
+            "/auth/callback",
+        } and (request.method == "POST" or path == "/auth/callback"):
             limiter = request.app.state.login_rate_limiter
         elif path.startswith(("/v1/", "/workspace/")):
             limiter = request.app.state.rate_limiter

@@ -31,6 +31,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from crr import identity
 from crr.agreement_model import Agreement
 from crr.assessment_api import (
     _load_capabilities,
@@ -79,7 +80,7 @@ from crr.workspace_run_model import WorkspaceRun  # noqa: F401 - registers the t
 
 router = APIRouter()
 
-COOKIE = "crr_ws"
+COOKIE = identity.COOKIE
 BANNER = (
     "SYNTHETIC DEMO WORKSPACE — synthetic data only. Results are deterministic "
     "computations over synthetic records: not real-world validation, not a quotation, "
@@ -174,35 +175,7 @@ def _page(title: str, body: str, *, status_code: int = 200, mobile: bool = False
 
 
 def _workspace_principal(request: Request, session: Session):
-    """Cookie-based session over the same API-key store; tenant + scope enforced."""
-    raw = request.cookies.get(COOKIE)
-    if not raw:
-        return None
-    key = session.scalar(
-        select(APIKey).where(
-            APIKey.secret_hash == sha256(raw.encode("utf-8")).hexdigest(),
-            APIKey.revoked.is_(False),
-        )
-    )
-    if key is None:
-        return None
-    actor = session.scalar(
-        select(Actor).where(
-            Actor.id == key.actor_id,
-            Actor.organization_id == key.organization_id,
-            Actor.active.is_(True),
-        )
-    )
-    if actor is None:
-        return None
-    from crr.security import key_is_usable
-
-    if not key_is_usable(key):
-        return None
-    principal = _api().Principal(key.organization_id, key.actor_id, key.scopes)
-    if "assessments:compute" not in principal.scopes and "admin:*" not in principal.scopes:
-        return None
-    return principal
+    return identity.principal(request, session)
 
 
 def _session_dependency():
@@ -845,6 +818,8 @@ async def login_post(
     if target not in _DESTINATIONS or not getattr(request.app.state, "network_plans", {}):
         target = ""
     ar = form.get("ar") == "1" or target == "network_ar"
+    if request.app.state.nazmak:
+        return Response(status_code=404)
     api_key = form.get("api_key", "")
     key = session.scalar(
         select(APIKey).where(
@@ -869,26 +844,13 @@ async def login_post(
         return _entry(target, ar, 403)
     location = _DESTINATIONS.get(target, "/workspace")
     response = RedirectResponse(location, status_code=303)
-    # CP41 (MD014): HttpOnly + SameSite=Lax always; Secure when the request is
-    # HTTPS (or explicitly forced via CRR_COOKIE_SECURE=1 behind a TLS proxy).
-    import os as _os
-
-    secure = request.url.scheme == "https" or _os.getenv("CRR_COOKIE_SECURE", "").lower() in (
-        "1",
-        "true",
-        "yes",
-    )
-    response.set_cookie(
-        COOKIE, api_key, httponly=True, samesite="lax", secure=secure, path="/", max_age=8 * 3600
-    )
-    return response
+    return identity.issue(request, session, response, key.secret_hash)
 
 
 @router.get("/workspace/logout")
-def logout():
+def logout(request: Request, session: Annotated[Session, Depends(_session_dependency())]):
     response = RedirectResponse("/workspace/login", status_code=303)
-    response.delete_cookie(COOKIE, path="/")
-    return response
+    return identity.sign_out(request, session, response)
 
 
 # --- Dashboard / datasets --------------------------------------------------------
@@ -968,6 +930,8 @@ def dashboard(request: Request, session: Annotated[Session, Depends(_session_dep
             <a href="/workspace/recipients/find">Find recipients</a></p></div>"""
                 + body
             )
+    if request.app.state.nazmak:
+        body = '<p><a href="/settings">Nazmak account</a></p>' + body
     return _page("Dashboard", body)
 
 
