@@ -12,6 +12,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Integer,
     Numeric,
     String,
@@ -189,6 +190,32 @@ class APIKey(Base):
     created_at: Mapped[datetime] = mapped_column(AwareDateTime(), nullable=False)
     # MD008-F credential lifecycle: optional expiry; NULL means non-expiring (legacy keys).
     expires_at: Mapped[datetime | None] = mapped_column(AwareDateTime(), nullable=True)
+
+
+class Membership(Base):
+    __tablename__ = "nazmak_memberships"
+    __table_args__ = (
+        UniqueConstraint("issuer", "subject"),
+        UniqueConstraint("organization_id", "actor_id"),
+        ForeignKeyConstraint(
+            ["organization_id", "actor_id"], ["actors.organization_id", "actors.id"]
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    issuer: Mapped[str] = mapped_column(String(255))
+    subject: Mapped[str] = mapped_column(String(36))
+    organization_id: Mapped[str] = mapped_column(String(80))
+    actor_id: Mapped[str] = mapped_column(String(80))
+    role: Mapped[str] = mapped_column(String(16))
+
+
+class BrowserSession(Base):
+    __tablename__ = "browser_sessions"
+    digest: Mapped[str] = mapped_column(String(64), primary_key=True)
+    # Random membership ID or the existing key fingerprint, never a provider credential.
+    binding: Mapped[str] = mapped_column(String(64), index=True)
+    expires_at: Mapped[datetime] = mapped_column(AwareDateTime(), index=True)
 
 
 class OutboxEvent(Base):
