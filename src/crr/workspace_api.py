@@ -163,7 +163,7 @@ def _page(title: str, body: str, *, status_code: int = 200, mobile: bool = False
  pre {{ background: #eceff3; padding: 8px; overflow-x: auto; font-size: 12px; }}
 </style></head><body>
 <div class="banner">{_esc(BANNER)}</div>
-<nav><a href="/workspace">Dashboard</a><a href="/workspace/value-scan">Value Scan</a>
+<nav><a href="/workspace">Dashboard</a>
 <a href="/workspace/datasets">Datasets</a>
 <a href="/workspace/enter">Enter synthetic data</a><a href="/workspace/run">Run assessment</a>
 <a href="/workspace/coordination">Coordination</a><a href="/workspace/knowledge">Knowledge</a>
@@ -758,35 +758,78 @@ def _seed_preset(session: Session, org_id: str, key: str) -> list[str]:
 # --- Auth pages ------------------------------------------------------------------
 
 
+_DESTINATIONS = {
+    "network_en": "/workspace/network",
+    "network_ar": "/workspace/network?ar=1",
+    "offer": "/workspace/paths",
+    "need": "/workspace/market",
+}
+
+
+def _entry(destination="", ar=False, status=200):
+    def t(en, arabic):
+        return arabic if ar else en
+
+    hint = t(
+        "Use the workspace key your administrator gave you. No AI service key is needed.",
+        "استخدم مفتاح مساحة العمل الذي أعطاك إياه المسؤول. لا تحتاج إلى مفتاح لخدمة ذكاء اصطناعي.",
+    )
+    notice = t(
+        "SYNTHETIC DEMO · Sample data only. No real transactions.",
+        "عرض تجريبي ببيانات افتراضية فقط. لا توجد معاملات فعلية.",
+    )
+    title = t("Operator sign in", "تسجيل دخول المشغل")
+    error = ""
+    if status != 200:
+        message = t(
+            "Check your workspace key or contact your administrator.",
+            "تحقق من مفتاح مساحة العمل أو تواصل مع المسؤول.",
+        )
+        error = f'<p role="alert">{message}</p>'
+    return HTMLResponse(
+        f"""<!doctype html>
+<html lang="{t("en", "ar")}" dir="{t("ltr", "rtl")}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title} · CRR by Nazmak</title>
+<style>
+body {{background:#faf6ed;color:#102e30;font:1rem/1.55 system-ui;margin:0}}
+main {{max-width:25rem;margin:10vh auto;padding:1.5rem}}
+input,button {{display:block;box-sizing:border-box;width:100%;font:inherit;
+padding:.7rem;border:1px solid #426362;border-radius:.5rem;margin:.5rem 0 1rem}}
+button {{background:#104d49;color:white;cursor:pointer}}
+[role=alert] {{color:#96351b}}
+</style></head><body><main><strong>CRR by Nazmak</strong>
+<h1>{title}</h1>
+<p>{hint}</p>
+{error}
+<form method="post" action="/workspace/login">
+<input type="hidden" name="destination" value="{_esc(destination)}">
+<input type="hidden" name="ar" value="{int(ar)}">
+<label>{t("Workspace key", "مفتاح مساحة العمل")}
+<input name="api_key" dir="ltr" type="password" required></label>
+<button>{t("Sign in", "تسجيل الدخول")}</button></form>
+<small>{notice}</small>
+</main></body></html>""",
+        status_code=status,
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; "
+            "form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+        },
+    )
+
+
 @router.get("/workspace/login", response_class=HTMLResponse)
 def login_page(request: Request):
     start = request.query_params.get("start")
-    if (start in ("offer", "need") or request.query_params.get("network") == "1") and getattr(
-        request.app.state, "network_plans", {}
-    ):
-        from crr.network_workspace import shell
-
-        ar = request.query_params.get("ar") == "1"
-        label = "مفتاح الدخول" if ar else "API key"
-        submit = "تسجيل الدخول" if ar else "Sign in"
-        target = "network_ar" if ar else "network_en"
+    ar = request.query_params.get("ar") == "1"
+    target = ""
+    if getattr(request.app.state, "network_plans", {}):
         if start in ("offer", "need"):
             target = start
-        return shell(
-            ar,
-            f"""<form method="post" action="/workspace/login">
-        <input type="hidden" name="destination" value="{target}">
-        <label>{label}<input name="api_key" type="password" required></label>
-        <button>{submit}</button></form>""",
-        )
-    body = """
-<div class="card"><h2>Sign in</h2>
-<p class="muted">Use an API key of your organization (the same key the REST API accepts).
-The workspace session is a browser cookie holding that key; sign out to drop it.</p>
-<form method="post" action="/workspace/login">
-<label>API key <input name="api_key" type="password" required size="40"></label>
-<button type="submit">Sign in</button></form></div>"""
-    return _page("Sign in", body)
+        elif request.query_params.get("network") == "1":
+            target = "network_ar" if ar else "network_en"
+    return _entry(target, ar)
 
 
 @router.post("/workspace/login")
@@ -796,8 +839,12 @@ async def login_post(
 ):
     try:
         form = await _form(request)
-    except (DomainError, ValueError) as exc:
-        return _page("Sign in failed", f"<p>Safe error: {_esc(exc)}</p>", status_code=400)
+    except (DomainError, ValueError, RecursionError):
+        return _entry(status=400)
+    target = form.get("destination", "")
+    if target not in _DESTINATIONS or not getattr(request.app.state, "network_plans", {}):
+        target = ""
+    ar = form.get("ar") == "1" or target == "network_ar"
     api_key = form.get("api_key", "")
     key = session.scalar(
         select(APIKey).where(
@@ -806,11 +853,11 @@ async def login_post(
         )
     )
     if key is None:
-        return _page("Sign in failed", "<p>Invalid or revoked API key.</p>", status_code=401)
+        return _entry(target, ar, 401)
     from crr.security import key_is_usable
 
     if not key_is_usable(key):
-        return _page("Sign in failed", "<p>API key has expired.</p>", status_code=401)
+        return _entry(target, ar, 401)
     actor = session.scalar(
         select(Actor).where(
             Actor.id == key.actor_id,
@@ -819,19 +866,8 @@ async def login_post(
         )
     )
     if actor is None or ("assessments:compute" not in key.scopes and "admin:*" not in key.scopes):
-        return _page(
-            "Sign in failed",
-            "<p>Key actor inactive or missing scope assessments:compute.</p>",
-            status_code=403,
-        )
-    location = "/workspace"
-    if getattr(request.app.state, "network_plans", {}):
-        location = {
-            "network_en": "/workspace/network",
-            "network_ar": "/workspace/network?ar=1",
-            "offer": "/workspace/paths",
-            "need": "/workspace/market",
-        }.get(form.get("destination", ""), location)
+        return _entry(target, ar, 403)
+    location = _DESTINATIONS.get(target, "/workspace")
     response = RedirectResponse(location, status_code=303)
     # CP41 (MD014): HttpOnly + SameSite=Lax always; Secure when the request is
     # HTTPS (or explicitly forced via CRR_COOKIE_SECURE=1 behind a TLS proxy).
