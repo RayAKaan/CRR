@@ -19,9 +19,9 @@ from crr.workspace_api import _form, _require
 ROOT = "/workspace/planner"
 router = APIRouter()
 HEADER = """<style>
-main{max-width:1080px}main a{color:#075444}
+main{max-width:1080px}main a{color:var(--accent)}
 select{width:100%;margin-top:4px;min-height:44px;border-radius:5px}
-.path{border-left:5px solid #b88b4b}.ROBUST{border-color:#0d7056}
+.path{border-inline-start:5px solid #b88b4b}.ROBUST{border-color:#0d7056}
 .BLOCKED{border-color:#97341c}pre{white-space:pre-wrap;word-break:break-word}
 .planner-tools{display:flex;gap:12px;flex-wrap:wrap}
 .hero h2{color:white}.hero p{margin-bottom:0}

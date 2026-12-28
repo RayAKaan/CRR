@@ -23,10 +23,11 @@ ROOT = "/workspace/sources"
 router = APIRouter(prefix=ROOT, default_response_class=HTMLResponse)
 STYLE = """<style>
 .source-nav{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:12px 0 22px}
-.source-nav a,article a{color:#075044;text-decoration-thickness:1px;text-underline-offset:3px}
+.source-nav a,article a{color:var(--accent);
+text-decoration-thickness:1px;text-underline-offset:3px}
 .state{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
-.stage{border-left:4px solid #ae631d}
-.accepted{border-left-color:#147451}
+.stage{border-inline-start:4px solid #ae631d}
+.accepted{border-inline-start-color:#147451}
 article header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;
  flex-wrap:wrap}
 article h2{font-size:1.22rem}

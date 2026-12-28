@@ -107,7 +107,7 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = ""):
         else:
             html += t("Awaiting review", "بانتظار المراجعة")
         html += "</section>"
-    return shell(ar, html)
+    return shell(ar, html, ref=ref)
 
 
 @router.post(ROOT)
