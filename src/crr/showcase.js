@@ -194,10 +194,15 @@ function compare(){
   const gain=Number(cases['24/'+fines+'/'+haul].best.downside_sar)-Number(cases['12/'+fines+'/'+haul].best.downside_sar);
   el('labResult').textContent=tr('Largest first ','الأكبر أولًا ')+sar(greedy.downside_sar)+' · CRR '+sar(best.downside_sar);
   el('difference').textContent=tr('CRR adds '+sar(Number(best.downside_sar)-Number(greedy.downside_sar))+' compared with taking the largest gain first.','الزيادة عند استخدام CRR مقارنةً باختيار أكبر ربح أولًا هي '+sar(Number(best.downside_sar)-Number(greedy.downside_sar))+'.');
-  const reason=fines==='13'?tr('Stone exceeds the 12% fines limit.','الحجر يتجاوز حد النعومة البالغ ١٢٪.'):
-    haul==='1.50'?tr('Higher freight makes the paper offer unattractive.','تجعل تكلفة النقل المرتفعة عرض الورق غير مجدٍ.'):
-    cap==='0'?tr('Plant 1 can take both minerals together.','يمكن للمنشأة الأولى استقبال المادتين المعدنيتين معًا.'):
-    tr('Splitting concrete and stone between plants beats sending them together and using the second plant for paper.','توزيع الخرسانة والحجر بين المنشأتين أجدى من جمعهما معًا وتخصيص المنشأة الثانية للورق.');
+  const reasons=[];
+  if(cap==='0') reasons.push(tr('Plant 2 is closed.','المصنع الثاني مغلق.'));
+  if(fines==='13') reasons.push(tr('Stone exceeds the 12% fines limit.','تتجاوز نسبة الناعم في الحجر الحد البالغ ١٢٪.'));
+  if(haul==='1.50') reasons.push(tr('Higher freight requires revised terms for paper.','تتطلب زيادة تكلفة النقل تعديل شروط عرض الورق.'));
+  if(best.selected.includes('A')) reasons.push(tr('Plant 1 can take both minerals together.','يستطيع المصنع الأول استقبال المادتين المعدنيتين معًا.'));
+  if(best.selected.includes('C')) reasons.push(best.selected.includes('D')?
+    tr('Plant 2 has room for both stone and paper.','يتسع المصنع الثاني للحجر والورق معًا.'):
+    tr('Sending concrete to Plant 1 and stone to Plant 2 gives the higher combined value.','يحقق إرسال الخرسانة إلى المصنع الأول والحجر إلى الثاني قيمة إجمالية أعلى.'));
+  const reason=reasons.join(' ');
   el('reason').textContent=reason+' '+tr('Expanding from 12 to 24 tonnes adds ','تضيف التوسعة من ١٢ إلى ٢٤ طنًا ')+sar(gain)+'.';
   el('routes').replaceChildren();
   for(const [id,row] of Object.entries(options)){
