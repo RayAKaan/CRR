@@ -31,9 +31,11 @@ ROUTES = {
 }
 
 
-def location(request, target):
+def location(request, target, ar=False):
     from crr.workspace_api import _DESTINATIONS
 
+    if not target and ar:
+        return "/workspace?ar=1"
     if getattr(request.app.state, "network_plans", {}):
         return _DESTINATIONS.get(target, "/workspace")
     return "/workspace"
@@ -104,7 +106,7 @@ def account(request: Request):
                 org = db.get(Organization, principal.organization_id)
                 role = "reviewer" if "qualifications:review" in principal.scopes else "operator"
                 return page(provider, ar, account=(actor.name, org.name, role))
-            return RedirectResponse(location(request, target), 303)
+            return RedirectResponse(location(request, target, ar), 303)
     if request.url.path not in ("/login", "/signup"):
         return entry(request)
     return page(provider, ar, target, signup=request.url.path == "/signup")
@@ -140,7 +142,7 @@ def complete(request, result, ar, target, password="", factor_code=""):
         if password:
             db.execute(delete(BrowserSession).where(BrowserSession.binding == member.id))
         return identity.issue(
-            request, db, RedirectResponse(location(request, target), 303), member.id, lifetime
+            request, db, RedirectResponse(location(request, target, ar), 303), member.id, lifetime
         )
 
 

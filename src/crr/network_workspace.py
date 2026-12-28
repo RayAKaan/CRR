@@ -16,26 +16,20 @@ from crr.workspace_api import _form, _require
 
 ROOT = "/workspace/network"
 router = APIRouter()
-CSS = """body{margin:auto;max-width:960px;padding:20px;background:#f5f4ee;color:#172f2d;
-font:16px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}
-fieldset{min-width:0}
-section,details{background:white;border:1px solid #d3ded6;padding:16px;margin:14px 0}
-.hero{background:#123c34;color:white;padding:24px}.hero strong{font-size:2rem;display:block}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
-a{color:#075748;text-underline-offset:3px}button,input,textarea{font:inherit;padding:9px;
-box-sizing:border-box}input,textarea{width:100%;border:1px solid #76877e}
-textarea{font:14px/1.5 monospace}button{background:#125648;color:white;border:none;
-margin:6px 0;cursor:pointer}summary{cursor:pointer}h1,h2,p{margin:6px 0}
-:focus-visible{outline:3px solid #bf6000;outline-offset:2px}
-@media print{nav,form{display:none}section{break-inside:avoid}}"""
 
 
 def shell(ar, body, status=200, ref="", live=False):
+    from urllib.parse import quote
+
+    from crr.workspace_ui import current, frame
+
     t = arabic if ar else english
-    title = t("Network planning", "تخطيط شبكة الموارد")
-    lang = "ar" if ar else "en"
-    direction = "rtl" if ar else "ltr"
-    url = f"{ROOT}?ar={int(not ar)}&amp;ref={e(ref)}"
+    pilot = current.get().path == "/workspace/pilot"
+    title = t("Pilot outcomes", "نتائج التجارب") if pilot else t("Network planning", "تخطيط الشبكة")
+    path = "/workspace/pilot" if pilot else ROOT
+    url = f"{path}?ar={int(not ar)}&amp;ref={quote(ref, safe='')}"
+    if live:
+        url += "&amp;live=1"
     headers = {
         "Cache-Control": "no-store",
         "Referrer-Policy": "same-origin",
@@ -44,23 +38,17 @@ def shell(ar, body, status=200, ref="", live=False):
     }
     if live:
         headers["Refresh"] = "60"
+    tools = f"""<div class="toolset">
+    <a href="{ROOT}?ar={int(ar)}">{t("New plan", "خطة جديدة")}</a>
+    <a href="/workspace/planner?demo=1">{t("Route terms", "شروط المسارات")}</a>
+    <a href="{url}">{t("العربية", "English")}</a></div>"""
+    note = t(
+        "Synthetic only · One period · SAR · Review required. No dispatch.",
+        "بيانات تجريبية فقط · فترة واحدة · ريال · المراجعة مطلوبة. لا يسمح بالتنفيذ.",
+    )
+    content = f'<div class="planning"><p>{note}</p>{body}</div>'
     return HTMLResponse(
-        f"""<!doctype html><html lang="{lang}" dir="{direction}">
-    <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>{title} · CRR</title><style>{CSS}</style></head><body>
-    <nav><a href="{ROOT}?ar={int(ar)}">{t("New plan", "خطة جديدة")}</a> ·
-    <a href="/workspace/planner?demo=1">{t("Route terms", "شروط المسار")}</a> ·
-    <a href="{url}">{t("العربية", "English")}</a> ·
-    <a href="/workspace/logout">{t("Sign out", "تسجيل الخروج")}</a></nav>
-    <main><h1>{title}</h1><p>{
-            t(
-                "Synthetic only · One period · SAR · Review required. No dispatch.",
-                "بيانات افتراضية فقط · فترة واحدة · ريال سعودي · المراجعة مطلوبة ولا يُسمح بالشحن.",
-            )
-        }</p>
-    {body}</main></body></html>""",
-        headers=headers,
-        status_code=status,
+        frame(title, content, ar=ar, extra=tools), status_code=status, headers=headers
     )
 
 

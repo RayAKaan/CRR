@@ -23,15 +23,16 @@ ROOT = "/workspace/paths"
 router = APIRouter(prefix=ROOT, default_response_class=HTMLResponse)
 DEMO = datetime(2026, 12, 26, tzinfo=UTC)
 STYLE = """<style>
-main{margin:auto;overflow-wrap:anywhere}main a{color:#075444;text-underline-offset:3px}
+main{margin:auto;overflow-wrap:anywhere}main a{color:var(--accent);text-underline-offset:3px}
 .path-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr))}
-.path-grid a{display:block;padding:14px;border-radius:6px;background:white;
+.path-grid a{display:block;padding:14px;border-radius:6px;background:var(--surface);
 border:1px solid #c9d4d0;text-decoration:none}
-.path-grid a:hover,.path-grid a:focus-visible{border-color:#075444;background:#f0f7ef}
-.path-grid small{display:block;margin-top:6px;color:#465865}
-.path-status{font-weight:bold;color:#11543a}
-.CONFLICT{border-left:5px solid #983b28}.MISSING_INPUT{border-left:5px solid #b37b21}
-.INVESTIGATE{border-left:5px solid #217551}
+.path-grid a:hover,.path-grid a:focus-visible{border-color:var(--accent);background:var(--tint)}
+.path-grid small{display:block;margin-top:6px;color:var(--muted)}
+.path-status{font-weight:bold;color:var(--accent)}
+.CONFLICT{border-inline-start:5px solid #983b28}
+.MISSING_INPUT{border-inline-start:5px solid #b37b21}
+.INVESTIGATE{border-inline-start:5px solid #217551}
 main p,li{line-height:1.55}summary{cursor:pointer}pre{white-space:pre-wrap;word-break:break-word}
 textarea{box-sizing:border-box;max-width:100%;width:100%}
 select{max-width:100%;padding:8px}button{margin:6px 0}

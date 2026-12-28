@@ -31,7 +31,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from crr import identity
+from crr import identity, workspace_ui
 from crr.agreement_model import Agreement
 from crr.assessment_api import (
     _load_capabilities,
@@ -135,42 +135,13 @@ def _bool_field(form: dict[str, str], key: str, default: bool) -> bool:
 
 
 def _page(title: str, body: str, *, status_code: int = 200, mobile: bool = False) -> HTMLResponse:
-    viewport = (
-        '<meta name="viewport" content="width=device-width, initial-scale=1">' if mobile else ""
-    )
+    ar = workspace_ui.current.get().arabic
+    if ar:
+        body = f'<div lang="en" dir="ltr">{body}</div>'
     return HTMLResponse(
-        f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8">{viewport}
-<title>CRR Workspace (synthetic demo) — {_esc(title)}</title>
-<style>
- body {{ font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1c2330; }}
- .banner {{ background: #7a1f1f; color: #fff; padding: 8px 16px; font-weight: 600; }}
- nav {{ background: #1c2330; padding: 8px 16px; }}
- nav a {{ color: #cfe3ff; margin-right: 14px; text-decoration: none; }}
- main {{ padding: 16px 24px; max-width: 1100px; }}
- table {{ border-collapse: collapse; background: #fff; margin: 8px 0;
-  display: block; overflow-x: auto; max-width: 100%; }}
- th, td {{ border: 1px solid #d4d9e0; padding: 4px 8px; font-size: 13px; text-align: left; }}
- th {{ background: #eceff3; }}
- .card {{ background: #fff; border: 1px solid #d4d9e0; border-radius: 6px;
-  padding: 12px 16px; margin: 10px 0; }}
- .feasible {{ color: #146c2e; font-weight: 600; }}
- .infeasible {{ color: #a12020; font-weight: 600; }}
- .unknown {{ color: #8a6100; font-weight: 600; }}
- .muted {{ color: #5b6472; font-size: 12px; }}
- form label {{ display: block; margin: 6px 0 2px; font-size: 13px; }}
- input, select {{ padding: 3px 6px; font-size: 13px; }}
- button {{ padding: 5px 12px; margin-top: 8px; }}
- pre {{ background: #eceff3; padding: 8px; overflow-x: auto; font-size: 12px; }}
-</style></head><body>
-<div class="banner">{_esc(BANNER)}</div>
-<nav><a href="/workspace">Dashboard</a>
-<a href="/workspace/datasets">Datasets</a>
-<a href="/workspace/enter">Enter synthetic data</a><a href="/workspace/run">Run assessment</a>
-<a href="/workspace/coordination">Coordination</a><a href="/workspace/knowledge">Knowledge</a>
-<a href="/workspace/qualifications">Qualifications</a><a href="/workspace/logout">Sign out</a></nav>
-<main><h1>{_esc(title)}</h1>{body}</main></body></html>""",
+        workspace_ui.frame(title, body, ar=ar, notice=BANNER),
         status_code=status_code,
+        headers={"Cache-Control": "no-store"},
     )
 
 
@@ -186,6 +157,7 @@ def _require(request: Request, session: Session):
     principal = _workspace_principal(request, session)
     if principal is None:
         return None, RedirectResponse("/workspace/login", status_code=303)
+    workspace_ui.prepare(request, principal)
     return principal, None
 
 
@@ -861,15 +833,23 @@ def dashboard(request: Request, session: Annotated[Session, Depends(_session_dep
     principal, redirect = _require(request, session)
     if redirect is not None:
         return redirect
+    raw = request.query_params.get("records", "1")
+    page = max(1, int(raw)) if raw.isdecimal() and len(raw) <= 8 else 1
+    size = 25
+    offset = (page - 1) * size
     states = session.scalars(
         select(ResourceState)
         .where(ResourceState.organization_id == principal.organization_id)
         .order_by(ResourceState.id)
+        .offset(offset)
+        .limit(size + 1)
     ).all()
     demands = session.scalars(
         select(Demand)
         .where(Demand.organization_id == principal.organization_id, Demand.status == "ACTIVE")
         .order_by(Demand.id)
+        .offset(offset)
+        .limit(size + 1)
     ).all()
     caps = session.scalars(
         select(Capability)
@@ -877,7 +857,11 @@ def dashboard(request: Request, session: Annotated[Session, Depends(_session_dep
             Capability.organization_id == principal.organization_id, Capability.status == "ACTIVE"
         )
         .order_by(Capability.id)
+        .offset(offset)
+        .limit(size + 1)
     ).all()
+    more = any(len(group) > size for group in (states, demands, caps))
+    states, demands, caps = states[:size], demands[:size], caps[:size]
     state_rows = "".join(
         f"<tr><td>{_esc(s.id)}</td><td>{_esc(s.state_type)}</td>"
         f"<td>{_esc(s.quantity_value)} {_esc(s.unit)}</td>"
@@ -892,47 +876,9 @@ def dashboard(request: Request, session: Annotated[Session, Depends(_session_dep
     cap_rows = "".join(
         f"<tr><td>{_esc(c.id)}</td><td>{_esc(c.output_specifications)}</td></tr>" for c in caps
     )
-    choices = ""
-    if getattr(request.app.state, "network_plans", {}):
-        choices = """<div class="card"><h2>Start a review</h2>
-        <a href="/workspace/paths">I have a resource</a> ·
-        <a href="/workspace/market">I need an input</a> ·
-        <a href="/workspace/network">Improve my network</a></div>"""
-    body = f"""{choices}
-<div class="card"><h2>Demo tenant: {_esc(principal.organization_id)}</h2>
-<p class="muted">All records below are synthetic demo records in your own tenant.</p></div>
-<div class="card"><h2>Resource states</h2>
-<table><tr><th>id</th><th>state type</th><th>quantity</th><th>provenance</th></tr>
-{state_rows or NO_ROWS4}</table></div>
-<div class="card"><h2>Demands</h2>
-<table><tr><th>id</th><th>required state</th><th>target</th></tr>
-{demand_rows or '<tr><td colspan="3">none yet</td></tr>'}</table></div>
-<div class="card"><h2>Processing capabilities</h2>
-<table><tr><th>id</th><th>output</th></tr>
-{cap_rows or '<tr><td colspan="2">none yet</td></tr>'}</table></div>
-<div class="card"><p>Next: <a href="/workspace/datasets">select a dataset</a>,
-<a href="/workspace/enter">enter synthetic data</a>, or
-<a href="/workspace/run">run an assessment</a>.</p></div>"""
-    if (
-        getattr(request.app.state, "catalogue_development_tenant", None)
-        == getattr(request.app.state, "verification_development_tenant", None)
-        == principal.organization_id
-    ):
-        body = '<p><a href="/workspace/recipients">Compare recipient quotes</a></p>' + body
-        if "admin:*" in principal.scopes or {
-            "demands:read",
-            "qualifications:read",
-            "knowledge:read",
-        }.issubset(principal.scopes):
-            body = (
-                """<div class="card"><h2>Check a material lot</h2>
-            <p><a href="/workspace/sources">Industrial sources</a> ·
-            <a href="/workspace/recipients/find">Find recipients</a></p></div>"""
-                + body
-            )
-    if request.app.state.nazmak:
-        body = '<p><a href="/settings">Nazmak account</a></p>' + body
-    return _page("Dashboard", body)
+    return workspace_ui.overview(
+        request, session, principal, (state_rows, demand_rows, cap_rows), BANNER, page, more
+    )
 
 
 @router.get("/workspace/coordination", response_class=HTMLResponse)

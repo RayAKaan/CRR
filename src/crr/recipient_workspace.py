@@ -22,12 +22,12 @@ from crr.workspace_api import _esc, _form, _page, _require
 ROOT = "/workspace/recipients"
 router = APIRouter(prefix=ROOT, default_response_class=HTMLResponse)
 STYLE = """<style>
-main {margin:auto;max-width:960px;overflow-wrap:anywhere}
+
 fieldset {border:0;padding:12px 0;min-width:0}
 legend,summary {font-weight:650}
 .fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:12px}
 .fields input, textarea {box-sizing:border-box;width:100%;padding:9px;border:1px solid #82919d;
- border-radius:5px;background:white;margin-top:4px;font-size:16px}
+ border-radius:5px;background:var(--surface);margin-top:4px;font-size:16px}
 textarea {font:14px monospace;white-space:pre;overflow:auto}
 button {background:#105646;color:white;border:0;border-radius:6px;padding:10px;cursor:pointer}
 button[value=reject]{background:#853a28}
@@ -43,13 +43,13 @@ button:disabled{background:#69727a;cursor:not-allowed}
 .card{padding:18px}
 input,button{max-width:100%;box-sizing:border-box}
 textarea{line-height:1.6}
-.lead-select{cursor:pointer;font-size:16px;font-weight:650;color:#105646;padding:8px 0}
+.lead-select{cursor:pointer;font-size:16px;font-weight:650;color:var(--accent);padding:8px 0}
 .lead-select input{accent-color:#105646;vertical-align:middle;width:18px;height:18px}
 .lead-select:not(:has(input:checked)) + .fields{display:none}
 .card:has(.lead-select input:checked){border:2px solid #105646}
 form:has(.lead-select):not(:has(.lead-select input:checked)) .batch{display:none}
 article p{margin:6px 0}
-body nav{line-height:1.8}
+
 main h1{letter-spacing:-.03em}
 .hero strong{font-size:1.25rem}
 </style>"""

@@ -144,39 +144,17 @@ def page_shell(
     from html import escape
 
     loc = normalize_locale(locale)
-    dir_ = direction(loc)
+    from crr.workspace_ui import frame
+
     links = nav_links_for_role(role, loc)
-    nav_html = "".join(f'<a href="{escape(href)}">{escape(label)}</a>' for _, href, label in links)
-    return f"""<!doctype html>
-<html lang="{loc}" dir="{dir_}"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{escape(translate("app.name", loc))} — {escape(translate(title_key, loc))}</title>
-<style>
- body {{ font-family: system-ui, sans-serif; margin: 0; background: #f6f7f9; color: #1c2330; }}
- .banner {{ background: #7a1f1f; color: #fff; padding: 8px 16px; font-weight: 600; }}
- .skip {{ position: absolute; inset-inline-start: -9999px; }}
-    allowed = ROLE_NAV.get(role, ROLE_NAV["VIEWER"])
-    return [(k, hrefs[k], translate(k, locale)) for k in allowed]
- nav {{ background: #1c2330; padding: 8px 16px; }}
- nav a {{ color: #cfe3ff; margin-inline-end: 14px; text-decoration: none; }}
- main {{ padding: 16px 24px; max-width: 1100px; }}
- table {{ border-collapse: collapse; background: #fff; margin: 8px 0; }}
- caption {{ text-align: start; font-weight: 600; padding: 4px 0; }}
- th, td {{ border: 1px solid #d4d9e0; padding: 4px 8px; font-size: 13px; text-align: start; }}
- th {{ background: #eceff3; }}
- .card {{ background: #fff; border: 1px solid #d4d9e0; border-radius: 6px;
-  padding: 12px 16px; margin: 10px 0; }}
- .feasible {{ color: #146c2e; font-weight: 600; }}
- .infeasible {{ color: #a12020; font-weight: 600; }}
- .unknown {{ color: #8a6100; font-weight: 600; }}
- .muted {{ color: #5b6472; font-size: 12px; }}
- form label {{ display: block; margin: 6px 0 2px; font-size: 13px; }}
- input, select {{ padding: 3px 6px; font-size: 13px; }}
- button {{ padding: 5px 12px; margin-top: 8px; }}
- pre {{ background: #eceff3; padding: 8px; overflow-x: auto; font-size: 12px; }}
-</style></head><body>
-<div class="banner">{escape(translate("app.banner", loc))}</div>
-<a class="skip" href="#main">{escape(translate("a11y.skip", loc))}</a>
-<nav aria-label="{escape(translate("a11y.nav", loc))}">{nav_html}</nav>
-<main id="main" aria-label="{escape(translate("a11y.main", loc))}">
-<h1>{escape(translate(title_key, loc))}</h1>{body}</main></body></html>"""
+    items = "".join(f'<a href="{escape(href)}">{escape(label)}</a>' for _, href, label in links)
+    options = f"""<details class="toolbox"><summary>{escape(translate("a11y.nav", loc))}
+    </summary><div class="toolset">{items}</div></details>"""
+    return frame(
+        translate(title_key, loc),
+        body + options,
+        ar=loc == "ar",
+        notice=translate("app.banner", loc),
+        nav_label=translate("a11y.nav", loc),
+        main_label=translate("a11y.main", loc),
+    )
