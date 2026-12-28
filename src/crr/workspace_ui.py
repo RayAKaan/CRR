@@ -334,7 +334,7 @@ def overview(request, db, principal, inventory, banner, page, more):
         rows += f"""<a href="/workspace/runs/{quote(run_id, safe="")}">{icon("paper")}
         <bdi>{escape(subject)}</bdi><time>{created.date().isoformat()}</time>{icon("arrow")}</a>"""
     if not rows:
-        sample = "paths?demo=1" if view.compare else "datasets"
+        sample = "paths?demo=1&amp;guided=1" if view.compare else "datasets"
         note = (
             t(
                 "Your saved assessments and watched plans will appear here.",

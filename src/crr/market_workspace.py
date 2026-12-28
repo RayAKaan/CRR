@@ -168,6 +168,12 @@ def home(request: Request, db: api.DB, filters: Annotated[Filters, Query()]):
     principal, redirect = _require(request, db)
     if redirect:
         return redirect
+    if not request.query_params:
+        from crr import journey
+
+        api.require(request, principal, {"knowledge:read"})
+        saved, _, info = library(db, principal.organization_id, False)
+        return journey.start(saved, False, True, info)
     data = fetch(request, principal, filters)
     records, _, _ = library(db, principal.organization_id, True)
     demos = {row.title: link(True, row) for row, _ in records}

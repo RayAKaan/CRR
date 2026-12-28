@@ -52,6 +52,12 @@ def shell(ar, body, status=200, ref="", live=False):
     )
 
 
+def language(request, ar):
+    from crr.workspace_ui import current
+
+    return ar if "ar" in request.query_params else current.get().arabic
+
+
 def english(en, ar):
     return en
 
@@ -113,6 +119,12 @@ def report(t, r):
     {t("Largest first", "الأكبر أولاً")} {e(r["greedy"]["downside_sar"])} ·
     {t("Difference", "الفرق")} {e(r["improvement_sar"])} ·
     {t("Equal solutions", "حلول متساوية")} {best["equal_optima"]}</section>"""
+    html += f"<p>{
+        t(
+            'Change in SAR versus current terms. Compare with taking the largest gain first.',
+            'التغير بالريال عن الوضع الحالي. قارن باختيار أكبر مكسب أولاً.',
+        )
+    }</p>"
     html += '<div class="grid">'
     for k, name in [
         ("supplier_sar", t("Suppliers", "الموردون")),
@@ -175,6 +187,7 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = "", live: bo
             return RedirectResponse(f"/workspace/login?network=1&ar={int(ar)}", 303)
         return redirect
     tier = service.access(request, principal)
+    ar = language(request, ar)
     t = arabic if ar else english
     write = writable(tier, principal)
     if ref:
@@ -231,6 +244,9 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = "", live: bo
         <textarea name="quotes" dir="ltr" rows="6" required>{",".join(ops.HEADER)}
 </textarea></label><button name="action" value="refresh">
         {t("Preview revision", "معاينة التحديث")}</button></form></details>"""
+        html += f"<p>{t('Original downside estimate', 'التقدير المتحفظ الأصلي')} · <bdi>{
+            e(data['baseline']['downside_sar'])
+        } SAR</bdi></p>"
         if data["current"]:
             html += report(t, data["current"])
         if write:
@@ -255,12 +271,17 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = "", live: bo
             html += f"<h2>{t('Recent watches', 'المتابعات الأخيرة')}</h2>"
             for key in refs["active"]:
                 html += f'<a href="{ROOT}?ar={int(ar)}&amp;ref={e(key)}">{e(key[:12])}</a> '
-    html += editor(t, body, write)
+    html += f'<p>{
+        t(
+            "Example network · Compare shared capacity or start with a material.",
+            "شبكة افتراضية · قارن الطاقة المشتركة بين العروض. لاختبار مسارك ابدأ بمادة.",
+        )
+    } <a href="/workspace/paths">{t("Choose material", "اختر مادة")}</a></p>'
     try:
         html += report(t, service.compute(request, db, principal, body))
     except LookupError:
         html += t("Refresh expired profiles.", "حدّث الملفات المنتهية.")
-    return shell(ar, html)
+    return shell(ar, html + editor(t, body, write))
 
 
 @router.post(ROOT)
@@ -271,6 +292,7 @@ async def submit(request: Request, db: api.DB, ar: bool = False):
             return RedirectResponse(f"/workspace/login?network=1&ar={int(ar)}", 303)
         return redirect
     tier = service.access(request, principal)
+    ar = language(request, ar)
     t = arabic if ar else english
     if request.headers.get("origin") != str(request.base_url).rstrip("/"):
         return shell(ar, t("Use the original form.", "استخدم النموذج الأصلي."), 403)
@@ -300,7 +322,7 @@ async def submit(request: Request, db: api.DB, ar: bool = False):
                 document = document["plan"]
             body = Network.model_validate(document)
             result = service.compute(request, db, principal, body)
-            return shell(ar, editor(t, body, writable(tier, principal)) + report(t, result))
+            return shell(ar, report(t, result) + editor(t, body, writable(tier, principal)))
         if action not in {"solve", "watch", "export"}:
             raise ValueError
         raw = json.loads(form["terms"])
@@ -337,7 +359,7 @@ async def submit(request: Request, db: api.DB, ar: bool = False):
                     "Content-Disposition": 'attachment; filename="network.json"',
                 },
             )
-        return shell(ar, editor(t, body, writable(tier, principal)) + report(t, result))
+        return shell(ar, report(t, result) + editor(t, body, writable(tier, principal)))
     except (ValueError, LookupError, RecursionError, csv.Error):
         return shell(
             ar, t("Check inputs and current profiles.", "تحقق من المدخلات والملفات الحالية."), 422
