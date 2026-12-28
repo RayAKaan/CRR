@@ -874,3 +874,79 @@ def test_pilot_zero_cost_and_private_view(client):
     page = client.get("/workspace/pilot?ar=1")
     assert 'dir="rtl"' in page.text and page.headers["cache-control"] == "no-store"
     assert client.post("/workspace/pilot", data={"action": "record"}).status_code == 403
+
+
+def test_network_browser_round_trip(client, monkeypatch):
+    import json
+    from html.parser import HTMLParser
+    from pathlib import Path
+
+    from crr.network_operations import sweep
+
+    class Fields(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.values = {}
+
+        def handle_starttag(self, tag, attrs):
+            fields = dict(attrs)
+            if tag == "input" and "name" in fields:
+                self.values[fields["name"]] = fields.get("value", "")
+
+    url = "/workspace/network"
+
+    def login_as(key):
+        response = client.post(
+            "/workspace/login",
+            data={"api_key": client.app.state.test_keys[key]},
+            follow_redirects=False,
+        )
+        assert response.status_code == 303
+
+    def submit(**form):
+        return client.post(
+            url, data=form, headers={"origin": "http://testserver"}, follow_redirects=False
+        )
+
+    login_as("operator")
+    fields = Fields()
+    fields.feed(client.get(url).text)
+    export = submit(action="export", **fields.values)
+    assert export.status_code == 200
+    snapshot = export.json()
+    assert snapshot["report"]["best"]["downside_sar"] == "4508.00"
+    snapshot["report"]["best"]["downside_sar"] = "999999.00"
+    for document in (snapshot, snapshot["plan"]):
+        page = submit(action="load", document=json.dumps(document))
+        assert page.status_code == 200
+        assert "4508.00" in page.text and "999999.00" not in page.text
+    assert (
+        submit(action="load", document=json.dumps(snapshot | {"approve": True})).status_code == 422
+    )
+    assert submit(action="unknown", **fields.values).status_code == 422
+    assert submit(action="watch").status_code == 422
+    assert submit(action="stop").status_code == 422
+    assert submit(action="refresh").status_code == 422
+
+    saved = submit(action="watch", **fields.values)
+    assert saved.status_code == 303
+    location = saved.headers["location"]
+    ref = location.split("ref=")[1]
+    assert sweep(client.app)["changed"] == 1
+    assert sweep(client.app)["unchanged"] == 1
+    assert "Recorded changes" in client.get(location).text
+    assert 'dir="rtl"' in client.get(url + "?ar=1&ref=" + ref).text
+    quotes = Path("docs/examples/quote-update.csv").read_text()
+    assert submit(action="refresh", ref=ref, quotes=quotes).status_code == 200
+    assert submit(action="refresh", ref=ref, quotes="invalid").status_code == 422
+    for actor in ("other", "outsider"):
+        login_as(actor)
+        assert client.get(location).status_code == 404
+        assert submit(action="stop", ref=ref).status_code == 404
+        assert submit(action="refresh", ref=ref, quotes=quotes).status_code == 404
+    login_as("operator")
+    monkeypatch.setattr(api, "_now", lambda: NOW + timedelta(days=10))
+    page = client.get(location)
+    assert "4508.00" in page.text and "Value decreased" in page.text
+    assert submit(action="stop", ref=ref).status_code == 303
+    assert client.get(location).status_code == 404

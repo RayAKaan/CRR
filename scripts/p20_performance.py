@@ -1,14 +1,15 @@
 """P20-10 performance scaling: deterministic CRR operations at 10..100000 records.
 
-Measures indexed retrieval, demand retrieval, Core candidate generation and
-monitoring retrieval on SQLite, separating deterministic computation from AI
-inference (no model calls here). Reports median/p95 latency, peak memory,
-error rate and candidate completeness. Honest about environment limits.
+Measures indexed retrieval, demand count and bounded Core candidate generation
+on SQLite without model calls. Reports median and p95 latency, generation peak
+memory, errors, candidate count and truncation.
 """
 
 from __future__ import annotations
 
 import json
+from math import ceil
+from pathlib import Path
 import statistics
 import time
 import tracemalloc
@@ -144,7 +145,7 @@ def _measure(fn, reps):
     return {
         "reps": reps,
         "median_ms": round(statistics.median(times), 2),
-        "p95_ms": round(times[int(len(times) * 0.95) - 1] if len(times) > 1 else times[0], 2),
+        "p95_ms": round(times[ceil(len(times) * 0.95) - 1] if len(times) > 1 else times[0], 2),
         "errors": errs,
     }
 
@@ -165,7 +166,7 @@ def main() -> int:
                 ).all(),
                 20,
             )
-            # 2. demand retrieval (count + page)
+            # 2. demand count
             demand = _measure(
                 lambda: s.scalar(
                     select(func.count())
@@ -218,7 +219,7 @@ def main() -> int:
                     economics=econ,
                     now=NOW,
                 ),
-                1,
+                20,
             )
             _, peak = tracemalloc.get_traced_memory()
             tracemalloc.stop()
@@ -247,20 +248,27 @@ def main() -> int:
         print(json.dumps(entry), flush=True)
         eng.dispose()
 
-    open("H:/CRR/p20_performance_results.json", "w").write(
+    output = Path("p20_performance_local.json")
+    output.write_text(
         json.dumps(
             {
                 "generated_at": datetime.now(UTC).isoformat(),
                 "backend": "SQLite (in-memory, StaticPool)",
-                "note": "deterministic computation only; no AI inference. Environment: "
-                "Ryzen 3 3100, 16 GB RAM under concurrent unrelated load.",
+                "note": "Synthetic deterministic computation only. No AI inference.",
                 "scales": results,
             },
             indent=2,
+        ),
+        encoding="utf-8",
+    )
+    print(f"written {output}")
+    return int(
+        any(
+            row[k]["errors"]
+            for row in results
+            for k in ("retrieval", "demand_count_query", "core_candidate_generation")
         )
     )
-    print("written H:/CRR/p20_performance_results.json")
-    return 0
 
 
 if __name__ == "__main__":

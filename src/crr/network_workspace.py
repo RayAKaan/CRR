@@ -202,9 +202,21 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = "", live: bo
         html = f"""<a href="{ROOT}?ar={int(ar)}&amp;ref={e(ref)}&amp;live={int(not live)}">
     {t("Pause refresh", "إيقاف التحديث") if live else t("Refresh each minute", "تحديث كل دقيقة")}
         </a><section role="status"><h2>{t("Alerts", "التنبيهات")}</h2>"""
-        for code in data["alerts"]:
+        messages = {
+            "PLAN_CHANGED": "Plan changed",
+            "VALUE_DOWN": "Value decreased",
+            "PROFILE_UNAVAILABLE": "Profile unavailable",
+            "BLOCKED": "Blocked offer",
+            "EXPIRING": "Quote expires within a week",
+            "CAPACITY": "Additional capacity could help",
+        }
+
+        def describe(code):
             key, _, detail = code.partition(":")
-            html += f"<p>{t(key, labels[key])} {e(detail)}</p>"
+            return f"{t(messages[key], labels[key])} {e(detail)}"
+
+        for code in data["alerts"]:
+            html += f"<p>{describe(code)}</p>"
         if not data["alerts"]:
             html += t("No active alerts", "لا توجد تنبيهات")
         html += "</section>"
@@ -224,6 +236,7 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = "", live: bo
             best = event["best"] or {}
             html += f"""<p>{e(event["at"])} · {e(best.get("downside_sar", "—"))}
             · {len(event["alerts"])} {t("alerts", "تنبيهات")}</p>"""
+            html += "".join(f"<p>{describe(code)}</p>" for code in event["alerts"])
         html += f"""</section><details><summary>{t("Refresh quotes", "تحديث العروض")}</summary>
         <form method="post">{hidden("ref", ref)}
         <label>{t("One row per quote, including the header", "صف لكل عرض مع سطر العناوين")}
@@ -293,9 +306,15 @@ async def submit(request: Request, db: api.DB, ar: bool = False):
             service.stop(request, db, principal, form["ref"])
             return RedirectResponse(url, 303)
         if action == "load":
-            body = Network.model_validate_json(form["document"])
+            # An export is a snapshot. Only its plan can be used as input.
+            document = json.loads(form["document"])
+            if isinstance(document, dict) and set(document) == {"plan", "report"}:
+                document = document["plan"]
+            body = Network.model_validate(document)
             result = service.compute(request, db, principal, body)
             return shell(ar, editor(t, body, writable(tier, principal)) + report(t, result))
+        if action not in {"solve", "watch", "export"}:
+            raise ValueError
         raw = json.loads(form["terms"])
         if not isinstance(raw, dict) or "plants" in raw or not 1 <= int(form["count"]) <= 8:
             raise ValueError
