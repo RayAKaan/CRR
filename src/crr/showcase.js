@@ -175,7 +175,7 @@ reduced.addEventListener('change',()=>{
 document.addEventListener('visibilitychange',playback);
 window.addEventListener('resize',paint);
 function showDialog(dialog){dialog.showModal();playback();dialog.scrollTop=0}
-el('login').onclick=()=>showDialog(el('work'));
+if(el('work'))el('login').onclick=()=>showDialog(el('work'));
 document.querySelectorAll('dialog').forEach(d=>{
   d.addEventListener("close",playback);
   d.querySelectorAll('.close').forEach(b=>b.onclick=()=>d.close());
@@ -192,8 +192,16 @@ function compare(){
   const [cap,fines,haul]=controls.map(c=>c.value);
   const {best,greedy,options}=cases[controls.map(c=>c.value).join('/')];
   const gain=Number(cases['24/'+fines+'/'+haul].best.downside_sar)-Number(cases['12/'+fines+'/'+haul].best.downside_sar);
-  el('labResult').textContent=tr('Largest first ','الأكبر أولًا ')+sar(greedy.downside_sar)+' · CRR '+sar(best.downside_sar);
-  el('difference').textContent=tr('CRR adds '+sar(Number(best.downside_sar)-Number(greedy.downside_sar))+' compared with taking the largest gain first.','الزيادة عند استخدام CRR مقارنةً باختيار أكبر ربح أولًا هي '+sar(Number(best.downside_sar)-Number(greedy.downside_sar))+'.');
+  el('baselineValue').textContent=sar(greedy.downside_sar);
+  el('planValue').textContent=sar(best.downside_sar);
+  const scale=Math.max(1,Number(best.downside_sar),Number(greedy.downside_sar));
+  for(const [id,plan] of [ ['baselineBar',greedy],['planBar',best] ]){
+    const bar=el(id);
+    if(bar){bar.max=scale;bar.value=Number(plan.downside_sar)}
+  }
+  el('difference').textContent=best.downside_sar===greedy.downside_sar?
+    tr('Both approaches deliver the same modeled value.','تتساوى القيمة التقديرية للطريقتين.'):
+    tr('CRR adds '+sar(Number(best.downside_sar)-Number(greedy.downside_sar))+' compared with taking the largest gain first.','الزيادة عند استخدام CRR مقارنةً باختيار أكبر ربح أولًا هي '+sar(Number(best.downside_sar)-Number(greedy.downside_sar))+'.');
   const reasons=[];
   if(cap==='0') reasons.push(tr('Plant 2 is closed.','المصنع الثاني مغلق.'));
   if(fines==='13') reasons.push(tr('Stone exceeds the 12% fines limit.','تتجاوز نسبة الناعم في الحجر الحد البالغ ١٢٪.'));
@@ -219,8 +227,8 @@ function compare(){
 function setInputs(cap,haul){
   el('capacity').value=cap;el('fines').value='11';el('haul').value=haul;compare();
 }
-function openLab(cap,haul){
-  const section=t<24?'batch':t<32?'network':t<40?'revision':t<44.7?'outcomes':'find';
+function openLab(cap,haul,topicId){
+  const section=topicId||(t<24?'batch':t<32?'network':t<40?'revision':t<44.7?'outcomes':'find');
   const ids=['batch','network','revision','outcomes','find'];
   const topics=[section,...ids.filter(id=>id!==section)].map(el);
   el('labTitle').after(...topics);
@@ -232,3 +240,7 @@ controls.forEach(c=>c.onchange=compare);
 el('methods').onclick=()=>openLab('12','0.20');
 el('reset').onclick=()=>setInputs('12','0.20');
 paint();playback();
+if(document.body?.dataset?.view==='demo'){
+  openLab('12','0.20','network');
+  el('lab').addEventListener('close',()=>el('login').focus(),{once:true});
+}

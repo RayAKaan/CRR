@@ -19,6 +19,16 @@ jobs:
       - name: Type-check domain and persistence models
         run: uv run --locked --extra dev mypy src/crr/domain src/crr/models.py src/crr/schemas.py src/crr/unit_registry.py src/crr/database.py src/crr/bootstrap.py
       - run: uv run --locked --extra dev pytest
+      - name: Build and independently verify the standalone synthetic demonstration
+        run: |
+          uv run --locked --extra dev python -m scripts.build_showcase .deploy/nazmak
+          uv run --locked --extra dev python -m scripts.build_showcase .deploy/nazmak --verify
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nazmak-crr-demo
+          path: .deploy/nazmak/
+          if-no-files-found: error
+          retention-days: 14
 
   postgres:
     runs-on: ubuntu-24.04

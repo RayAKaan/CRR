@@ -116,20 +116,39 @@ def inspect_watch(app, db, org, ref):
     if not actor or actor.organization_id != org or not actor.active:
         return "paused"
     now = api._now()
-    keys = db.scalars(
-        select(APIKey).where(APIKey.organization_id == org, APIKey.actor_id == actor.id)
-    )
-    key = next(
-        (
-            k
-            for k in keys
-            if key_is_usable(k, now) and ("admin:*" in k.scopes or api.WRITE.issubset(k.scopes))
-        ),
-        None,
-    )
-    if not key:
-        return "paused"
-    principal = Principal(org, actor.id, key.scopes)
+    provider = getattr(app.state, "nazmak", None)
+    if provider:
+        # A scheduled check on an existing watch needs current operator authority.
+        # Never fall back to integration keys in account mode.
+        from crr import identity
+        from crr.models import Membership
+
+        member = db.scalar(
+            select(Membership).where(
+                Membership.organization_id == org,
+                Membership.actor_id == actor.id,
+                Membership.issuer == provider.url,
+                Membership.role == "operator",
+            )
+        )
+        if not member or not identity.active(db, org, actor.id):
+            return "paused"
+        principal = Principal(org, actor.id, list(api.WRITE))
+    else:
+        keys = db.scalars(
+            select(APIKey).where(APIKey.organization_id == org, APIKey.actor_id == actor.id)
+        )
+        key = next(
+            (
+                k
+                for k in keys
+                if key_is_usable(k, now) and ("admin:*" in k.scopes or api.WRITE.issubset(k.scopes))
+            ),
+            None,
+        )
+        if not key:
+            return "paused"
+        principal = Principal(org, actor.id, key.scopes)
     if not service.owned(db, principal, ref):
         return "paused"
     data = service.check(SimpleNamespace(app=app), db, principal, ref)

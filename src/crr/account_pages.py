@@ -100,7 +100,9 @@ def page(
         <a href="{link}?{query}">{other}</a>"""
     if provider.demo and not account and not mfa and not email:
         demo = t("Explore CRR without signing in", "استكشف CRR دون تسجيل الدخول")
-        content += f'<p class="explore"><a href="/?ar={int(ar)}">{demo}</a></p>'
+        watch = t("Watch the story", "شاهد القصة")
+        content += f'<p class="explore"><a href="/crr/demo?ar={int(ar)}">{demo}</a> · '
+        content += f'<a href="/?ar={int(ar)}">{watch}</a></p>'
     alerts = {
         "invalid": t("Check your details and try again.", "تحقق من بياناتك وحاول مرة أخرى."),
         "unavailable": t(

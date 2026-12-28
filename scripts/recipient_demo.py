@@ -102,7 +102,7 @@ def seed_discovery(db, app, org, now):
     app.state.discovery_examples = examples
 
 
-def demo(engine, *, resume=False):
+def workspace(engine):
     sessions = sessionmaker(bind=engine, expire_on_commit=False)
     org = "comparison-demo"
     app = create_app(
@@ -112,6 +112,15 @@ def demo(engine, *, resume=False):
         synthetic_reviewers=frozenset({"reviewer"}),
     )
     app.state.network_plans = {org: "team"}
+    return app
+
+
+def demo(engine, *, resume=False, account_only=False):
+    app = workspace(engine)
+    sessions = app.state.session_factory
+    org = app.state.catalogue_development_tenant
+    if account_only and (not app.state.nazmak or resume):
+        raise RuntimeError("Use a new account-only fixture with Nazmak authentication.")
     if not resume:
         Base.metadata.create_all(engine)
     else:
@@ -140,7 +149,8 @@ def demo(engine, *, resume=False):
             ("operator", WRITE | {"intelligence:advise"}),
             ("reviewer", REVIEW | {"demands:write"}),
         ):
-            keys[actor] = token_urlsafe(32)
+            if not account_only:
+                keys[actor] = token_urlsafe(32)
             if resume:
                 key = db.get(APIKey, actor)
                 if (
@@ -162,6 +172,8 @@ def demo(engine, *, resume=False):
                     )
                 )
                 db.flush()
+                if account_only:
+                    continue
                 key = APIKey(
                     id=actor,
                     organization_id=org,

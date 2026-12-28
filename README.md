@@ -1,4 +1,4 @@
-# CRR · Computational Resource Routing
+# CRR by Nazmak · Computational Resource Routing
 
 **Which industrial leftovers can replace a purchased input, and who benefits after costs?**
 
@@ -57,6 +57,23 @@ For example, a carbon producer specifies a 10% moisture ceiling. Date seeds meas
 The demo covers **16 material examples** and **12 network configurations**. Core decisions use explicit rules and decimal arithmetic. Optional AI assistance cannot approve a route, authorize a shipment or verify a reported outcome.
 
 ## Run the demo
+
+**Explore without signing in.** Build a standalone copy of the illustrated
+story and interactive comparison in English and Arabic. Use a fresh output
+directory for each build.
+
+```sh
+uv sync --locked --extra dev
+uv run --locked --extra dev python -m scripts.build_showcase .deploy/nazmak
+uv run --locked --extra dev python -m http.server 8395 --bind 127.0.0.1 --directory .deploy/nazmak
+```
+
+Open the [story](http://127.0.0.1:8395/), [comparison](http://127.0.0.1:8395/crr/demo/)
+or [العربية](http://127.0.0.1:8395/ar/). Only the generated files belong on
+a public static host. The [release guide](docs/programme/md022/PHASE-5.md)
+covers verification, the private Nazmak account preview and rollback.
+
+### Developer workspace on loopback
 
 Use Python 3.12.16 and `uv` from a local checkout.
 
