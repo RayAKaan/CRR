@@ -2,7 +2,8 @@
 <html lang="@LANG@" dir="@DIR@">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CRR · [[Industrial resource routing|توجيه الموارد الصناعية]]</title>
+<title>CRR by Nazmak · [[Industrial resource routing|توجيه الموارد الصناعية]]</title>
+<meta name="description" content="[[See how CRR by Nazmak matches industrial by-products to buyers and compares value after costs.|اكتشف كيف يربط CRR من Nazmak المخلفات الصناعية بالمشترين ويقارن القيمة بعد التكاليف.]]">
 <style>
 :root{--ink:#10262c;--paper:#fff8eb;--border:#18393c3b;--muted:#485f61;color:var(--ink);background:#dbe1d7;font-family:Arial,sans-serif}
 *{box-sizing:border-box}
@@ -149,17 +150,34 @@ main{background:linear-gradient(transparent 81%,var(--ink) 81%)}
 @media(max-height:630px) and (max-width:619px){
  #caption{font-size:13px;line-height:1.18}footer small{font-size:12px}
 }
+.brand small{font:500 13px/1.1 Arial,sans-serif;letter-spacing:0;display:block}
+.comparison{display:grid;gap:8px;margin-block:16px;font-size:14px}
+.comparison div{display:grid;grid-template-columns:1fr auto;gap:5px;align-items:baseline}
+.comparison span{font-size:16px;font-weight:500}
+.comparison bdi{font-size:clamp(18px,5vw,23px);font-weight:650}
+.comparison meter{grid-column:1/-1}
+.comparison div:last-child{color:#106051}
+meter{width:100%;height:16px;accent-color:#106051}
+meter::-webkit-meter-bar{background:#e5dfd4;border:none}
+meter::-webkit-meter-optimum-value{background:#106051}
+#baselineBar::-webkit-meter-optimum-value{background:#bb572d}
+#labResult{font-variant-numeric:tabular-nums}
+#difference{color:#12584c;font-weight:600}
+.links{display:flex;gap:18px;flex-wrap:wrap;padding:16px 0;font-size:14px}
+.links a,footer small a{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:380px){.brand{gap:5px;font-size:21px}.brand small{font-size:11px}
+ nav{gap:10px}#login{padding:10px}.intro{top:max(13%,65px)}}
 </style>
-<body>
+<body data-view="@VIEW@">
 <main>
 <canvas id="model" aria-hidden="true"></canvas>
 <header><div class="brand">
-<svg viewBox="0 0 42 36" fill="none" aria-hidden="true"><path d="M2 26 18 10h20M2 16 16 2h13M12 34l16-16h12" stroke="#c74717" stroke-width="5"/></svg>CRR</div>
-<nav><a id="lang" lang="[[ar|en]]" href="[[/?ar=1|/]]">[[العربية|English]]</a>
-<button id="login">[[Workspace|مساحة العمل]] <span aria-hidden="true">↗</span></button></nav></header>
+<svg viewBox="0 0 42 36" fill="none" aria-hidden="true"><path d="M2 26 18 10h20M2 16 16 2h13M12 34l16-16h12" stroke="#c74717" stroke-width="5"/></svg><span>CRR <small>by Nazmak</small></span></div>
+<nav><a id="lang" lang="[[ar|en]]" href="@LANG_LINK@">[[العربية|English]]</a>
+@OPEN@<button id="login">[[Workspace|مساحة العمل]] <span aria-hidden="true">↗</span></button>@END@</nav></header>
 <div class="intro">
 <h1>[[Your waste. <em>Their raw material.</em>|مخلّفاتك اليوم <em>موادّهم الخام غدًا</em>]]</h1>
-<p>[[CRR finds buyers for industrial leftovers and compares routes to see what each side gains after costs.|يبحث CRR عن مشترين للمخلّفات الصناعية ويقارن المسارات لحساب مكاسب الطرفين بعد خصم التكاليف.]]</p>
+<p>[[CRR matches industrial leftovers to potential uses and shows what each side could gain after costs.|يطابق CRR المخلفات الصناعية مع الاستخدامات المحتملة ويحسب ما قد يكسبه كل طرف بعد التكاليف.]]</p>
 </div>
 <footer>
 <div class="tools">
@@ -185,14 +203,17 @@ main{background:linear-gradient(transparent 81%,var(--ink) 81%)}
 </details>
 </details>
 <details id="network" name="proof"><summary>[[Why the biggest deal can pay less|لماذا قد يكون عائد أكبر صفقة أقل؟]]</summary>
-<p>[[Now include stone and paper. Two plants share the work. CRR compares combinations that fit their capacity and the buyers’ requirements.|ماذا لو احتاج الحجر والورق إلى معالجة أيضًا؟ قد يحول اختيار أكبر صفقة أولًا دون الجمع بين عروض أفضل.]]</p>
+<p>[[Two plants can take concrete, stone or paper. Change a limit to see which offers still fit.|ماذا لو احتاج الحجر والورق إلى معالجة أيضًا؟ قد يحول اختيار أكبر صفقة أولًا دون الجمع بين عروض أفضل.]]</p>
 <div id="inputs">
 <label>[[Plant 2 capacity|طاقة المنشأة الثانية]]<select id="capacity">
 <option value="0">[[Closed|مغلقة]]</option><option selected value="12">12 [[tonnes|طنًا]]</option><option value="24">24 [[tonnes|طنًا]]</option></select></label>
 <label>[[Stone fines · 12% max|ناعم الحجر · الحد ١٢٪]]<select id="fines"><option value="11">11%</option><option value="13">13%</option></select></label>
 <label>[[Freight · SAR/t-km|النقل · ريال لكل طن كم]]<select id="haul"><option>0.20</option><option>1.50</option></select></label></div>
 <div aria-live="polite" aria-atomic="true">
-<div id="labResult"></div><p id="difference"></p><p id="reason"></p>
+<div id="labResult" class="comparison">
+<div><span>[[Largest first|الأكبر أولاً]]</span><bdi id="baselineValue"></bdi><meter aria-hidden="true" id="baselineBar" min="0" max="1" value="0"></meter></div>
+<div><span>CRR</span><bdi id="planValue"></bdi><meter aria-hidden="true" id="planBar" min="0" max="1" value="0"></meter></div>
+</div><p id="difference"></p><p id="reason"></p>
 <table><thead><tr><th>[[Offer|العرض]]</th><th>[[CRR’s decision|قرار CRR]]</th></tr></thead><tbody id="routes"></tbody></table>
 </div>
 <p id="fineprint">[[Values show the modeled gain for suppliers and buyers together over current use under adverse assumptions. Expansion costs are excluded. All routes require review.|القيم هي العائد الإضافي التقديري للموردين والمشترين معًا مقارنة بالاستخدام الحالي في ظروف غير مواتية. لا تشمل تكلفة التوسعة. كل مسار يحتاج إلى مراجعة.]]</p>
@@ -217,15 +238,15 @@ main{background:linear-gradient(transparent 81%,var(--ink) 81%)}
 <p id="clues"></p>
 <p class="hint">[[These are leads to investigate. A material match alone cannot establish supply, safety or permission to use it.|هذه فرص للدراسة. توافق المادة وحده لا يثبت توافرها أو سلامتها أو السماح باستخدامها.]]</p>
 </details>
-<button class="primary close">[[Back to story|العودة للقصة]]</button>
+@NOTES@<button class="primary close">[[Back to story|العودة للقصة]]</button>
 </dialog>
-<dialog id="work" class="workspace" aria-labelledby="workTitle">
+@WORK@<dialog id="work" class="workspace" aria-labelledby="workTitle">
 <div class="row"><small>[[Operator sign-in|دخول المشغّل]]</small><button class="circle close" aria-label="[[Close|إغلاق]]">×</button></div>
 <h2 id="workTitle">[[Where do you want to start?|من أين تريد أن تبدأ؟]]</h2>
 <a href="/workspace/login?start=offer&ar=[[0|1]]"><div><strong>[[I have a resource|لديّ مورد]]</strong><span>[[Explore possible uses for a material.|استكشف الاستخدامات الممكنة لمادة.]]</span></div>↗</a>
 <a href="/workspace/login?start=need&ar=[[0|1]]"><div><strong>[[I need an input|أحتاج إلى مادة]]</strong><span>[[Find materials that fit a requirement.|ابحث عن مواد تلبي متطلباتك.]]</span></div>↗</a>
 <a href="/workspace/login?network=1&ar=[[0|1]]"><div><strong>[[Improve my network|تحسين شبكتي]]</strong><span>[[Check capacity, review quotes and monitor changes.|تحقق من الطاقة وراجع العروض وراقب التغيرات.]]</span></div>↗</a>
-</dialog>
+</dialog>@END@
 <noscript>[[Enable JavaScript to explore the network.|فعّل جافاسكربت لاستكشاف الشبكة.]]</noscript>
 <script>
 const cases=@DATA@;

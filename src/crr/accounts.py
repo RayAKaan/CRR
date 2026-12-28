@@ -90,6 +90,18 @@ def configure(app, provider):
         return await call_next(request)
 
 
+@router.get("/crr")
+@router.get("/crr/demo")
+def story(request: Request, ar: bool = False):
+    from fastapi.responses import HTMLResponse
+
+    if not request.app.state.nazmak.demo:
+        return Response(status_code=404)
+    from crr.showcase import render
+
+    return HTMLResponse(render(ar, accounts=True, demo=request.url.path == "/crr/demo"))
+
+
 @router.get("/login")
 @router.get("/signup")
 @router.get("/app")
@@ -106,10 +118,19 @@ def account(request: Request):
                 org = db.get(Organization, principal.organization_id)
                 role = "reviewer" if "qualifications:review" in principal.scopes else "operator"
                 return page(provider, ar, account=(actor.name, org.name, role))
-            return RedirectResponse(location(request, target, ar), 303)
+            response = RedirectResponse(location(request, target, ar), 303)
+            if "ar" in request.query_params:
+                remember_language(response, ar)
+            return response
     if request.url.path not in ("/login", "/signup"):
         return entry(request)
     return page(provider, ar, target, signup=request.url.path == "/signup")
+
+
+def remember_language(response, ar):
+    response.set_cookie(
+        "crr_language", str(int(ar)), path="/workspace", secure=True, httponly=True, samesite="lax"
+    )
 
 
 def complete(request, result, ar, target, password="", factor_code=""):
@@ -141,9 +162,9 @@ def complete(request, result, ar, target, password="", factor_code=""):
             return page(provider, ar, target, status=403, error="pending")
         if password:
             db.execute(delete(BrowserSession).where(BrowserSession.binding == member.id))
-        return identity.issue(
-            request, db, RedirectResponse(location(request, target, ar), 303), member.id, lifetime
-        )
+        response = RedirectResponse(location(request, target, ar), 303)
+        remember_language(response, ar)
+        return identity.issue(request, db, response, member.id, lifetime)
 
 
 @router.post("/logout")

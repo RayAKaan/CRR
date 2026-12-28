@@ -19,6 +19,20 @@ from crr.recipient_workspace import ROOT as RECIPIENTS
 from crr.recipient_workspace import details, hidden, page
 from crr.workspace_api import _esc, _form, _require
 
+IMPORT_SCRIPT = """
+    const picker=document.getElementById("source-file");
+    picker.onchange=async function(){
+      const file=this.files[0];if(!file)return;
+      const box=this.form.elements.csv_text;box.value="";
+      if(file.size>64000){alert("Maximum size is 64,000 bytes.");return;}
+      box.value=await file.text();
+    };
+    const kind=document.querySelector('select[name="kind"]');
+    kind.onchange=()=>{const terms=document.querySelector(".terms");
+      terms.hidden=terms.disabled=kind.value!=="REQUEST";};
+    kind.onchange();
+    """
+
 ROOT = "/workspace/sources"
 router = APIRouter(prefix=ROOT, default_response_class=HTMLResponse)
 STYLE = """<style>
@@ -156,19 +170,7 @@ def editor(values):
     <label>Source records (up to 25)
     <textarea name="csv_text" required rows="6">{text}</textarea></label>
     <button>Preview records</button></form></details>
-    <script>
-    const picker=document.getElementById("source-file");
-    picker.onchange=async function(){{
-      const file=this.files[0];if(!file)return;
-      const box=this.form.elements.csv_text;box.value="";
-      if(file.size>64000){{alert("Maximum size is 64,000 bytes.");return;}}
-      box.value=await file.text();
-    }};
-    const kind=document.querySelector('select[name="kind"]');
-    kind.onchange=()=>{{const terms=document.querySelector(".terms");
-      terms.hidden=terms.disabled=kind.value!=="REQUEST";}};
-    kind.onchange();
-    </script>"""
+    <script>{IMPORT_SCRIPT}</script>"""
 
 
 def card(src, *, item=None, reviewer=False):

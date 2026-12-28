@@ -1,5 +1,7 @@
-"""Read-only, fictional network for the development demo only."""
+"""Read-only, fictional network shared by the story and static export."""
 
+import base64
+import hashlib
 import json
 import re
 from functools import cache
@@ -118,21 +120,53 @@ def scenarios() -> str:
     return json.dumps(cases, separators=(",", ":")).replace("<", r"\u003c")
 
 
-@router.get("/", response_class=HTMLResponse, include_in_schema=False)
-def showcase(request: Request, ar: bool = False):
+def script_source(code):
+    digest = base64.b64encode(hashlib.sha256(code.encode("utf8")).digest()).decode()
+    return f"'sha256-{digest}'"
+
+
+def render(ar=False, *, public=False, accounts=False, demo=False):
+    """Public exports have no account entry point, even when built on a configured host."""
+    prefix = "/ar" if ar else ""
+    route = "/crr/demo" if demo else "/crr"
+    switch = ("" if ar else "/ar") + route + "/" if public else route + f"?ar={int(not ar)}"
     page = (
         files("crr")
         .joinpath("showcase.html")
         .read_text("utf-8")
         .replace("@LANG@", "ar" if ar else "en")
         .replace("@DIR@", "rtl" if ar else "ltr")
+        .replace("@VIEW@", "demo" if demo else "story")
+        .replace("@LANG_LINK@", switch)
     )
-    if request.app.state.nazmak:
-        page = re.sub(r"\[\[Operator sign-in\|[^\]]+\]\]", "Nazmak", page)
+    notes = ""
+    if public:
+        action = (
+            f'<a id="login" href="{prefix}/crr/demo/">'
+            '[[Try CRR|جرّب CRR]] <span aria-hidden="true">↗</span></a>'
+        )
+        page = re.sub(r"@OPEN@.*?@END@", action, page)
+        page = re.sub(r"@WORK@.*?@END@", "", page, flags=re.S)
+        notes = (
+            f'<div class="links"><a href="{prefix}/privacy/">[[Privacy|الخصوصية]]</a>'
+            f'<a href="{prefix}/terms/">[[Demo terms|شروط العرض]]</a></div>'
+        )
+        page = page.replace("<noscript>", f"<noscript>{notes}")
+    else:
+        page = page.replace("@OPEN@", "").replace("@WORK@", "").replace("@END@", "")
+        if accounts:
+            page = re.sub(r"\[\[Operator sign-in\|[^\]]+\]\]", "Nazmak", page)
+            page = page.replace("/workspace/login?", "/login?")
+        if not demo:
+            page = page.replace(switch, "/?ar=1" if not ar else "/")
+    page = page.replace("@NOTES@", notes)
     page = re.sub(r"\[\[([^|]+)\|([^\]]+)\]\]", lambda m: m[2 if ar else 1], page)
-    if request.app.state.nazmak:
-        page = page.replace("/workspace/login?", "/login?")
     page = page.replace("@DATA@", scenarios())
     return page.replace(
         "@SCENE@", files("crr").joinpath("industrial_scene.js").read_text("utf-8")
     ).replace("@STORY@", files("crr").joinpath("showcase.js").read_text("utf-8"))
+
+
+@router.get("/", response_class=HTMLResponse, include_in_schema=False)
+def showcase(request: Request, ar: bool = False):
+    return render(ar, accounts=bool(request.app.state.nazmak))

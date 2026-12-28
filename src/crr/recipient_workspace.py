@@ -19,6 +19,16 @@ from crr.recipient_screen import COLUMNS, Lot, Report
 from crr.recipient_service import CASE
 from crr.workspace_api import _esc, _form, _page, _require
 
+IMPORT_SCRIPT = """
+    document.querySelector('#quotes').onchange=async function() {
+       const file=this.files[0]; if(!file)return;
+       const box=this.form.elements.recipients_csv;
+       box.value="";
+       if(file.size>64000){alert("CSV must be at most 64000 bytes.");return;}
+       box.value=await file.text();
+    }
+    """
+
 ROOT = "/workspace/recipients"
 router = APIRouter(prefix=ROOT, default_response_class=HTMLResponse)
 STYLE = """<style>
@@ -225,15 +235,7 @@ def editor(values, error=""):
     <label>Quotes (up to 25)
     <textarea name="recipients_csv" rows="6" required>{csv_text}</textarea>
     </label></fieldset><button>Submit for independent review</button></form>
-    <script>
-    document.querySelector('#quotes').onchange=async function() {{
-       const file=this.files[0]; if(!file)return;
-       const box=this.form.elements.recipients_csv;
-       box.value="";
-       if(file.size>64000){{alert("CSV must be at most 64000 bytes.");return;}}
-       box.value=await file.text();
-    }}
-    </script>"""
+    <script>{IMPORT_SCRIPT}</script>"""
 
 
 @router.get("/template.csv")
