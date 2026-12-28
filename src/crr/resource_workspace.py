@@ -128,7 +128,7 @@ def chooser(records, demo, query="", document=False):
     return body
 
 
-def card(match, subject, demo):
+def card(match, subject, demo, trial=False):
     status = match["status"]
     title = {
         "INVESTIGATE": "Investigate",
@@ -176,8 +176,11 @@ def card(match, subject, demo):
     for k in ("facility", "laboratory"):
         if match[k]:
             body += f"<p>Proposed {k} · {esc(match[k])}</p>"
+    if trial or status != "INVESTIGATE":
+        return body + "</details></article>"
     params = urlencode(
         {
+            "guided": 1,
             "demo": int(demo),
             "material": match["material"]["record_id"],
             "application": match["application"]["record_id"],
@@ -188,7 +191,7 @@ def card(match, subject, demo):
     )
 
 
-def report(selected, records, demo, now, can_advise):
+def report(selected, records, demo, now, can_advise, trial=False):
     row, profile = selected
     candidates = [r for r in records if r[0].kind != row.kind]
     data = paths.screen(selected, candidates, {}, now)
@@ -217,23 +220,37 @@ def report(selected, records, demo, now, can_advise):
         <option value="{LAYA_KEY}">Laya if already admitted and loaded</option>
         </select></label><button>Request suggestion</button></form></details>"""
     return body + (
-        "".join(card(m, row, demo) for m in data["results"])
+        "".join(card(m, row, demo, trial) for m in data["results"])
         or "<p>No declared functional path in this selection.</p>"
     )
 
 
 @router.get("")
-def home(request: Request, db: api.DB, demo: bool = False, ref: str = "", q: str = ""):
+def home(
+    request: Request,
+    db: api.DB,
+    demo: bool = False,
+    ref: str = "",
+    q: str = "",
+    guided: bool = False,
+    need: bool = False,
+):
     principal, redirect = _require(request, db)
     if redirect:
         return redirect
     api.require(request, principal, {"knowledge:read"})
     records, now, info = library(db, principal.organization_id, demo)
+    from crr import journey
+
+    if not ref and (guided or not request.query_params):
+        return journey.start(records, demo, need, info)
     body = HEAD + f"<p>{esc(info)}</p>"
     if ref:
         selected = next((r for r in records if r[0].record_id == ref), None)
         if not selected:
             return page("Profile unavailable", body, 404)
+        if guided:
+            return journey.matches(selected, records, demo, now)
         scopes = commands.WRITE | {"intelligence:advise"}
         allowed = "admin:*" in principal.scopes or scopes.issubset(principal.scopes)
         return page("Explore a path", body + report(selected, records, demo, now, allowed))
@@ -292,7 +309,9 @@ async def preview(action: str, request: Request, db: api.DB):
             return page(
                 "Invalid reading", body + "<p>Enter an in-range nonnegative decimal.</p>", 422
             )
-        return page("What-if only", body + report((row, changed), records, True, now, False))
+        return page(
+            "What-if only", body + report((row, changed), records, True, now, False, trial=True)
+        )
     if action == "hint" and form.get("provider") in (FALLBACK_KEY, LAYA_KEY):
         if request.headers.get("origin") != str(request.base_url).rstrip("/"):
             return page("Same-origin form required", HEAD, 403)

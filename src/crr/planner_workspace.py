@@ -366,13 +366,22 @@ def result(data):
 
 @router.get(ROOT)
 def home(
-    request: Request, db: api.DB, demo: bool = False, material: str = "", application: str = ""
+    request: Request,
+    db: api.DB,
+    demo: bool = False,
+    material: str = "",
+    application: str = "",
+    guided: bool = False,
 ):
     principal, redirect = _require(request, db)
     if redirect:
         return redirect
     api.require(request, principal, api.READ)
-    records, _, info = library(db, principal.organization_id, demo)
+    records, now, info = library(db, principal.organization_id, demo)
+    if guided:
+        from crr import journey
+
+        return journey.quote(records, now, demo, material, application)
     v = (
         defaults()
         if demo and not material and not application
@@ -397,6 +406,17 @@ async def submit(request: Request, db: api.DB):
         v = await _form(request)
         if v.get("demo") == "1":
             records, now, info = library(db, principal.organization_id, True)
+        if v.get("guided") == "1":
+            from crr import journey
+
+            return journey.quote(
+                records,
+                now,
+                v.get("demo") == "1",
+                v.get("s0_material_id", ""),
+                v.get("r0_application_id", ""),
+                v,
+            )
         report = engine.plan(parse(v), records, now.date())
     except (LookupError, ValueError, DomainError) as exc:
         if isinstance(exc, ValidationError):

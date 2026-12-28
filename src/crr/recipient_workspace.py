@@ -94,11 +94,56 @@ def sample():
     }
 
 
+def tr(en, ar):
+    from crr.workspace_ui import current
+
+    return ar if current.get().arabic else en
+
+
+def localized(title, body, status=200):
+    from crr.journey import screen
+
+    return screen(title, STYLE + body, status)
+
+
+AR_LABEL = {
+    "batch": "الدفعة",
+    "family": "الفئة",
+    "subfamily": "رمز المادة",
+    "grade": "الدرجة",
+    "physical_form": "الشكل المادي",
+    "tonnes": "الوزن بالطن",
+    "current_net_sar": "الصافي الحالي للدفعة بالريال",
+    "issuer": "جهة الإصدار",
+    "reference": "المرجع",
+    "method": "طريقة القياس",
+    "property_code": "رمز الخاصية",
+    "unit": "الوحدة",
+    "value": "القراءة",
+    "uncertainty": "عدم اليقين المطلق",
+    "observed": "تاريخ القياس",
+    "valid_through": "صالح حتى",
+    "recipient": "المستلم",
+    "site": "الموقع",
+    "application": "الاستخدام",
+    "specification": "المواصفة",
+    "bound": "نوع الحد",
+    "limit": "الحد",
+    "capacity_t": "الطاقة بالطن",
+    "price_sar_t": "السعر بالريال للطن",
+    "handling_sar_t": "المناولة بالريال للطن",
+    "freight_sar": "إجمالي النقل بالريال",
+    "qa_sar": "إجمالي الفحص بالريال",
+    "quote_through": "العرض صالح حتى",
+}
+
+
 def fields(model, values, prefix=""):
     items = []
     for key in model.model_fields:
         name = prefix + key
         label = key.replace("_", " ").capitalize().replace("sar", "SAR")
+        label = tr(label, AR_LABEL.get(key, label))
         kind = "date" if key in ("observed", "valid_through") else "text"
         value = _esc(values.get(name, ""))
         items.append(
@@ -106,6 +151,55 @@ def fields(model, values, prefix=""):
             f"{'required' if not prefix else ''}></label>"
         )
     return '<div class="fields">' + "".join(items) + "</div>"
+
+
+def single(values, error=""):
+    title = tr("Compare a quote", "قارن عرضاً")
+    alert = f'<p role="alert">{_esc(error)}</p>' if error else ""
+
+    def group(keys):
+        labels = {k: tr(TERMS.get(k, k.replace("_", " ").capitalize()), AR_LABEL[k]) for k in keys}
+        return _inputs(labels, values, "offer_")
+
+    criteria = [k for k in COLUMNS if k not in TERMS and k != "bound"]
+    options = "".join(
+        f'<option value="{key}" {"selected" if values.get("offer_bound") == key else ""}>{
+            name
+        }</option>'
+        for key, name in [
+            ("", tr("Select", "اختر")),
+            ("min", tr("Minimum", "أدنى")),
+            ("max", tr("Maximum", "أقصى")),
+        ]
+    )
+    return localized(
+        title,
+        f"""
+    <a href="{ROOT}">{tr("All comparisons", "كل المقارنات")}</a>
+    <p>{
+            tr(
+                "Synthetic only. Blank costs are unknown. Enter zero only if confirmed.",
+                "استخدم بيانات افتراضية فقط. التكلفة الفارغة مجهولة. أدخل صفراً عند التأكد فقط.",
+            )
+        }</p>
+    {alert}<form method="post" action="{ROOT}">{hidden("single", 1)}
+    <section class="card"><h2>{
+            tr("Batch and current total net in SAR", "الدفعة وصافي قيمتها الحالية بالريال")
+        }</h2>{fields(Lot, values)}</section>
+    <section class="card"><h2>{tr("Offer terms", "شروط العرض")}</h2>{group(TERMS)}
+    <details {"open" if error or not values.get("offer_recipient") else ""}><summary>{
+            tr("Recipient and required specification", "المستلم والمواصفات المطلوبة")
+        }</summary>
+    {group(criteria)}<label>{tr("Limit type", "نوع الحد")}<select required name="offer_bound">{
+            options
+        }</select></label></details></section>
+    <details {"open" if error else ""}><summary>{
+            tr("Lab report · required for ranking", "تقرير المختبر · مطلوب للمفاضلة")
+        }</summary>
+    {fields(Report, values, "lab_")}</details>
+    <button>{tr("Submit for independent review", "إرسال للمراجعة المستقلة")}</button></form>""",
+        422 if error else 200,
+    )
 
 
 def editor(values, error=""):
@@ -156,7 +250,14 @@ def template(request: Request, db: api.DB):
 
 
 @router.get("")
-def home(request: Request, db: api.DB, example: bool = False, reuse: str | None = None):
+def home(
+    request: Request,
+    db: api.DB,
+    example: bool = False,
+    reuse: str | None = None,
+    single_quote: bool = False,
+    bulk: bool = False,
+):
     principal, redirect = _require(request, db)
     if redirect:
         return redirect
@@ -183,6 +284,53 @@ def home(request: Request, db: api.DB, example: bool = False, reuse: str | None 
         body = f'<p><a href="{ROOT}/find">Find recipients from recorded demand</a></p>' + body
     if "admin:*" in principal.scopes or api.WRITE.issubset(principal.scopes):
         values = sample() if example else {"recipients_csv": ",".join(COLUMNS) + "\n"}
+        if single_quote:
+            if example:
+                offer = next(csv.DictReader(StringIO(values["recipients_csv"])))
+                values.update({"offer_" + k: v for k, v in offer.items()})
+            return single(values)
+        if not example and not reuse and not bulk:
+            links_html = (
+                f"<h2>{tr('Recent comparisons', 'المقارنات الأخيرة')}</h2><ul>{links}</ul>"
+                if links
+                else ""
+            )
+            discover = (
+                f'<p><a href="{ROOT}/find">{
+                    tr("Find recipients from recorded demand", "ابحث عن مستلمين من الطلب المسجل")
+                }</a> · <a href="/workspace/sources">{
+                    tr("Industrial sources", "المصادر الصناعية")
+                }</a></p>'
+                if api.can_discover(principal)
+                else ""
+            )
+            return localized(
+                tr("Compare recipient quotes", "قارن عروض المستلمين"),
+                f"""
+            <section class="flow"><h2>{
+                    tr("What would you keep after costs?", "كم يتبقى لك بعد التكاليف؟")
+                }</h2>
+            <p>{
+                    tr(
+                        "Compare the whole batch. Ranking requires independent review.",
+                        "قارن الدفعة بترتيبك الحالي. تتطلب المفاضلة مراجعة مستقلة.",
+                    )
+                }</p>
+            <a class="proceed" href="{ROOT}?single_quote=1&amp;example=1">{
+                    tr("Try one example quote", "جرّب عرضاً افتراضياً")
+                }</a>
+            <p><a href="{ROOT}?single_quote=1">{
+                    tr("Enter a synthetic quote", "أدخل عرضاً افتراضياً")
+                }</a></p></section>
+            {discover}<p><a href="/workspace/paths">{
+                    tr("Explore resources and uses", "استكشف المواد والاستخدامات")
+                }</a></p>
+            {links_html}<details><summary>{tr("Multiple quotes", "عروض متعددة")}</summary>
+            <p><a href="{ROOT}?example=1">{
+                    tr("Load three example quotes", "حمّل ثلاثة عروض افتراضية")
+                }</a></p>
+            <a href="{ROOT}?bulk=1">{tr("Import CSV", "استيراد CSV")}</a></details>""",
+            )
         if reuse:
             prior = api.load(request, db, principal, reuse)
             if prior["recipients"][0].get("demand"):
@@ -207,6 +355,13 @@ async def submit(request: Request, db: api.DB):
         return redirect
     api.require(request, principal, api.WRITE)
     values = await _form(request)
+    one = values.get("single") == "1"
+    if one:
+        stream = StringIO()
+        writer = csv.DictWriter(stream, fieldnames=COLUMNS)
+        writer.writeheader()
+        writer.writerow({k: values.get("offer_" + k, "") for k in COLUMNS})
+        values["recipients_csv"] = stream.getvalue()
     lab = {k: values.get("lab_" + k, "").strip() for k in Report.model_fields}
     try:
         body = api.Intake.model_validate(
@@ -219,8 +374,12 @@ async def submit(request: Request, db: api.DB):
         ref = api.intake(request, db, principal, body)
     except ValidationError as exc:
         errors = ", ".join(" ".join(map(str, e["loc"])) for e in exc.errors())
+        if one:
+            return single(values, tr("Check these fields", "راجع الحقول") + " · " + errors)
         return page("Check the inputs", editor(values, "Check these fields: " + errors), 422)
     except DomainError as exc:
+        if one:
+            return single(values, str(exc))
         return page("Check the inputs", editor(values, str(exc)), 422)
     return RedirectResponse(f"{ROOT}/{ref}", 303)
 
@@ -232,7 +391,7 @@ def details(record):
         if name == "capacity_t":
             label = "Capacity (t)"
         cells.append(
-            f"<div><dt>{_esc(label)}</dt>"
+            f"<div><dt>{_esc(tr(label, AR_LABEL.get(name, label)))}</dt>"
             f"<dd>{_esc(value if value is not None else 'unknown')}</dd></div>"
         )
     return "<dl>" + "".join(cells) + "</dl>"
@@ -257,20 +416,29 @@ def find_form(request, values, error=""):
         f'<a href="{ROOT}/find?example={i}">{_esc(item["subfamily"])}</a>'
         for i, item in enumerate(getattr(request.app.state, "discovery_examples", []))
     )
-    examples = f"<p>Try an example · {links}</p>" if links else ""
+    examples = f"""<p>{tr("Try an example", "جرّب مثالاً")} · {links}</p>""" if links else ""
     alert = f'<p role="alert">{_esc(error)}</p>' if error else ""
-    return page(
-        "Find recipients",
+    return localized(
+        tr("Find recipients", "ابحث عن مستلمين"),
         f"""
-    <p><a href="{ROOT}">Back to comparisons</a></p>
-    <div class="hero"><strong>What do you have?</strong>
-    <div>Check your whole lot against recorded demand in this organization.
-    Synthetic data only. No contacts or offers are created.</div></div>
+    <p><a href="{ROOT}">{tr("Back to comparisons", "العودة للمقارنات")}</a></p>
+    <div class="hero"><strong>{tr("What do you have?", "ما المادة المتوفرة لديك؟")}</strong>
+    <div>{
+            tr(
+                "Check recorded demand for your batch. No contact or offer is created.",
+                "قارن دفعتك بطلب مؤسستك المسجل. البيانات افتراضية ولا تُنشأ عروض أو اتصالات.",
+            )
+        }</div></div>
     {alert}{examples}
     <form method="post" action="{ROOT}/find" class="card">
-    <p>Use the required state code for subfamily. Codes must match exactly.</p>
+    <p>{
+            tr(
+                "Use the required state code for subfamily. Codes must match exactly.",
+                "استخدم رمز الحالة المطلوب للمادة. يجب أن تتطابق الرموز تماماً.",
+            )
+        }</p>
     {fields(discovery.Search, values)}
-    <button>Find recipients</button></form>""",
+    <button>{tr("Find recipients", "ابحث عن مستلمين")}</button></form>""",
         422 if error else 200,
     )
 
@@ -291,7 +459,9 @@ def _inputs(labels, values, prefix=""):
     for key, label in labels.items():
         name = prefix + key
         kind = "date" if key == "quote_through" else "text"
-        html += f'<label>{_esc(label)}<input name="{_esc(name)}" type="{kind}" '
+        html += f'<label>{_esc(tr(label, AR_LABEL.get(key, label)))}<input name="{
+            _esc(name)
+        }" type="{kind}" '
         html += f'value="{_esc(values.get(name, ""))}"></label>'
     return f'<div class="fields">{html}</div>'
 
@@ -302,17 +472,19 @@ def _lead(row, index, allow, values, lot):
     title = f"{p['recipient']} · {p['site']}"
     body = f'<article class="card"><h2>{_esc(title)}</h2>'
     body += f"<p>{_esc(p['application'])} · {_esc(p['reference'])}"
-    body += f" · revision {row['version']}</p>"
+    body += f""" · {tr("revision", "الإصدار")} {row["version"]}</p>"""
     if row["remaining_t"] is not None:
-        body += f"<p>{row['minimum_t']} t minimum · {row['remaining_t']} t remaining"
-        body += f" · closes {closes}</p>"
+        body += f"""<p>{tr("Minimum (t)", "الحد الأدنى بالطن")} {row["minimum_t"]} ·
+        {tr("Remaining (t)", "المتبقي بالطن")} {row["remaining_t"]} ·
+        {tr("Closes", "الإغلاق")} <bdi>{closes}</bdi></p>"""
     sign = "≤" if p["bound"] == "max" else "≥"
     criterion = f"{p['property_code']} {sign} {p['limit']} {p['unit']}"
-    body += f"<p>Evidence needed · {_esc(criterion)} using {_esc(p['method'])}"
-    body += f" · specification {_esc(p['specification'])}</p>"
+    body += f"""<p>{tr("Evidence needed", "الأدلة المطلوبة")} · <bdi>{_esc(criterion)}</bdi>
+    {tr("using", "باستخدام")} {_esc(p["method"])} ·
+    {tr("Specification", "المواصفة")} {_esc(p["specification"])}</p>"""
     if row["blockers"]:
         why = " · ".join(row["blockers"]).replace("_", " ").lower()
-        body += f'<p class="infeasible">Excluded · {_esc(why)}</p>'
+        body += f'<p class="infeasible">{tr("Excluded", "مستبعد")} · {_esc(why)}</p>'
     elif allow:
         prefix = f"q{index}_"
         body += hidden(prefix + "demand_id", row["demand_id"]) + hidden(
@@ -323,16 +495,20 @@ def _lead(row, index, allow, values, lot):
         ) != str(row["version"]):
             values = {}
         checked = "checked" if values.get(prefix + "select") else ""
-        body += f"""<details><summary>What to ask this site</summary>
-        <p>Can the {_esc(p["site"])} site accept {_esc(lot.tonnes)} t of
-        {_esc(lot.subfamily)} (grade {_esc(lot.grade)}, {_esc(lot.physical_form)})
-        before {closes}? Confirm {_esc(criterion)} by {_esc(p["method"])},
-        required documents and any other restrictions. Please specify capacity,
-        price and handling per tonne, total freight and QA in SAR, and quote expiry.</p>
+        question = tr(
+            "Can you accept this entire batch before closing? Confirm the test method, "
+            "documents, capacity, price, handling, freight, QA costs and quote expiry.",
+            "هل يمكنكم قبول الدفعة قبل الإغلاق؟ أكدوا طريقة الفحص والمستندات والطاقة "
+            "والسعر وتكاليف المناولة والشحن والجودة وصلاحية العرض.",
+        )
+        body += f"""<details><summary>{tr("What to ask this site", "ماذا تسأل الموقع؟")}</summary>
+        <p>{_esc(lot.subfamily)} · {_esc(lot.tonnes)} {tr("t", "طن")} · {question}</p>
         </details><label class="lead-select">
-        <input type="checkbox" name="{prefix}select" {checked}>"""
-        body += f" Include {_esc(p['recipient'])} for review</label>"
-        body += _inputs(TERMS, values, prefix)
+        <input type="checkbox" name="{prefix}select" {checked}>
+        {tr("Include for review", "إضافة للمراجعة")} · {_esc(p["recipient"])}</label>"""
+        opened = "open" if checked or any(values.get(prefix + k) for k in TERMS) else ""
+        body += f"""<details {opened}><summary>{tr("Quote terms", "شروط العرض")}</summary>
+        {_inputs(TERMS, values, prefix)}</details>"""
     return body + "</article>"
 
 
@@ -345,44 +521,68 @@ def _results(request, db, principal, lot, values, error=""):
     count = sum(not r["blockers"] for r in data["results"])
     allow = "admin:*" in principal.scopes or api.WRITE.issubset(principal.scopes)
     inputs = "".join(hidden(k, v) for k, v in lot.model_dump().items())
-    noun = "site" if count == 1 else "sites"
-    body = f"""<p><a href="{ROOT}/find">New search</a></p>
-    <div class="hero"><strong>{count} {noun} to check on this page</strong>
-    <div>{_esc(lot.tonnes)} t · {_esc(lot.subfamily)} · grade {_esc(lot.grade)}
-    · {_esc(lot.physical_form)}</div></div>
-    <p>{coverage["scanned"]} records checked · {coverage["skipped"]} skipped.
-    Confirm capacity and price with each site before comparing.</p>"""
+    body = f"""<p><a href="{ROOT}/find">{tr("New search", "بحث جديد")}</a></p>
+    <div class="hero"><strong>{tr("Sites to check on this page", "المواقع المرشحة هنا")} · {
+        count
+    }</strong>
+    <div>{_esc(lot.tonnes)} {tr("t", "طن")} · {_esc(lot.subfamily)} ·
+    {tr("Grade", "الدرجة")} {_esc(lot.grade)} · {_esc(lot.physical_form)}</div></div>
+    <p>{tr("Checked", "تم فحصها")} {coverage["scanned"]} ·
+    {tr("Skipped", "تم تجاوزها")} {coverage["skipped"]}.
+    {tr("Confirm capacity and price before comparing.", "أكد الطاقة والسعر قبل المقارنة.")}</p>"""
     if error:
         body += f'<p class="infeasible" role="alert">{_esc(error)}</p>'
     ideas = data["use_ideas"]
     if ideas["items"]:
-        body += '<aside class="card"><h2>Possible uses to investigate</h2>'
-        body += "<p>Reviewed references only. No recipient request or price.</p>"
+        body += f"""<aside class="card"><h2>{
+            tr("Possible uses to investigate", "استخدامات محتملة")
+        }</h2>
+        <p>{tr("References only. No request or price.", "مراجع فقط دون طلب أو سعر.")}</p>"""
         for idea in ideas["items"]:
             body += f"<p><strong>{_esc(idea['application'])}</strong> · {_esc(idea['reference'])}"
-            body += f" · Evidence needed: {_esc(idea['evidence_needed'])}</p>"
+            body += f" · {tr('Evidence needed', 'الأدلة المطلوبة')} · {
+                _esc(idea['evidence_needed'])
+            }</p>"
         body += "</aside>"
     if ideas["truncated"]:
         body += '<p>See more in <a href="/workspace/sources">Industrial sources</a>.</p>'
     if not count:
-        body += "<p>No eligible demand here. Check the material codes and exclusions.</p>"
+        body += tr(
+            "<p>No eligible demand here. Check the material codes and exclusions.</p>",
+            "<p>لا يوجد طلب مطابق. راجع الرموز وأسباب الاستبعاد.</p>",
+        )
     if cursor := coverage["next_cursor"]:
         body += f'<form method="post" action="{ROOT}/find">{inputs}{hidden("after", cursor)}'
-        body += "<button>Next records</button> · Select quotes on one page at a time.</form>"
+        body += tr(
+            "<button>Next records</button> · Select quotes on one page at a time.</form>",
+            "<button>التالي</button> اختر العروض من صفحة واحدة.</form>",
+        )
     body += f'<form method="post" action="{ROOT}/find/compare">{inputs}'
     body += hidden("after", after or "")
     if count and allow:
-        body += "<p>Select sites to enter quoted terms. Use 0 only for a confirmed zero cost.</p>"
+        body += tr(
+            "<p>Select sites and enter terms. Use 0 only for a confirmed zero cost.</p>",
+            "<p>اختر المواقع وأدخل الشروط. استخدم صفراً لتكلفة صفرية مؤكدة فقط.</p>",
+        )
     for i, row in enumerate(data["results"]):
         body += _lead(row, i, allow, values, lot)
     if count and allow:
-        body += '<section class="card batch"><h2>Batch and current arrangement</h2>'
+        body += f'<section class="card batch"><h2>{
+            tr("Batch and current arrangement", "الدفعة والوضع الحالي")
+        }</h2>'
         body += _inputs({"batch": "Batch", "current_net_sar": "Current net (total SAR)"}, values)
-        body += "<h2>Batch report</h2><p>Use one report for all selected sites."
-        body += " Enter absolute uncertainty in the same unit as the reading.</p>"
+        body += f"""<h2>{tr("Batch report", "تقرير الدفعة")}</h2>
+        <p>{
+            tr(
+                "Use one report. State absolute uncertainty in the reading unit.",
+                "استخدم تقريراً واحداً وعدم اليقين المطلق بوحدة القراءة.",
+            )
+        }</p>"""
         body += fields(Report, values, "lab_")
-        body += "<button>Submit for independent review</button></section>"
-    return page("Recorded demand", body + "</form>", 422 if error else 200)
+        body += f"""<button>{
+            tr("Submit for independent review", "إرسال للمراجعة المستقلة")
+        }</button></section>"""
+    return localized(tr("Recorded demand", "الطلب المسجل"), body + "</form>", 422 if error else 200)
 
 
 @router.post("/find")
@@ -456,15 +656,35 @@ def result(ref: str, request: Request, db: api.DB):
         "TIE": "Equal net value",
         "KEEP_CURRENT": "Keep the current arrangement",
     }[data["outcome"]]
+    title = tr(
+        title,
+        {
+            "ABSTAIN": "لا يوجد عرض قابل للمقارنة بعد",
+            "HIGHER_NET": "أعلى قيمة صافية بعد المراجعة",
+            "TIE": "تعادل في القيمة الصافية",
+            "KEEP_CURRENT": "احتفظ بالترتيب الحالي",
+        }[data["outcome"]],
+    )
     eligible = sum(r["economics"] is not None for r in rows)
-    body = f"""<p><a href="{ROOT}">All comparisons</a></p>
+    body = f"""<p><a href="{ROOT}">{tr("All comparisons", "كل المقارنات")}</a></p>
     <div class="hero"><h2>{title}</h2><strong>{_esc(" · ".join(names))}</strong>
-    <div>{eligible} of {len(rows)} quotes comparable
-    · Current net SAR {data["lot"]["current_net_sar"]}
-    · As of {data["as_of"]} UTC</div></div>
-    <p>Modelled supplier proceeds only. No authorization to transact or ship.</p>
-    <h2>Lot and lab declaration</h2>{details(data["lot"])}
-    {details(data["report"]) if data["report"] else "No lab report supplied."}"""
+    <div>{eligible} / {len(rows)} {tr("quotes comparable", "عروض قابلة للمقارنة")}
+    · {tr("Current net SAR", "الصافي الحالي بالريال")} {data["lot"]["current_net_sar"]}
+    · {tr("As of", "حتى")} {data["as_of"]} UTC</div></div>
+    <p>{
+        tr(
+            "Modelled supplier proceeds only. No authorization to transact or ship.",
+            "تقدير لعائد المورد فقط. لا إذن للتعامل أو الشحن.",
+        )
+    }</p>
+    <details><summary>{tr("Lot and lab declaration", "بيانات الدفعة والمختبر")}</summary>{
+        details(data["lot"])
+    }
+    {
+        details(data["report"])
+        if data["report"]
+        else tr("No lab report supplied.", "لا يوجد تقرير مختبر.")
+    }</details>"""
     if rows[0].get("demand"):
         body += f'<p><a href="{ROOT}/find">Check current demand for a new lot</a></p>'
     elif "admin:*" in principal.scopes or api.WRITE.issubset(principal.scopes):
@@ -480,8 +700,8 @@ def result(ref: str, request: Request, db: api.DB):
             body += f" · {_esc(source['reference'])}</p>"
         if money := row["economics"]:
             net = money["net_sar"]
-            body += f'<p class="feasible result">Net SAR {net} '
-            body += f"· Change SAR {money['delta_sar']}</p>"
+            body += f'<p class="feasible result">{tr("Net SAR", "الصافي بالريال")} {net} '
+            body += f"· {tr('Change SAR', 'التغير بالريال')} {money['delta_sar']}</p>"
             body += details({k: v for k, v in money.items() if k not in ("delta_sar", "net_sar")})
         else:
             body += (
@@ -490,9 +710,9 @@ def result(ref: str, request: Request, db: api.DB):
                 + "</p>"
             )
         expand = "open" if principal.actor_id in request.app.state.synthetic_reviewers else ""
-        body += (
-            f"<details {expand}><summary>Quote and criteria</summary>{details(profile)}</details>"
-        )
+        body += f"<details {expand}><summary>{
+            tr('Quote and criteria', 'العرض والمعايير')
+        }</summary>{details(profile)}</details>"
         if row["reason"]:
             body += f"<p>Review · {_esc(row['reason'])}</p>"
         if (
@@ -503,11 +723,15 @@ def result(ref: str, request: Request, db: api.DB):
         ):
             disabled = "" if row["blockers"] == ["INDEPENDENT_REVIEW_REQUIRED"] else "disabled"
             body += f"""<form method="post" action="{ROOT}/{ref}/{qid}">
-            <label>Review reason <input name="reason" maxlength="500" required></label>
-            <button name="decision" value="accept" {disabled}>Confirm profile and report</button>
-            <button name="decision" value="reject">Reject</button></form>"""
+            <label>{
+                tr("Review reason", "سبب المراجعة")
+            } <input name="reason" maxlength="500" required></label>
+            <button name="decision" value="accept" {disabled}>{
+                tr("Confirm profile and report", "تأكيد الملف والتقرير")
+            }</button>
+            <button name="decision" value="reject">{tr("Reject", "رفض")}</button></form>"""
         body += "</article>"
-    return page("Recipient comparison", body)
+    return localized(tr("Recipient comparison", "مقارنة المستلمين"), body)
 
 
 @router.post("/{ref}/{qid}")

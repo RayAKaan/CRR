@@ -29,11 +29,18 @@ CHOICES = {
 }
 
 
-def editor(t, ref):
+def editor(t, ref, values=None):
+    values = values or {}
     fields = "".join(
-        f'<label>{t(*label)}<input required name="{key}"></label>' for key, label in FIELDS.items()
+        f'<label>{t(*label)}<input required name="{key}" value="{e(values.get(key, ""))}"></label>'
+        for key, label in FIELDS.items()
     )
-    choices = "".join(f'<option value="{k}">{t(*v)}</option>' for k, v in CHOICES.items())
+    choices = "".join(
+        f'<option value="{k}" {"selected" if values.get("disposition") == k else ""}>{
+            t(*v)
+        }</option>'
+        for k, v in CHOICES.items()
+    )
     return f"""<section><form method="post">{hidden("ref", ref)}
     <p>{
         t(
@@ -60,6 +67,9 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = ""):
     p, redirect = _require(request, db)
     if redirect:
         return redirect
+    from crr.network_workspace import language
+
+    ar = language(request, ar)
     t = arabic if ar else english
     ledger = pilot.ledger(request, db, p)
     html = f"""<h2>{t("Synthetic pilot records", "سجل التجارب الافتراضية")}</h2>
@@ -71,7 +81,13 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = ""):
     }</p>"""
     if ref:
         service.access(request, p, True, True)
-        service.get_watch(request, db, p, ref)
+        watch = service.get_watch(request, db, p, ref)
+        forecast = watch.payload["baseline"]["downside_sar"]
+        html += f'<section class="flow"><a href="/workspace/network?ar={int(ar)}&amp;ref={e(ref)}">{
+            t("Watched plan", "الخطة المتابعة")
+        }</a><h2>{t("Original downside estimate", "التقدير المتحفظ الأصلي")} · <bdi>{
+            e(forecast)
+        } SAR</bdi></h2></section>'
         if not any(x["ref"] == ref for x in ledger["items"]):
             html += editor(t, ref)
     if ledger["truncated"]:
@@ -87,6 +103,11 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = ""):
         {t("Gross", "الإجمالي")} {e(v["gross_sar"])} ·
         {t("Net", "الصافي")} {e(v["net_sar"])} ·
         {t("Break-even fee", "رسوم التعادل")} {e(v["break_even_fee_sar"])}</p>"""
+        html += f"""<div class="grid"><p>{
+            t("Change vs forecast before fees and review", "الفرق عن التوقع قبل الرسوم والمراجعة")
+        }<br><bdi>{e(v["variance_before_program_sar"])} SAR</bdi></p>
+        <p>{t("Supplier change", "تغير المورد")}<br><bdi>{e(v["supplier_sar"])} SAR</bdi></p>
+        <p>{t("Buyer change", "تغير المشتري")}<br><bdi>{e(v["buyer_sar"])} SAR</bdi></p></div>"""
         if v["either_party_loses"]:
             html += t("A participant loses value.", "يتكبد أحد الأطراف خسارة.")
         for k, label in FIELDS.items():
@@ -115,11 +136,15 @@ async def submit(request: Request, db: api.DB, ar: bool = False):
     p, redirect = _require(request, db)
     if redirect:
         return redirect
+    from crr.network_workspace import language
+
+    ar = language(request, ar)
     t = arabic if ar else english
     if request.headers.get("origin") != str(request.base_url).rstrip("/"):
         return shell(ar, t("Use the original form.", "استخدم النموذج الأصلي."), 403)
     if not request.headers.get("content-type", "").startswith("application/x-www-form-urlencoded"):
         return shell(ar, "Unsupported form", 415)
+    action = ""
     try:
         form = await _form(request)
         ref = form.pop("ref")
@@ -132,4 +157,15 @@ async def submit(request: Request, db: api.DB, ar: bool = False):
             )
         return RedirectResponse(f"{ROOT}?ar={int(ar)}", 303)
     except (KeyError, ValueError):
+        if action == "record":
+            service.access(request, p, True, True)
+            service.get_watch(request, db, p, ref)
+            return shell(
+                ar,
+                f'<p role="alert">{
+                    t("Check amounts and evidence.", "تحقق من المبالغ والأدلة.")
+                }</p>'
+                + editor(t, ref, form),
+                422,
+            )
         return shell(ar, t("Check amounts and evidence.", "تحقق من المبالغ والدليل."), 422)
