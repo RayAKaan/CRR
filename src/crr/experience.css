@@ -1,0 +1,38 @@
+/* CRR by Nazmak. The scene and sign-in keep daylight. Work surfaces follow theme. */
+:root{
+ --u:4px;--gutter:calc(6 * var(--u));--pad:calc(4 * var(--u));--gap:calc(2 * var(--u));
+ --face:"Segoe UI",system-ui,sans-serif;--leading:1.5;--title:1.12;
+ --deep:#102e30;--ivory:#fffaf0;--clay:#9f3416;--apricot:#ffbd76;
+ --ring:var(--clay);--curve:16px;--touch:44px;
+ --lift:0 1px 3px #102e3012,0 10px 26px #102e300d;
+ --quick:150ms;--settle:cubic-bezier(.2,.8,.35,1)
+}
+:root[dir=rtl]{--face:Tahoma,"Segoe UI",sans-serif;--title:1.38;--leading:1.65}
+:root:not([data-theme]){color-scheme:light}
+:root[data-theme]{
+ --ink:light-dark(var(--deep),#eff5ef);--paper:light-dark(var(--ivory),#10211f);
+ --brand:light-dark(var(--clay),#ffc099);--ring:light-dark(var(--clay),var(--apricot))
+}
+body{font-family:var(--face)}
+:focus-visible{outline:3px solid var(--ring);outline-offset:3px}
+:is(a,button,input,select,summary){scroll-margin-block:1rem}
+[dir=rtl] :is(h1,h2,h3,button,a,summary){letter-spacing:normal}
+bdi,.digits{font-variant-numeric:tabular-nums}
+.action{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;
+ padding:12px 20px;border-radius:12px;background:var(--deep);color:var(--ivory);
+ font:600 1rem/1.5 var(--face);text-decoration:none}
+.action:hover{background:#21564e;color:white}
+@media(prefers-reduced-motion:no-preference){
+ :is(.action,.primary,main button,.segmented a,.choice){transition:background-color var(--quick),
+   transform var(--quick) var(--settle),box-shadow var(--quick)}
+ :is(.action,.primary,main button,.segmented a,.choice):active{transform:scale(.98)}
+ .decision,.welcome{animation:reveal 240ms var(--settle)}
+ @keyframes reveal{from{opacity:.6;transform:translateY(5px)}}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::after,*::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media(forced-colors:active){
+ :is(.action,[aria-current],button){border:2px solid ButtonText}
+ :focus-visible{outline:3px solid Highlight}
+}

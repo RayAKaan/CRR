@@ -291,6 +291,12 @@ function chooseGoal(i){
     target.searchParams.delete('start');target.searchParams.delete('network');
     if(i===3)target.searchParams.set('network','1');
     else if(i!==5)target.searchParams.set('start',i===1?'need':'offer');
+    if(workspace.dataset.invited!==undefined){
+      target.searchParams.delete('start');target.searchParams.delete('network');
+      const targets=['road-sample-standard','need','road-sample-extra',
+        arabic?'network_ar':'network_en','road-missing-standard','reviews'];
+      target.searchParams.set('destination',targets[i])
+    }
     workspace.href=target.href
   }
   [...el('goals').children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));

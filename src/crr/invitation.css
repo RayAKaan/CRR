@@ -1,0 +1,21 @@
+main{line-height:var(--leading);width:min(100%,31rem)}
+main h1{line-height:var(--title);margin-block:12px 24px}
+.trail{color:var(--clay);margin:-12px 0 var(--gutter);font-weight:600}
+nav a,main .pair a,main summary,.explore a{min-height:var(--touch)}
+main :is(.pair a,.explore a){display:inline-flex;align-items:center}
+main summary{line-height:2.75}
+header form .text{background:var(--ivory);padding-inline:16px;border-radius:24px}
+input{border-color:#697e77}
+main .primary{background:var(--deep);color:var(--ivory)}
+small,.or,.help{color:#405855}
+main form button,main input{border-radius:12px}
+main :is(button,.primary,nav a){font-weight:600}
+main .help{margin-block:0 var(--pad)}
+.explore{padding-top:8px;margin-top:12px}
+main [role=alert]{color:var(--clay)}
+main nav [aria-current]{box-shadow:var(--lift)}
+aside p{font-family:var(--face);line-height:var(--title)}
+aside em{font:inherit;color:var(--clay)}
+@media(min-width:801px){main{padding-top:7rem}}
+@media(max-width:800px){main{padding-top:var(--pad)}aside{height:clamp(97px,17svh,145px)}}
+@media(max-width:380px){header{gap:8px}header b{font-size:1.2rem}header a{padding-inline:12px}}

@@ -156,6 +156,10 @@ def _session_dependency():
 def _require(request: Request, session: Session):
     principal = _workspace_principal(request, session)
     if principal is None:
+        from crr import invited
+
+        if invited.enabled(request):
+            return None, invited.login(request)
         return None, RedirectResponse("/workspace/login", status_code=303)
     workspace_ui.prepare(request, principal)
     return principal, None

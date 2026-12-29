@@ -1,5 +1,6 @@
 """Nazmak account boundary. Mounted only in configured synthetic workspaces."""
 
+import os
 import re
 from dataclasses import replace
 from urllib.parse import urlencode
@@ -9,7 +10,7 @@ from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import delete
 from starlette.concurrency import run_in_threadpool
 
-from crr import identity
+from crr import identity, invited
 from crr.account_pages import page
 from crr.factors import Challenges
 from crr.models import Actor, BrowserSession, Organization
@@ -34,6 +35,13 @@ ROUTES = {
 def location(request, target, ar=False):
     from crr.workspace_api import _DESTINATIONS
 
+    if invited.enabled(request) and target in invited.RETURNS:
+        url = invited.RETURNS[target]
+        if target in {"settings", "home", "reviews"}:
+            return url + f"?ar={int(ar)}"
+        if target == "tools" and ar:
+            return url + "?lang=ar"
+        return url
     if not target and ar:
         return "/workspace?ar=1"
     if getattr(request.app.state, "network_plans", {}):
@@ -41,7 +49,7 @@ def location(request, target, ar=False):
     return "/workspace"
 
 
-def destination(values):
+def destination(values, preview=False):
     from crr.workspace_api import _DESTINATIONS
 
     ar = values.get("ar") == "1"
@@ -50,11 +58,15 @@ def destination(values):
         target = values["start"]
     if values.get("network") == "1" or target in ("network_en", "network_ar"):
         target = "network_ar" if ar else "network_en"
+    if preview and target in invited.RETURNS:
+        return ar, target
     return ar, target if target in _DESTINATIONS else ""
 
 
 def entry(request):
-    ar, target = destination(request.query_params)
+    if invited.enabled(request) and request.url.path == "/settings":
+        return invited.login(request)
+    ar, target = destination(request.query_params, invited.enabled(request))
     return RedirectResponse("/login?" + urlencode({"ar": int(ar), "destination": target}), 303)
 
 
@@ -64,7 +76,12 @@ def configure(app, provider):
         and app.state.catalogue_development_tenant
         == getattr(app.state, "verification_development_tenant", None)
     )
-    app.state.nazmak = replace(provider, demo=demo) if provider else None
+    preview = os.getenv("CRR_INVITED_PREVIEW", "0")
+    if preview not in ("0", "1") or (preview == "1" and not provider):
+        raise RuntimeError("Invited preview requires configured Nazmak accounts")
+    app.state.nazmak = (
+        replace(provider, demo=demo, preview=demo and preview == "1") if provider else None
+    )
     if not provider:
         return
     app.state.challenges = Challenges()
@@ -99,7 +116,14 @@ def story(request: Request, ar: bool = False):
         return Response(status_code=404)
     from crr.showcase import render
 
-    return HTMLResponse(render(ar, accounts=True, demo=request.url.path == "/crr/demo"))
+    return HTMLResponse(
+        render(
+            ar,
+            accounts=True,
+            demo=request.url.path == "/crr/demo",
+            invited=invited.enabled(request),
+        )
+    )
 
 
 @router.get("/login")
@@ -109,7 +133,7 @@ def story(request: Request, ar: bool = False):
 @router.get("/settings")
 def account(request: Request):
     provider = request.app.state.nazmak
-    ar, target = destination(request.query_params)
+    ar, target = destination(request.query_params, invited.enabled(request))
     with request.app.state.session_factory() as db:
         principal = identity.principal(request, db)
         if principal:
@@ -155,10 +179,7 @@ def complete(request, result, ar, target, password="", factor_code=""):
                 MFA, key, secure=True, httponly=True, samesite="lax", max_age=180, path="/"
             )
             return response
-    if password:
-        if not 12 <= len(password) <= 128:
-            raise Denied
-        provider.call("user", {"password": password}, bearer=token, method="PUT")
+
     with request.app.state.session_factory() as db:
         member = identity.membership(db, provider.url, subject)
         if (
@@ -168,6 +189,9 @@ def complete(request, result, ar, target, password="", factor_code=""):
         ):
             return page(provider, ar, target, status=403, error="pending")
         if password:
+            if not 12 <= len(password) <= 128:
+                raise Denied
+            provider.call("user", {"password": password}, bearer=token, method="PUT")
             db.execute(delete(BrowserSession).where(BrowserSession.binding == member.id))
         response = RedirectResponse(location(request, target, ar), 303)
         remember_language(response, ar)
@@ -201,7 +225,7 @@ async def authenticate(request: Request):
         form = await _form(request)
     except ValueError:
         return Response(status_code=400)
-    ar, target = destination(form)
+    ar, target = destination(form, provider.preview)
     path = request.url.path
     verify = path == "/auth/verify"
     # Preserve the form the visitor came from when re-rendering a code challenge.
@@ -223,6 +247,22 @@ async def authenticate(request: Request):
         )
         return response
     password = form.get("new_password", "")
+    if provider.preview and form.get("translate") == "1":
+        if path == "/auth/factor":
+            return page(provider, not ar, target, mfa=True, reset=form.get("reset") == "1")
+        if verify:
+            address = form.get("email", "")[:254]
+            return page(provider, not ar, target, signup=signup, email=address)
+    if provider.preview and verify and password and not 12 <= len(password) <= 128:
+        return page(
+            provider,
+            ar,
+            target,
+            signup=signup,
+            email=form.get("email", "")[:254],
+            status=422,
+            error="length",
+        )
     if path == "/auth/factor":
         code = form.get("code", "").strip()
         try:
@@ -243,6 +283,7 @@ async def authenticate(request: Request):
             target,
             signup=signup,
             password_mode=password_mode,
+            address=email[:254],
             status=422,
             error="invalid",
         )
@@ -262,14 +303,18 @@ async def authenticate(request: Request):
                 provider.call, "verify", {"email": email, "token": code, "type": "email"}
             )
             return await run_in_threadpool(complete, request, result, ar, target, password)
-        await run_in_threadpool(provider.call, "otp", {"email": email, "create_user": signup})
+        await run_in_threadpool(
+            provider.call, "otp", {"email": email, "create_user": signup and not provider.preview}
+        )
     except Denied:
         if verify:
             return page(
                 provider, ar, target, signup=signup, email=email, status=401, error="invalid"
             )
         if password_mode:
-            return page(provider, ar, target, password_mode=True, status=401, error="invalid")
+            return page(
+                provider, ar, target, password_mode=True, status=401, error="invalid", address=email
+            )
         # Avoid disclosing registered addresses.
     except Unavailable:
         return page(
@@ -279,6 +324,7 @@ async def authenticate(request: Request):
             signup=signup,
             email=email if verify else "",
             password_mode=password_mode,
+            address=email[:254],
             status=503,
             error="unavailable",
         )
@@ -296,11 +342,11 @@ def callback(request: Request):
             not provider.google
             or len(parts) != 3
             or not re.fullmatch("[a-zA-Z0-9_-]{64}", parts[0])
-            or not code
-            or len(code) > 1024
         ):
             raise Denied
-        ar, target = destination({"ar": parts[1], "destination": parts[2]})
+        ar, target = destination({"ar": parts[1], "destination": parts[2]}, provider.preview)
+        if not code or len(code) > 1024:
+            raise Denied
         result = provider.call(
             "token?grant_type=pkce", {"auth_code": code, "code_verifier": parts[0]}
         )
