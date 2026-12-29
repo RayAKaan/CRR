@@ -124,7 +124,14 @@ def account(request: Request):
             return response
     if request.url.path not in ("/login", "/signup"):
         return entry(request)
-    return page(provider, ar, target, signup=request.url.path == "/signup")
+    return page(
+        provider,
+        ar,
+        target,
+        signup=request.url.path == "/signup",
+        password_mode=request.url.path == "/login"
+        and request.query_params.get("method") == "password",
+    )
 
 
 def remember_language(response, ar):
@@ -196,7 +203,10 @@ async def authenticate(request: Request):
         return Response(status_code=400)
     ar, target = destination(form)
     path = request.url.path
-    signup = path == "/signup"
+    verify = path == "/auth/verify"
+    # Preserve the form the visitor came from when re-rendering a code challenge.
+    signup = path == "/signup" or (verify and form.get("intent") == "signup")
+    password_mode = path == "/login" and bool(form.get("password"))
     if path == "/auth/google":
         if not provider.google:
             return Response(status_code=404)
@@ -227,10 +237,17 @@ async def authenticate(request: Request):
         return response
     email = form.get("email", "").strip()
     if len(email) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email):
-        return page(provider, ar, target, signup=signup, status=422, error="invalid")
-    verify = path == "/auth/verify"
+        return page(
+            provider,
+            ar,
+            target,
+            signup=signup,
+            password_mode=password_mode,
+            status=422,
+            error="invalid",
+        )
     try:
-        if path == "/login" and form.get("password"):
+        if password_mode:
             result = await run_in_threadpool(
                 provider.call,
                 "token?grant_type=password",
@@ -248,12 +265,23 @@ async def authenticate(request: Request):
         await run_in_threadpool(provider.call, "otp", {"email": email, "create_user": signup})
     except Denied:
         if verify:
-            return page(provider, ar, target, email=email, status=401, error="invalid")
-        if form.get("password"):
-            return page(provider, ar, target, status=401, error="invalid")
+            return page(
+                provider, ar, target, signup=signup, email=email, status=401, error="invalid"
+            )
+        if password_mode:
+            return page(provider, ar, target, password_mode=True, status=401, error="invalid")
         # Avoid disclosing registered addresses.
     except Unavailable:
-        return page(provider, ar, target, signup=signup, status=503, error="unavailable")
+        return page(
+            provider,
+            ar,
+            target,
+            signup=signup,
+            email=email if verify else "",
+            password_mode=password_mode,
+            status=503,
+            error="unavailable",
+        )
     return page(provider, ar, target, signup=signup, email=email)
 
 

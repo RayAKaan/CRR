@@ -242,6 +242,8 @@ if __name__ == "__main__":
                 print("Synthetic account mode. Use the configured HTTPS origin.")
             else:
                 print("Synthetic data only. Open http://127.0.0.1:8396/")
+                print("Explore the story and materials without signing in.")
+                print("Developer workspace only: http://127.0.0.1:8396/workspace/login")
                 print("Use separate browser profiles. Temporary keys expire in two hours.")
                 for role, key in keys.items():
                     print(f"{role}: {key}", flush=True)
