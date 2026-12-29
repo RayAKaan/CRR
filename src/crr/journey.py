@@ -9,6 +9,8 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import ValidationError
 
 from crr import opportunity_planner, resource_paths
+from crr.decision_case import CONCRETE, ROAD, DecisionCase, percentage, road_case
+from crr.decision_case import label as case_label
 from crr.domain.errors import DomainError
 from crr.recipient_workspace import hidden
 from crr.workspace_ui import current, frame
@@ -133,7 +135,7 @@ def start(records, demo, need, info):
             )
         }</p>"
     if not demo:
-        ref = "demo-application-mining" if need else "demo-material-construction"
+        ref = ROAD if need else CONCRETE
         example = (
             t("Find materials for a road base", "ابحث عن مواد لطبقة أساس الطريق")
             if need
@@ -185,7 +187,12 @@ def matches(selected, records, demo, now):
                 'لم نجد وظيفة مطابقة. راجع المواصفات أو اختر ملفاً آخر.',
             )
         }</p>"
-    for item in sorted(results, key=lambda x: x["status"] != "INVESTIGATE"):
+
+    def rank(item):
+        pair = item["material"]["record_id"], item["application"]["record_id"]
+        return item["status"] != "INVESTIGATE", demo and pair != (CONCRETE, ROAD)
+
+    for item in sorted(results, key=rank):
         ready = item["status"] == "INVESTIGATE"
         label = (
             t("Worth investigating", "يستحق الدراسة")
@@ -200,6 +207,13 @@ def matches(selected, records, demo, now):
         body += f'<article class="card"><strong>{label}</strong><h2 dir="auto">{
             title(other, demo)
         }</h2>'
+        if demo and (item["material"]["record_id"], item["application"]["record_id"]) == (
+            CONCRETE,
+            ROAD,
+        ):
+            limit = e(str(item["checks"][0]["required"]["value"]))
+            caption = t("Story example · fine particle limit", "مثال القصة · حد الحبيبات الدقيقة")
+            body += f"<p>{caption} <bdi>{limit}%</bdi></p>"
         for key, name in [
             ("conflicts", t("Does not meet", "غير مطابق")),
             ("missing", t("Check first", "تحقق أولاً")),
@@ -262,6 +276,18 @@ def route_form(values, demo, error):
     from crr.planner_workspace import ROUTE, SUPPLY
 
     main = {"price_sar_input_t", "distance_km", "current_net_sar_t", "avoided_sar_output_t"}
+    swap = ""
+    if demo and (values["s0_material_id"], values["r0_application_id"]) == (CONCRETE, ROAD):
+        main.add("dispatch_sar")
+        fee = road_case(extra_fee=True).route.dispatch_sar
+        if values.get("r0_dispatch_sar") == "0":
+            caption = t("Try dispatch fee of", "جرّب رسم إرسال")
+            swap = (
+                f'<button name="compare_fee" value="extra">{caption} <bdi>{fee} SAR</bdi></button>'
+            )
+        else:
+            caption = t("Try without dispatch fee", "جرّب دون رسم إرسال")
+            swap = f'<button name="compare_fee" value="none">{caption}</button>'
     quick = more = ""
     for prefix, labels in [("s0_", SUPPLY), ("r0_", ROUTE)]:
         for key, label in labels.items():
@@ -287,7 +313,9 @@ def route_form(values, demo, error):
     }</summary>
     <div class="grid">{more}</div></details>
     <button>{t("Calculate value", "احسب القيمة")}</button>
-    <button name="download" value="yes">{t("Export calculation", "تصدير الحساب")}</button></form>"""
+    {swap}<button name="download" value="yes">{
+        t("Export calculation", "تصدير الحساب")
+    }</button></form>"""
 
 
 BLOCK = {
@@ -320,15 +348,7 @@ DECISION = {
 
 
 def transfer(plan):
-    lot = plan.supplies[0]
-    route = plan.routes[0]
-    return dict(
-        demo=plan.demo,
-        lots=[dict(**lot.model_dump(mode="json"), supplier="S1")],
-        plants=[dict(processor="P1", capacity_t=route.max_input_t, extra_t="0")],
-        needs=[dict(buyer="B1", application_id=route.application_id, demand_t=route.max_output_t)],
-        bids=[dict(**route.model_dump(mode="json"), processor="P1", lots=[lot.material_id])],
-    )
+    return DecisionCase.from_plan(plan).network().model_dump(mode="json")
 
 
 def amount(raw, signed=False):
@@ -344,6 +364,19 @@ def outcome(option, plan):
         html += f"<p>{t(*BLOCK[code])}</p>"
     if status == "BLOCKED":
         return html + "</section>"
+    version = DecisionCase.from_plan(plan).version()
+    if version:
+        cost = plan.routes[0].dispatch_sar
+        caption = t("Dispatch fee", "رسم الإرسال")
+        html += f"<p>{case_label(version, t)} · {caption} <bdi>{amount(cost)} SAR</bdi></p>"
+        downside = option["adverse"]
+        if status == "ROBUST" and Decimal(downside["avoided_purchase_sar"]) > 0:
+            saving = percentage(downside["buyer_delta_sar"], downside["avoided_purchase_sar"])
+            caption = t(
+                "Buyer savings versus new stone in the downside case",
+                "وفر المشتري مقارنة بالحجر الجديد في السيناريو المتحفظ",
+            )
+            html += f"<p>{caption} <bdi>≈ {saving}%</bdi></p>"
     html += (
         t(
             "Change from today’s arrangement · SAR per batch",
@@ -400,11 +433,12 @@ def quote(records, now, demo, material, application, submitted=None):
             404,
         )
     values = {"demo": str(int(demo)), "s0_material_id": material, "r0_application_id": application}
+    reference = road_case() if demo and (material, application) == (CONCRETE, ROAD) else None
     if demo:
         example = sample()
         for prefix, keys, obj in [
-            ("s0_", SUPPLY, example.supplies[0]),
-            ("r0_", ROUTE, example.routes[-1]),
+            ("s0_", SUPPLY, reference.supply if reference else example.supplies[0]),
+            ("r0_", ROUTE, reference.route if reference else example.routes[-1]),
         ]:
             data = obj.model_dump(mode="json")
             values.update({prefix + k: data[k] for k in keys})
@@ -418,9 +452,19 @@ def quote(records, now, demo, material, application, submitted=None):
                 'شروط افتراضية لهذا المثال فقط. غيّرها لاختبار سيناريو آخر.',
             )
         }</p>"
+    if reference:
+        caption = t(
+            "The buyer pays any dispatch fee. Compare the same load with or without it.",
+            "يتحمل المشتري رسم الإرسال. قارن الحمولة نفسها مع الرسم وبدونه.",
+        )
+        body += f"<p>{caption}</p>"
     error = ""
     if submitted is not None:
         values.update(submitted)
+        if reference and submitted.get("compare_fee") in ("extra", "none"):
+            values["r0_dispatch_sar"] = road_case(
+                extra_fee=submitted["compare_fee"] == "extra"
+            ).route.dispatch_sar
         try:
             plan = opportunity_planner.Plan.model_validate(
                 dict(

@@ -176,3 +176,48 @@ def test_recipient_results_preserve_language(client, monkeypatch):
     assert results.status_code == 200 and "الطلب المسجل" in results.text
     assert "Desert Carbon" in results.text
     assert "شروط العرض" in results.text and 'dir="rtl"' in results.text
+
+
+@pytest.mark.parametrize("need", [False, True])
+def test_story_terms_round_trip_to_network_and_download(client, need):
+    from crr.decision_case import road_case
+    from crr.showcase import story_facts
+
+    facts = json.loads(story_facts())
+    fields = quote(client, need)
+    assert fields["r0_dispatch_sar"] == "0"
+    assert fields["r0_application_id"] == "demo-application-mining"
+    headers = {"origin": "http://testserver"}
+    for extra, buyer, joint in [(False, "1354.00", "2254.00"), (True, "354.00", "1254.00")]:
+        if extra:
+            fields["compare_fee"] = "extra"
+        result = client.post(PLANNER, data=fields)
+        name = "extra dispatch fee" if extra else "no extra dispatch fee"
+        assert "Road aggregate · " + name in result.text
+        savings = facts["feeBuyer" if extra else "buyer"]
+        assert f"≈ {savings}%" in result.text
+        fields = Controls(result).fields
+        packet = client.post(PLANNER, data=fields | {"download": "yes"})
+        assert "crr-review.json" in packet.headers["content-disposition"]
+        downside = packet.json()["options"][0]["adverse"]
+        assert (downside["buyer_delta_sar"], downside["joint_delta_sar"]) == (buyer, joint)
+        snapshot = fields["document"]
+        assert json.loads(snapshot) == road_case(extra_fee=extra).network().model_dump(mode="json")
+        page = client.post(NETWORK, data={"action": "load", "document": snapshot}, headers=headers)
+        assert "Road aggregate · " + name in page.text
+        export = client.post(
+            NETWORK, data=Controls(page).fields | {"action": "export"}, headers=headers
+        )
+        assert "network.json" in export.headers["content-disposition"]
+        assert export.json()["plan"] == json.loads(snapshot)
+        assert export.json()["report"]["best"]["downside_sar"] == joint
+    edited = client.post(PLANNER, data=fields | {"r0_distance_km": "81", "compare_fee": "none"})
+    assert "edited terms" in edited.text
+    assert Controls(edited).fields["r0_distance_km"] == "81"
+    assert Controls(edited).fields["r0_dispatch_sar"] == "0"
+    page = client.post(
+        NETWORK,
+        data={"action": "load", "document": Controls(edited).fields["document"]},
+        headers=headers,
+    )
+    assert "Road aggregate · " not in page.text

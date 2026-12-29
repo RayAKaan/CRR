@@ -4,7 +4,7 @@ import base64
 import hashlib
 import json
 import re
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from functools import cache
 from importlib.resources import files
 from itertools import product
@@ -12,6 +12,7 @@ from itertools import product
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
+from crr.decision_case import CONCRETE, REFERENCE, percentage, road_case
 from crr.network_api import example
 from crr.network_operations import revised
 from crr.network_planning import Network, alerts, solve
@@ -131,15 +132,6 @@ def scenarios() -> str:
     return json.dumps(cases, separators=(",", ":")).replace("<", r"\u003c")
 
 
-def percentage(numerator, denominator) -> int:
-    """Nearest percentage point, from the unrounded illustrative amounts."""
-    return int(
-        (100 * Decimal(numerator) / Decimal(denominator)).quantize(
-            Decimal("1"), rounding=ROUND_HALF_UP
-        )
-    )
-
-
 @cache
 def story_facts() -> str:
     # Only expose the rounded comparisons and physical evidence to the public scene.
@@ -148,10 +140,36 @@ def story_facts() -> str:
     load = base["concrete"]
     story = base["journey"]
     trial = story["trial"]
-    material = "demo-material-construction"
-    lot = next(lot for lot in example().lots if lot.material_id == material)
+    material = CONCRETE
+    alternate = solve(road_case(extra_fee=True).network(), records, now.date())["options"][0][
+        "adverse"
+    ]
+    network = example()
+
+    def allocations(winner):
+        return [
+            next(
+                (
+                    bid.processor
+                    for bid in network.bids
+                    if bid.name in winner["selected"] and material_id in bid.lots
+                ),
+                None,
+            )
+            for material_id in (CONCRETE, "demo-material-mining", "demo-material-paper")
+        ]
+
+    lot = next(lot for lot in network.lots if lot.material_id == material)
     current = Decimal(lot.current_net_sar_t) * Decimal(load["input_t"])
     facts = {
+        "case": REFERENCE,
+        "feeBuyer": percentage(alternate["buyer_delta_sar"], alternate["avoided_purchase_sar"]),
+        "routes": dict(
+            first=allocations(base["greedy"]),
+            best=allocations(base["best"]),
+            revised=allocations(story["updated"]),
+        ),
+        "output": str(Decimal(load["output_t"]).normalize()),
         "uses": story["uses"],
         "moisture": story["materials"]["demo-material-agriculture"]["moisture"],
         "moistureLimit": story["materials"]["demo-material-agriculture"]["limit"],

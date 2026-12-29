@@ -1,0 +1,119 @@
+method,path,destination,guard,suite
+GET,/workspace,Home,Workspace access and handler checks,tests/test_workspace_api.py
+GET,/workspace/coordination,Reviews,Workspace access and handler checks,tests/test_workspace_api.py
+GET,/workspace/datasets,Cases,Workspace access and handler checks,tests/test_workspace_api.py
+POST,/workspace/datasets/{key}/load,Cases,Workspace access and handler checks,tests/test_workspace_api.py
+GET,/workspace/enter,Cases,Workspace access and handler checks,tests/test_workspace_api.py
+POST,/workspace/enter/demand,Cases,Workspace access and handler checks,tests/test_workspace_api.py
+POST,/workspace/enter/processing,Cases,Workspace access and handler checks,tests/test_workspace_api.py
+POST,/workspace/enter/state,Cases,Workspace access and handler checks,tests/test_workspace_api.py
+GET,/workspace/i18n/{locale},Home,Workspace access and handler checks,tests/test_workspace_i18n_g09.py
+GET,/workspace/knowledge,Reviews,Workspace access and handler checks,tests/test_workspace_api.py
+GET,/workspace/login,Account,Operator only when accounts are off,tests/test_workspace_api.py
+POST,/workspace/login,Account,Operator only when accounts are off,tests/test_workspace_api.py
+GET,/workspace/logout,Account,Session,tests/test_workspace_api.py
+GET,/workspace/market,Cases,Catalogue access and knowledge for market research,tests/test_saudi_market.py
+GET,/workspace/network,Network,Preview or team. Team write to save,tests/test_workspace_journeys.py
+POST,/workspace/network,Network,Preview or team. Team write to save,tests/test_workspace_journeys.py
+GET,/workspace/paths,Cases,Catalogue access,tests/test_resource_paths.py
+POST,/workspace/paths/{action},Cases,Catalogue access,tests/test_resource_paths.py
+GET,/workspace/pilot,Reviews,Team and independent reviewer for decisions,tests/test_workspace_journeys.py
+POST,/workspace/pilot,Reviews,Team and independent reviewer for decisions,tests/test_workspace_journeys.py
+GET,/workspace/planner,Cases,Comparison read,tests/test_workspace_journeys.py
+POST,/workspace/planner,Cases,Comparison read,tests/test_workspace_journeys.py
+GET,/workspace/qualifications,Reviews,Workspace access and handler checks,tests/test_workspace_api.py
+GET,/workspace/recipients,Cases,Quote scope and separate discovery or review scope,tests/test_recipient_comparison.py
+POST,/workspace/recipients,Cases,Quote scope and separate discovery or review scope,tests/test_recipient_comparison.py
+GET,/workspace/recipients/find,Cases,Quote scope and separate discovery or review scope,tests/test_recipient_discovery.py
+POST,/workspace/recipients/find,Cases,Quote scope and separate discovery or review scope,tests/test_recipient_discovery.py
+POST,/workspace/recipients/find/compare,Cases,Quote scope and separate discovery or review scope,tests/test_recipient_discovery.py
+GET,/workspace/recipients/template.csv,Cases,Quote scope and separate discovery or review scope,tests/test_recipient_comparison.py
+GET,/workspace/recipients/{ref},Cases,Quote scope and separate discovery or review scope,tests/test_recipient_comparison.py
+POST,/workspace/recipients/{ref}/{qid},Reviews,Quote scope and separate discovery or review scope,tests/test_recipient_comparison.py
+GET,/workspace/run,Cases,Workspace access and handler checks,tests/test_workspace_api.py
+POST,/workspace/run,Cases,Workspace access and handler checks,tests/test_workspace_api.py
+GET,/workspace/runs/{run_id},Cases,Authorized tenant run,tests/test_workspace_runs_persistence.py
+GET,/workspace/runs/{run_id}/export.csv,Cases,Authorized tenant run,tests/test_workspace_runs_persistence.py
+GET,/workspace/runs/{run_id}/export.json,Cases,Authorized tenant run,tests/test_workspace_runs_persistence.py
+GET,/workspace/section/{section},Home,Section and action matrix,tests/test_workspace_controls_fc06.py
+POST,/workspace/section/{section}/do/{action},Home,Section and action matrix,tests/test_workspace_controls_fc06.py
+GET,/workspace/sections,Home,Section matrix,tests/test_workspace_sections_final.py
+GET,/workspace/sources,Cases,Discovery and source read / write / review,tests/test_industrial_sources.py
+POST,/workspace/sources/import,Cases,Discovery and source read / write / review,tests/test_industrial_sources.py
+POST,/workspace/sources/preview,Cases,Discovery and source read / write / review,tests/test_industrial_sources.py
+GET,/workspace/sources/sample.csv,Cases,Discovery and source read / write / review,tests/test_industrial_sources.py
+POST,/workspace/sources/{record}/review,Cases,Discovery and source read / write / review,tests/test_industrial_sources.py
+GET,/app,Home,Nazmak account host,tests/test_nazmak.py
+GET,/app/crr,Home,Nazmak account host,tests/test_nazmak.py
+GET,/auth/callback,Account,Nazmak account host,tests/test_nazmak.py
+POST,/auth/factor,Account,Nazmak account host,tests/test_nazmak.py
+POST,/auth/google,Account,Nazmak account host,tests/test_nazmak.py
+POST,/auth/verify,Account,Nazmak account host,tests/test_nazmak.py
+GET,/crr,Public,Synthetic,tests/test_showcase.py
+GET,/crr/demo,Public,Synthetic,tests/test_showcase.py
+GET,/login,Account,Nazmak account host,tests/test_nazmak.py
+POST,/login,Account,Nazmak account host,tests/test_nazmak.py
+POST,/logout,Account,Nazmak account host,tests/test_nazmak.py
+GET,/settings,Account,Nazmak account host,tests/test_nazmak.py
+GET,/signup,Account,Nazmak account host,tests/test_nazmak.py
+POST,/signup,Account,Nazmak account host,tests/test_nazmak.py
+GET,/workspace/section/today,Home,VIEWER+ANALYST+ORG_ADMIN,tests/test_workspace_sections_final.py
+POST,/workspace/section/today/do/run_latest,Home,ANALYST+ORG_ADMIN,tests/test_workspace_controls_fc06.py
+GET,/workspace/section/genesis,Cases,ANALYST+ORG_ADMIN,tests/test_workspace_sections_final.py
+POST,/workspace/section/genesis/do/create_session,Cases,ANALYST+ORG_ADMIN,tests/test_workspace_controls_fc06.py
+POST,/workspace/section/genesis/do/run_session,Cases,ANALYST+ORG_ADMIN,tests/test_workspace_controls_fc06.py
+GET,/workspace/section/objectives,Cases,ANALYST+ORG_ADMIN,tests/test_workspace_sections_final.py
+POST,/workspace/section/objectives/do/create_intent,Cases,ANALYST+ORG_ADMIN,tests/test_workspace_controls_fc06.py
+GET,/workspace/section/resources,Cases,VIEWER+ANALYST+ORG_ADMIN,tests/test_workspace_sections_final.py
+POST,/workspace/section/resources/do/enter_state,Cases,ANALYST+ORG_ADMIN,tests/test_workspace_controls_fc06.py
+GET,/workspace/section/demand,Cases,VIEWER+ANALYST+ORG_ADMIN,tests/test_workspace_sections_final.py
+POST,/workspace/section/demand/do/enter_demand,Cases,ANALYST+ORG_ADMIN,tests/test_workspace_controls_fc06.py
+GET,/workspace/section/capabilities,Cases,VIEWER+ANALYST+ORG_ADMIN,tests/test_workspace_sections_final.py
+POST,/workspace/section/capabilities/do/enter_capability,Cases,ANALYST+ORG_ADMIN,tests/test_workspace_controls_fc06.py
+GET,/workspace/section/possibilities,Cases,VIEWER+ANALYST+ORG_ADMIN,tests/test_workspace_sections_final.py
+POST,/workspace/section/possibilities/do/run_latest,Cases,ANALYST+ORG_ADMIN,tests/test_workspace_controls_fc06.py
+GET,/workspace/section/investigations,Cases,ANALYST+ORG_ADMIN,tests/test_workspace_sections_final.py
+POST,/workspace/section/investigations/do/create_budget,Cases,ANALYST+ORG_ADMIN,tests/test_workspace_controls_fc06.py
+POST,/workspace/section/investigations/do/reserve,Cases,ANALYST+ORG_ADMIN,tests/test_workspace_controls_fc06.py
+GET,/workspace/section/monitoring,Network,VIEWER+ANALYST+ORG_ADMIN,tests/test_workspace_sections_final.py
+POST,/workspace/section/monitoring/do/add_watch,Network,ANALYST+ORG_ADMIN,tests/test_workspace_controls_fc06.py
+GET,/workspace/section/qualifications,Reviews,ANALYST+ORG_ADMIN,tests/test_workspace_sections_final.py
+POST,/workspace/section/qualifications/do/open,Reviews,ANALYST+ORG_ADMIN,tests/test_workspace_controls_fc06.py
+GET,/workspace/section/decisions,Reviews,ANALYST+ORG_ADMIN,tests/test_workspace_sections_final.py
+POST,/workspace/section/decisions/do/issue_receipt,Reviews,ORG_ADMIN,tests/test_workspace_controls_fc06.py
+GET,/workspace/section/commercial,Reviews,ORG_ADMIN BLOCKED_DECISION,tests/test_workspace_sections_final.py
+GET,/workspace/section/execution,Reviews,ORG_ADMIN BLOCKED_DECISION,tests/test_workspace_sections_final.py
+GET,/workspace/section/evidence,Reviews,VIEWER+ANALYST+ORG_ADMIN,tests/test_workspace_sections_final.py
+POST,/workspace/section/evidence/do/add_entry,Reviews,ANALYST+ORG_ADMIN,tests/test_workspace_controls_fc06.py
+GET,/workspace/section/value,Reviews,ANALYST+ORG_ADMIN,tests/test_workspace_sections_final.py
+POST,/workspace/section/value/do/export_csv,Reviews,ANALYST+ORG_ADMIN,tests/test_workspace_controls_fc06.py
+GET,/workspace/section/developer,Account,ORG_ADMIN,tests/test_workspace_sections_final.py
+POST,/workspace/section/developer/do/check_api,Account,ORG_ADMIN,tests/test_workspace_controls_fc06.py
+GET,/workspace/section/administration,Account,ORG_ADMIN,tests/test_workspace_sections_final.py
+POST,/workspace/section/administration/do/revoke_key,Account,ORG_ADMIN,tests/test_workspace_controls_fc06.py
+RETURN,/workspace/network,Network,network_en,tests/test_nazmak.py
+RETURN,/workspace/network?ar=1,Network,network_ar,tests/test_nazmak.py
+RETURN,/workspace/paths,Cases,offer,tests/test_nazmak.py
+RETURN,/workspace/market,Cases,need,tests/test_nazmak.py
+VARIANT,/workspace/paths?guided=1&demo=1&ref={record},Cases,Catalogue access,tests/test_workspace_journeys.py
+VARIANT,/workspace/paths?advanced=1,Cases,Catalogue access,tests/test_resource_paths.py
+VARIANT,/workspace/market?offset={offset},Cases,Knowledge read,tests/test_saudi_market.py
+VARIANT,/workspace/recipients?single_quote=1&example=1,Cases,Read comparison,tests/test_workspace_journeys.py
+VARIANT,/workspace/planner?guided=1&demo=1&material={id}&application={id},Cases,Read comparison,tests/test_workspace_journeys.py
+VARIANT,/workspace/planner?demo=1,Cases,Read comparison,tests/test_opportunity_planner.py
+VARIANT,/workspace/planner#download=yes,Cases,Read comparison · crr-review.json,tests/test_workspace_journeys.py
+VARIANT,/workspace/network#action=export,Network,Preview or team · network.json,tests/test_workspace_journeys.py
+VARIANT,/workspace/network?ref={ref}&live={flag},Network,Authorized plan,tests/test_workspace_journeys.py
+VARIANT,/workspace/pilot?ref={ref},Reviews,Team plan,tests/test_workspace_journeys.py
+VARIANT,/workspace?ar=1&theme=dark,Home,Session preference,tests/test_workspace_design.py
+VARIANT,/workspace/sections?lang=ar,Home,Section matrix,tests/test_workspace_i18n_g09.py
+STATIC,/,Public,Synthetic export,tests/test_nazmak_release.py
+STATIC,/ar/,Public,Synthetic export,tests/test_nazmak_release.py
+STATIC,/crr/,Public,Synthetic export,tests/test_nazmak_release.py
+STATIC,/ar/crr/,Public,Synthetic export,tests/test_nazmak_release.py
+STATIC,/crr/demo/,Public,Synthetic export,tests/test_nazmak_release.py
+STATIC,/ar/crr/demo/,Public,Synthetic export,tests/test_nazmak_release.py
+STATIC,/terms/,Public,Synthetic export,tests/test_nazmak_release.py
+STATIC,/ar/terms/,Public,Synthetic export,tests/test_nazmak_release.py
+STATIC,/privacy/,Public,Synthetic export,tests/test_nazmak_release.py
+STATIC,/ar/privacy/,Public,Synthetic export,tests/test_nazmak_release.py

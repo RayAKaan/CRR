@@ -41,7 +41,7 @@ footer :focus-visible{outline-color:var(--gold)}
 #caption strong,.link span{color:var(--gold);font-weight:500}
 #gesture{display:none}
 @media(max-width:980px) and (min-height:660px){
- #gesture{display:block;position:absolute;inset-inline-end:4vw;bottom:20%;pointer-events:none;
+ #gesture{display:block;position:absolute;top:39%;left:4vw;pointer-events:none;direction:inherit;
  color:#fff9ed;background:#10262ce6;box-shadow:0 1px 3px #10262c33;
  font-size:12px;border-radius:15px;padding:6px 11px}
 }
@@ -152,6 +152,25 @@ td:last-child{text-align:end;font-weight:bold}
  #login{padding:10px 12px}#login span{display:none}
  #samples{gap:4px}#samples button{font-size:12px}
 }
+#goals{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#goals button,#methods{min-height:44px;font-size:14px;border-radius:12px;font-weight:600}
+#goals button{background:#eee9dc}
+#goals button:hover{background:#ffe0bd}
+#goals button[aria-pressed=true]{background:#163e3d;color:var(--paper)}
+#switch{padding:10px 6px;text-decoration:underline}#methods{background:var(--gold);color:var(--ink);padding:0 1.2em;border-radius:30px}
+#methods span{color:inherit}
+.answer{background:#fae5c9;border-radius:15px;padding:18px 20px 8px;margin:12px 0 24px}
+.sheet h3{font-size:19px;margin:0 0 8px;line-height:1.25}
+.answer p{margin:0}
+#jump{font-weight:600;color:#813315;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+#ledger td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:980px){#methods{padding:0 .85em;white-space:nowrap;font-size:13px;min-height:36px}}
+@media(max-height:650px){#methods{min-height:32px}}
+@media(max-width:500px){#goals{grid-template-columns:repeat(2,1fr)}.sheet{padding-inline:5%}.answer{padding:14px 14px 4px}.answer p{font-size:15px}}
+@media(prefers-reduced-motion:no-preference){
+  button,.primary,#login{transition:background-color .18s,transform .22s cubic-bezier(.2,.8,.4,1.5)}
+  button:active,.primary:active,#login:active{transform:scale(.965)}
+}
 </style>
 <body data-view="@VIEW@">
 <main>
@@ -163,34 +182,40 @@ td:last-child{text-align:end;font-weight:bold}
 <nav><a lang="[[ar|en]]" id="lang" href="@LANG_LINK@">[[العربية|English]]</a>
 @ACTION@</nav></header>
 <div class="intro">
-<h1>[[A building falls. <em>A road begins.</em>|ينتهي عمر مبنى. <em>ويبدأ طريق.</em>]]</h1>
-<p>[[CRR finds who could use your leftover materials and checks the benefit for both sides.|يبحث CRR عمّن يحتاج مخلفاتك الصناعية ويتحقق من جدوى المسار للطرفين.]]</p>
+<h1>[[Your rubble. <em>Their next road.</em>|ركامك اليوم. <em>طريقهم غدًا.</em>]]</h1>
+<p>[[CRR matches leftover materials with buyers and estimates what each side could gain.|يبحث CRR عمّن يمكنه استخدام فائض المواد ويحسب ما قد يكسبه الطرفان.]]</p>
 </div>
 <footer>
 <div class="control"><button class="circle" id="motion" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path id="icon"/></svg></button><span>[[Illustrative case|مثال افتراضي]]<span class="cue">↔ [[Drag the scene|اسحب المشهد]]</span></span></div>
 <p id="caption">[[Your waste. <strong>Their raw material.</strong>|مخلّفاتك اليوم <strong>موادّهم الخام غدًا.</strong>]]</p>
-<button class="link" id="methods">[[Explore materials|استكشف المواد]] <span aria-hidden="true">↗</span></button>
+<button class="link" id="methods">[[My options|خياراتي]] <span aria-hidden="true">↗</span></button>
 <div id="rail" role="slider" tabindex="0" aria-label="[[Drag or use arrow keys to explore|تصفح المشهد]]" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
 </footer>
 </main>
 <dialog id="lab" aria-labelledby="labTitle">
-<div class="row"><span>[[CRR by Nazmak · Illustrative examples|CRR من Nazmak · أمثلة افتراضية]]</span><button class="circle close" aria-label="[[Close|إغلاق]]">×</button></div>
+<div class="row"><span>[[Illustrative examples|أمثلة توضيحية]]</span><a id="switch" lang="[[ar|en]]" href="@LANG_LINK@">[[العربية|English]]</a><button class="circle close" aria-label="[[Close|إغلاق]]">×</button></div>
 <div class="sheet">
-<h2 id="labTitle">[[What could it become?|ماذا يمكن أن تصبح؟]]</h2>
+<h2 id="labTitle">[[What’s your goal?|ما هدفك؟]]</h2>
+<div id="goals" role="group" aria-labelledby="labTitle"></div>
+<section class="answer">
+<div aria-live="polite" aria-atomic="true"><h3 id="question"></h3><p id="answer"></p></div>
+<button id="jump">[[Show in the story|شاهد في القصة]] <span aria-hidden="true">↗</span></button></section>
+<h3>[[What could it become?|ماذا يمكن أن تصبح؟]]</h3>
 <div id="samples"></div>
 <label for="sample">[[All materials|كل المواد]]</label>
 <select id="sample"></select>
 <div id="uses" aria-live="polite"></div><p id="clues"></p>
 <p class="subtle">[[Possible uses need independent checks of quality, permissions and demand.|تحتاج الاستخدامات المحتملة إلى تحقق مستقل من الجودة والتصاريح والطلب.]]</p>
-<details id="network" name="proof"><summary>[[How did CRR choose a route?|كيف اختار CRR المسار؟]]</summary>
+<details id="network" name="proof"><summary>[[Concrete and the two plants|الخرسانة والمصنعان]]</summary>
 <p id="take"></p><p id="change"></p></details>
 <details name="proof"><summary>[[How did the trial compare?|هل وافقت التجربة التوقعات؟]]</summary>
 <table id="ledger"><tbody></tbody></table>
 <p class="subtle">[[These percentages compare one fictional trial with its revised forecast. An independent reviewer must check the evidence.|تقارن النسب تجربة افتراضية واحدة بالتوقع المعدّل. يجب أن يراجع شخص مستقل الأدلة.]]</p></details>
 @NOTES@
+<details name="proof"><summary>[[Read the story|اقرأ القصة]]</summary><div id="transcript"></div></details>
 <div class="ways"><button class="primary close">[[Back to the story|العودة للقصة]]</button>@ENTER@</div>
 </div></dialog>
-<noscript>[[Enable JavaScript to explore the story.|فعّل جافاسكربت لاستكشاف القصة.]] @NOTES@</noscript>
+<noscript>[[CRR checks which materials fit a buyer’s requirements, compares costs for both sides and revises routes when capacity changes. Enable JavaScript for examples.|يفحص CRR مطابقة المواد لاحتياجات المشتري ويقارن التكاليف للطرفين ويراجع المسارات عند تغير السعة. فعّل جافاسكربت للأمثلة.]] @NOTES@</noscript>
 <script>
 const facts=@DATA@;
 @SCENE@
