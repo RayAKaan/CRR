@@ -6,7 +6,7 @@ from decimal import Decimal
 from fastapi.testclient import TestClient
 
 from crr.api import create_app
-from crr.showcase import scenarios
+from crr.showcase import render, scenarios, story_facts
 from scripts.recipient_demo import open_demo
 
 
@@ -123,3 +123,25 @@ def test_demo_entry_and_destinations(tmp_path):
                 assert client.get(path).status_code == 200
     finally:
         engine.dispose()
+
+
+def test_public_story_is_a_projection_of_the_concrete_and_revised_cases():
+    facts = json.loads(story_facts())
+    case = json.loads(scenarios())["12/11/0.20"]
+    assert facts["uses"] == case["journey"]["uses"]
+    assert facts["stoneLimit"] == case["journey"]["stone_limit"]
+    assert facts["usable"] == 85
+    # Rounded from the original supplier return and buyer's avoided purchase.
+    assert facts["supplier"] == 38  # 900 / 2400, with ties rounded up
+    assert facts["buyer"] == 20  # 1354 / 6936
+    assert facts["advantage"] == 8  # 346 / 4162, versus largest gain first
+    assert (facts["beforeFees"], facts["net"]) == (99, 96)  # versus revised forecast
+    for ar in (False, True):
+        for demo in (False, True):
+            html = render(ar, public=True, demo=demo)
+            assert story_facts() in html
+            assert all(term not in html for term in ("_sar", "SAR ", "4162.00", "4508.00"))
+            assert 'id="rail" role="slider"' in html and 'id="samples"' in html
+            assert all(f'id="{control}"' not in html for control in ("capacity", "fines", "haul"))
+            assert "<video" not in html and "/workspace/login" not in html
+        assert "/workspace/login" not in render(ar)

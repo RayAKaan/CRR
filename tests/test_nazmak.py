@@ -293,3 +293,37 @@ def test_http_transport(monkeypatch):
         Connection.status = status
         with pytest.raises(error):
             provider.call("otp", {"email": EMAIL})
+
+
+def test_nazmak_entry_choices_and_resending_signup_code(customer):
+    c = customer
+    start = c.get("/?ar=1").text
+    assert 'href="/login?ar=1"' in start and 'href="/signup?ar=1"' in start
+    assert "/workspace/login" not in start
+    login = c.get("/login?start=need").text
+    assert "Email me a code" in login and 'name="password"' not in login
+    assert "/login?ar=0&amp;destination=need&amp;method=password" in login
+    password = c.get("/login?destination=need&method=password").text
+    assert 'autocomplete="current-password"' in password and 'value="need"' in password
+    assert "Email me a code" not in password
+    assert "method=password" in c.get("/login?method=password&ar=1").text
+    signup = c.get("/signup?ar=1").text
+    assert 'dir="rtl"' in signup and "/crr/demo?ar=1" in signup
+    assert 'name="password"' not in signup and "<script" not in signup
+    for intent in ("login", "signup"):
+        fields = {"email": EMAIL, "destination": "network_ar", "ar": "1"}
+        path = "/" + intent
+        challenge = c.post(path, data=fields)
+        wrong = c.post("/auth/verify", data=fields | {"intent": intent, "code": "123456"})
+        assert wrong.status_code == 401
+        for response in (challenge, wrong):
+            assert f'name="intent" value="{intent}"' in response.text
+            assert f'action="{path}" method="post"' in response.text
+            assert 'value="network_ar"' in response.text and 'dir="rtl"' in response.text
+            assert 'href="/' + intent + '?ar=1&amp;destination=network_ar"' in response.text
+            assert EMAIL not in response.headers.get("location", "")
+        c.post(path, data=fields)
+        assert c.app.state.calls[-1] == ("otp", {"email": EMAIL, "create_user": intent == "signup"})
+        assert COOKIE not in c.cookies
+    c.post("/login", data={"email": EMAIL, "intent": "signup"})
+    assert c.app.state.calls[-1] == ("otp", {"email": EMAIL, "create_user": False})

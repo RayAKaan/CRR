@@ -29,16 +29,16 @@ the repository, the development server or a database to a static host.
 | Route | Expected result |
 | --- | --- |
 | `/`, `/crr/` | Illustrated CRR by Nazmak story with motion controls |
-| `/crr/demo/` | Open comparison with working controls and a return to the story |
+| `/crr/demo/` | Open the material explorer and return to the story |
 | `/ar/`, `/ar/crr/`, `/ar/crr/demo/` | Arabic, RTL, same calculations |
 | `/privacy/`, `/terms/` and their `/ar/` variants | Scope of this demonstration |
 | `/workspace`, `/login`, `/docs`, `/v1/actors`, unknown paths | 404 |
 
-The illustrative network date is fixed. At 12 tonnes, 11% fines and SAR 0.20
-per tonne-km, largest-first yields SAR 4,162 and CRR yields SAR 4,508.
-At 24 tonnes CRR yields SAR 5,662 before expansion costs. Check Reset, the
-16 materials, evidence gaps and the separate pilot outcome. Do not present
-these numbers as measured savings or a general competitor benchmark.
+The [updated landscape](LIVING-LANDSCAPE.md) presents the fixed example as
+rounded percentages. Drag the road, pause and replay. Open the explorer,
+check the 16 materials, compare the evidence available for seeds and wood
+chips and inspect the trial against its revised forecast. These examples
+cannot establish real savings or a general competitor benchmark.
 
 Before publication, confirm authority over the proposed host
 `nazmak.runs-on.dev`, its DNS target and HTTPS certificate. Use directory
@@ -108,7 +108,7 @@ its isolated fixture only after checking memberships and revocations again.
 The [release tests](../../../tests/test_nazmak_release.py) verify package
 integrity, synthetic isolation, account-only startup, browser access,
 script hashes and monitoring after revocation. The provider is simulated.
-Edge checked the generated HTML in both languages at 320, 390, 768 and
+During Phase 5, Edge checked the original HTML in both languages at 320, 390, 768 and
 1280 pixels. The checks exercised all 12 control combinations per frame,
 dialog fit, reset, materials and close. This does not certify accessibility
 or measure real industrial performance.

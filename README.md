@@ -54,12 +54,12 @@ The decision changes when the facts change.
 
 For example, a carbon producer specifies a 10% moisture ceiling. Date seeds measure 9% in the example. Olive pruning chips have no comparable reading. CRR recommends investigating the seeds and requesting evidence for the chips. A missing measurement never becomes a passing result.
 
-The demo covers **16 material examples** and **12 network configurations**. Core decisions use explicit rules and decimal arithmetic. Optional AI assistance cannot approve a route, authorize a shipment or verify a reported outcome.
+The explorer covers **16 material examples**. Engineering tests exercise **12 network configurations**. Core decisions use explicit rules and decimal arithmetic. Optional AI assistance cannot approve a route, authorize a shipment or verify a reported outcome.
 
 ## Run the demo
 
 **Explore without signing in.** Build a standalone copy of the illustrated
-story and interactive comparison in English and Arabic. Use a fresh output
+story and material explorer in English and Arabic. Use a fresh output
 directory for each build.
 
 ```sh
@@ -68,7 +68,7 @@ uv run --locked --extra dev python -m scripts.build_showcase .deploy/nazmak
 uv run --locked --extra dev python -m http.server 8395 --bind 127.0.0.1 --directory .deploy/nazmak
 ```
 
-Open the [story](http://127.0.0.1:8395/), [comparison](http://127.0.0.1:8395/crr/demo/)
+Open the [story](http://127.0.0.1:8395/), [material explorer](http://127.0.0.1:8395/crr/demo/)
 or [العربية](http://127.0.0.1:8395/ar/). Only the generated files belong on
 a public static host. The [release guide](docs/programme/md022/PHASE-5.md)
 covers verification, the private Nazmak account preview and rollback.
@@ -84,7 +84,7 @@ uv sync --locked --extra dev
 uv run --locked --extra dev python -m scripts.recipient_demo
 ```
 
-Open [English](http://127.0.0.1:8396/) or [العربية](http://127.0.0.1:8396/?ar=1). The illustrated journey starts automatically. Open **How CRR decides** to inspect the figures, or **Explore materials** at the end to try another input.
+Open [English](http://127.0.0.1:8396/) or [العربية](http://127.0.0.1:8396/?ar=1). Drag the landscape or use the arrow keys on the playback bar. Choose **Explore materials** at any point to try another input or inspect the [illustrative percentages](docs/programme/md022/LIVING-LANDSCAPE.md). No sign-in is needed.
 
 The [operator workspace](http://127.0.0.1:8396/workspace/login) uses temporary keys printed in your terminal. Keep them private. The default workspace is temporary. Add `--keep` to reuse the local demo database or `--monitor` to check saved plans every minute.
 

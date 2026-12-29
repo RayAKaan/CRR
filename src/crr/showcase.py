@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 import re
+from decimal import ROUND_HALF_UP, Decimal
 from functools import cache
 from importlib.resources import files
 from itertools import product
@@ -78,46 +79,95 @@ def _journey(data, records, now, baseline):
     }
 
 
+_STORY = ("12", "11", "0.20")
+
+
+def _case(records, now, capacity, fines, haul):
+    data = example().model_dump(mode="json")
+    data["plants"][1]["capacity_t"] = capacity
+    for bid in data["bids"]:
+        bid["haul_sar_t_km"] = haul
+    profiles = []
+    for entry, profile in records:
+        if entry.record_id == "demo-material-mining":
+            profile = profile.model_copy(deep=True)
+            report = profile.reports[0]
+            profile.reports[0] = report.model_copy(update={"value": fines})
+        profiles.append((entry, profile))
+    result = solve(Network.model_validate(data), profiles, now.date())
+    case = {
+        "best": result["best"],
+        "greedy": result["greedy"],
+        "gain": result["improvement_sar"],
+        "options": {
+            row["id"]: {
+                "status": row["status"],
+                "value": row.get("adverse", {}).get("joint_delta_sar"),
+            }
+            for row in result["options"]
+        },
+    }
+    if (capacity, fines, haul) == _STORY:
+        case["journey"] = _journey(data, profiles, now, result["best"])
+        route = next(row for row in result["options"] if row["id"] == "B")
+        check = route["reviews"][0]["checks"][0]
+        case["concrete"] = {
+            **route["adverse"],
+            "fines": check["reading"]["value"],
+            "limit": check["required"]["value"],
+            "km": next(b["distance_km"] for b in data["bids"] if b["name"] == "B"),
+        }
+    return case
+
+
 @cache
 def scenarios() -> str:
+    """Keep all comparison cases available for engineering checks."""
     records, now, _ = library(None, None, True)
-    cases = {}
-    for capacity, fines, haul in product(("0", "12", "24"), ("11", "13"), ("0.20", "1.50")):
-        data = example().model_dump(mode="json")
-        data["plants"][1]["capacity_t"] = capacity
-        for bid in data["bids"]:
-            bid["haul_sar_t_km"] = haul
-        profiles = []
-        for entry, profile in records:
-            if entry.record_id == "demo-material-mining":
-                profile = profile.model_copy(deep=True)
-                report = profile.reports[0]
-                profile.reports[0] = report.model_copy(update={"value": fines})
-            profiles.append((entry, profile))
-        result = solve(Network.model_validate(data), profiles, now.date())
-        cases[f"{capacity}/{fines}/{haul}"] = {
-            "best": result["best"],
-            "greedy": result["greedy"],
-            "gain": result["improvement_sar"],
-            "options": {
-                row["id"]: {
-                    "status": row["status"],
-                    "value": row.get("adverse", {}).get("joint_delta_sar"),
-                }
-                for row in result["options"]
-            },
-        }
-        if (capacity, fines, haul) == ("12", "11", "0.20"):
-            cases["12/11/0.20"]["journey"] = _journey(data, profiles, now, result["best"])
-            route = next(row for row in result["options"] if row["id"] == "B")
-            check = route["reviews"][0]["checks"][0]
-            cases["12/11/0.20"]["concrete"] = {
-                **route["adverse"],
-                "fines": check["reading"]["value"],
-                "limit": check["required"]["value"],
-                "km": next(b["distance_km"] for b in data["bids"] if b["name"] == "B"),
-            }
+    cases = {
+        "/".join(key): _case(records, now, *key)
+        for key in product(("0", "12", "24"), ("11", "13"), ("0.20", "1.50"))
+    }
     return json.dumps(cases, separators=(",", ":")).replace("<", r"\u003c")
+
+
+def percentage(numerator, denominator) -> int:
+    """Nearest percentage point, from the unrounded illustrative amounts."""
+    return int(
+        (100 * Decimal(numerator) / Decimal(denominator)).quantize(
+            Decimal("1"), rounding=ROUND_HALF_UP
+        )
+    )
+
+
+@cache
+def story_facts() -> str:
+    # Only expose the rounded comparisons and physical evidence to the public scene.
+    records, now, _ = library(None, None, True)
+    base = _case(records, now, *_STORY)
+    load = base["concrete"]
+    story = base["journey"]
+    trial = story["trial"]
+    material = "demo-material-construction"
+    lot = next(lot for lot in example().lots if lot.material_id == material)
+    current = Decimal(lot.current_net_sar_t) * Decimal(load["input_t"])
+    facts = {
+        "uses": story["uses"],
+        "moisture": story["materials"]["demo-material-agriculture"]["moisture"],
+        "moistureLimit": story["materials"]["demo-material-agriculture"]["limit"],
+        "fines": load["fines"],
+        "limit": load["limit"],
+        "km": load["km"],
+        "input": load["input_t"],
+        "stoneLimit": story["stone_limit"],
+        "usable": percentage(load["output_t"], load["input_t"]),
+        "supplier": percentage(load["supplier_delta_sar"][material], current),
+        "buyer": percentage(load["buyer_delta_sar"], load["avoided_purchase_sar"]),
+        "advantage": percentage(base["gain"], base["greedy"]["downside_sar"]),
+        "beforeFees": percentage(trial["gross_sar"], trial["forecast_sar"]),
+        "net": percentage(trial["net_sar"], trial["forecast_sar"]),
+    }
+    return json.dumps(facts, separators=(",", ":")).replace("<", r"\u003c")
 
 
 def script_source(code):
@@ -139,29 +189,32 @@ def render(ar=False, *, public=False, accounts=False, demo=False):
         .replace("@VIEW@", "demo" if demo else "story")
         .replace("@LANG_LINK@", switch)
     )
-    notes = ""
+    notes = enter = ""
     if public:
         action = (
             f'<a id="login" href="{prefix}/crr/demo/">'
             '[[Try CRR|جرّب CRR]] <span aria-hidden="true">↗</span></a>'
         )
-        page = re.sub(r"@OPEN@.*?@END@", action, page)
-        page = re.sub(r"@WORK@.*?@END@", "", page, flags=re.S)
         notes = (
             f'<div class="links"><a href="{prefix}/privacy/">[[Privacy|الخصوصية]]</a>'
             f'<a href="{prefix}/terms/">[[Demo terms|شروط العرض]]</a></div>'
         )
-        page = page.replace("<noscript>", f"<noscript>{notes}")
+    elif accounts:
+        action = (
+            f'<a href="/login?ar={int(ar)}">[[Sign in|دخول]]</a>'
+            f'<a id="login" href="/signup?ar={int(ar)}">[[Get started|ابدأ الآن]]</a>'
+        )
+        enter = (
+            f'<a href="/login?start=offer&amp;ar={int(ar)}">'
+            "[[Open my workspace|افتح مساحة عملي]]</a>"
+        )
     else:
-        page = page.replace("@OPEN@", "").replace("@WORK@", "").replace("@END@", "")
-        if accounts:
-            page = re.sub(r"\[\[Operator sign-in\|[^\]]+\]\]", "Nazmak", page)
-            page = page.replace("/workspace/login?", "/login?")
-        if not demo:
-            page = page.replace(switch, "/?ar=1" if not ar else "/")
-    page = page.replace("@NOTES@", notes)
+        action = '<button id="login" type="button">[[Try CRR|جرّب CRR]]</button>'
+    if not public and not demo:
+        page = page.replace(switch, "/?ar=1" if not ar else "/")
+    page = page.replace("@ACTION@", action).replace("@NOTES@", notes).replace("@ENTER@", enter)
     page = re.sub(r"\[\[([^|]+)\|([^\]]+)\]\]", lambda m: m[2 if ar else 1], page)
-    page = page.replace("@DATA@", scenarios())
+    page = page.replace("@DATA@", story_facts())
     return page.replace(
         "@SCENE@", files("crr").joinpath("industrial_scene.js").read_text("utf-8")
     ).replace("@STORY@", files("crr").joinpath("showcase.js").read_text("utf-8"))
