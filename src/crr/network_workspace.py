@@ -67,6 +67,15 @@ def arabic(en, ar):
 
 
 def editor(t, body, write):
+    from crr.decision_case import label, road_case
+
+    case_note = ""
+    if body.demo and len(body.bids) == 1:
+        for fee in (False, True):
+            case = road_case(extra_fee=fee)
+            if body == case.network():
+                case_note = f"<p>{label(case.version(), t)}</p>"
+                break
     data = body.model_dump(mode="json")
     plants = data.pop("plants")
     fields = ""
@@ -80,6 +89,8 @@ def editor(t, body, write):
     terms = ""
     for i, b in enumerate(data["bids"]):
         terms += f"""<fieldset><legend>{e(b["name"])} · {e(b["processor"])}</legend>
+        <p>{t("Dispatch fee per run", "رسم الإرسال للرحلة")}
+        <bdi>{e(b["dispatch_sar"])} SAR</bdi></p>
         <label>{t("Price per tonne", "السعر للطن")}
         <input name="price{i}" dir="ltr" required value="{e(b.pop("price_sar_input_t"))}"></label>
         <label>{t("Valid through", "صالح حتى")}
@@ -91,7 +102,7 @@ def editor(t, body, write):
     save = (
         '<button name="action" value="watch">' + t("Watch this plan", "متابعة الخطة") + "</button>"
     )
-    return f"""<form method="post"><section>
+    return f"""{case_note}<form method="post"><section>
     <h2>{t("Shared processing capacity", "طاقة المعالجة المشتركة")}</h2>
     {hidden("count", len(plants))}<div class="grid">{fields}</div>
     <details><summary>{t("Prices, expiry and demand", "الأسعار والصلاحية والطلب")}</summary>

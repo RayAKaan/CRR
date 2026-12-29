@@ -711,6 +711,114 @@ function landscape(canvas,tag){
       c.fillStyle=white;c.textAlign='center';c.textBaseline='middle';
       c.fillText(label,mid,top+height*.51);c.restore()
   }
+  // Draw a section through the road at the end of the thread. The section
+  // assembles from the same aggregate as the mound, independently of frame rate.
+  function section(time,top,x,y){
+    if(time>=5.8)return;
+    const alpha=1-ease(4.35,5.8,time);
+    const r=Math.min(w*.146,h*.115,(road-top)*.31);
+    const cx=w*.767,cy=top+r+6;
+    c.save();c.scale(ratio,ratio);c.globalAlpha=alpha;
+    thread(x,y,cx,cy,r*.32,time*.26,1);
+    at(cx,cy,r/100,()=>{
+      oval('#10262c40',0,7,103);oval(white,0,0,103);oval(ink,0,0,100);
+      c.beginPath();c.arc(0,0,95,0,pi*2);c.clip();
+      box(gradient(-100,100,'#5ba5b5','#ffde93','#c16132'),-100,-100,200,200);
+      oval('#fff5c6',37,-53,25);
+      poly('#a05d3d',-100,-46,-45,-65,-10,-45,17,-50,99,-27,99,80,-100,80);
+      box('#783923',-100,20,200,80);
+      seed=823;
+      for(let j=0;j<110;j++){
+        const a=rand()*200-100,b=33+rand()*68;
+        oval('#de915a',a,b,1+rand()*3,1.3)
+      }
+      const settle=ease(.12,2.8,time);
+      box('#392f2e',-100,-15,200,42);
+      for(let j=0;j<5;j++)for(let i=-7;i<8;i++){
+        const dx=15*i+rand()*7;
+        const lift=18*(1-ease(-100,dx+130,230*settle));
+        rock(dx,22-j*8-lift+3*rand(),7+rand()*5,stone)
+      }
+      const edge=-8*(1-settle);
+      box(ink,-100,-26+edge,200,13);
+      box(steel,-100,-39+edge,200,13);
+      for(let i=-3;i<3;i++)box('#fff6d6',41*i-(time*14)%41,-34+edge,23,3);
+      for(let i=-2;i<=2;i++)box(ink,49*i,-55+edge,3,16);
+      box(ink,-100,-54+edge,200,4);
+      box(white,-100,-55+edge,200,1.5);
+      c.fillStyle=white;c.textAlign='center';c.font='bold 25px Arial';c.fillText(tag.outputMass,0,65)
+    });
+    c.restore()
+  }
+  // Change just the buyer's dial when the dispatch fee is added. The printed
+  // values snap to solved scenarios so scrubbing cannot invent a third offer.
+  function comparison(time,top){
+    if(time<11.5||time>=24)return;
+    const alpha=ease(11.5,12.3,time)-ease(23.2,24,time);
+    const r=Math.min(w*.133,h*.084,(road-top)*.213);
+    const y=top+r+3,fee=ease(17.85,19,time);
+    c.save();c.scale(ratio,ratio);c.globalAlpha=alpha;
+    tag.terms.forEach((name,i)=>{
+      const x=w*.5+(i?1:-1)*Math.min(w*.248,3*r);
+      const value=i?mix(tag.saving,tag.fee,fee):tag.gain;
+      at(x,y,r/60,()=>{
+        oval('#10262c33',0,4,60);oval(ink,0,0,60);
+        c.lineWidth=4;c.lineCap='round';
+        for(const [color,n] of [ ['#406062',100],[i?sun:'#88dfc1',value] ]){
+          c.beginPath();c.arc(0,0,54,-pi/2,pi*(n/50-.5));c.strokeStyle=color;c.stroke()
+        }
+        c.fillStyle=white;c.textAlign='center';c.font='bold 19px Arial';c.fillText(name,0,-7);
+        c.direction='ltr';c.font='bold 27px Arial';
+        c.fillText((i?'−':'+')+(i?(fee>.5?tag.fee:tag.saving):tag.gain)+'%',0,23)
+      })
+    });
+    c.restore()
+  }
+  // The three assignments come from the network solver. Move the ends of
+  // each line, keeping its source fixed even when the playhead runs backwards.
+  function weave(time,top){
+    if(time<23.45||time>39.5)return;
+    const alpha=ease(23.45,24.5,time)-ease(38.6,39.5,time);
+    const k=ease(27.55,28.65,time),rev=ease(35.5,36.65,time);
+    const warning=time>=31.67&&time<35.5;
+    const gap=Math.min((road-top)*.30,124),mid=(road+top)*.5;
+    const size=Math.min(Math.max(13,w*.014),21,gap*.32);
+    const width=Math.min(w*.28,size*8),height=size*2.52;
+    const span=Math.min(w*.443,500),left=w/2-span+width/2,right=w-left;
+    const destination=id=>mid+gap*({P1:-1,P2:0,null:1}[id]);
+    const {first,best,revised}=tag.routes;
+    c.save();c.scale(ratio,ratio);c.globalAlpha=alpha;
+    box(gradient(top,road,'#0a292b00','#072931c7','#06272adc','#0a292b00'),0,top,w,road-top);
+    function label(x,y,text,fill,color){
+      c.fillStyle=fill;c.beginPath();c.roundRect(x-width/2,y-height/2,width,height,height*.38);c.fill();
+      c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';
+      c.font='bold '+size+'px Arial';c.fillText(text,x,y+1,width-9)
+    }
+    tag.loads.forEach((name,i)=>{
+      const y=mid+gap*(i-1);
+      const to=mix(mix(destination(first[i]),destination(best[i]),k),destination(revised[i]),rev);
+      const a=left+width*.45,b=right-width*.45,dx=b-a;
+      const color=warning&&i===1?'#ff8055':['#a8f0d0','#ffca67','#fff4da'][i];
+      c.save();c.beginPath();c.moveTo(a,y);
+      c.bezierCurveTo(a+dx*.48,y,b-dx*.48,to,b,to);
+      c.lineWidth=size*.7;c.strokeStyle='#0a2025b3';c.stroke();
+      if(i===2&&k-rev>.95)c.setLineDash([6,6]);
+      c.lineWidth=size*.22;c.strokeStyle=color;c.stroke();c.restore();
+      if(!(warning&&i===1)&&!(i===2&&k-rev>.95)){
+        for(let j=0;j<3;j++){
+          const p=(time*.24+j/3)%1,q=1-p;
+          const x=a+dx*(1.44*p*q*q+1.56*p*p*q+p*p*p),v=mix(y,to,p*p*(3-2*p));
+          oval(color+'44',x,v,size*.67);oval(color,x,v,size*.31)
+        }
+      }
+      label(left,y,name,ink,color)
+    });
+    tag.sites.forEach((name,i)=>{
+      const alert=i===1&&warning;
+      label(right,mid+gap*(i-1),alert?tag.blocked:name,alert?'#ff996c':i===2?'#c6d7ce':white,ink)
+    });
+    c.restore()
+  }
   function draw(time,copyBottom){
     if(canvas.clientWidth!==w||canvas.clientHeight!==h)resize();
     // The first leg stops for inspection. The next pan follows the winning cart.
@@ -866,15 +974,11 @@ function landscape(canvas,tag){
     occupied.length=0;
     const note=(x,y,begin,finish,label,clearance=310)=>annotate(time,(start+x)*u,
       road-y*u,begin,finish,label,road-clearance*u,copyBottom);
-    note(-39,105,.3,4.17,tag.source,322);
-    note(distance-42,120,4.25,7.7,tag.buyer);
+    section(time,copyBottom,(start+distance-39)*u,road-105*u);
+    note(distance-42,120,5.2,7.65,tag.source);
     note(distance-42,120,7.8,10.65,tag.check);
-    note(distance,87,11.3,15.3,tag.haul);
-    note(3686,21+115*ease(26.3,31,t),20.35,23.9,tag.output);
-    note(4543,138,25.75,31.45,tag.stone);
-    note(4777,125,25.75,28.6,tag.paper);
-    note(4543,117,31.6,33.3,tag.alert);
-    note(4777+815*cart,128,34.2,38.8,tag.swap);
+    comparison(time,copyBottom);
+    weave(time,copyBottom);
     note(4777+815*cart,126,39.3,44.6,tag.trial);
     note(6437-112,197,46.4,49.25,tag.seed,349);
     note(6437+184,72,49.45,53.2,tag.moisture,345);

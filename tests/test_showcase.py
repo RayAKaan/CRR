@@ -145,3 +145,27 @@ def test_public_story_is_a_projection_of_the_concrete_and_revised_cases():
             assert all(f'id="{control}"' not in html for control in ("capacity", "fines", "haul"))
             assert "<video" not in html and "/workspace/login" not in html
         assert "/workspace/login" not in render(ar)
+
+
+def test_assignment_animation_and_charge_change_have_engine_sources():
+    from crr.decision_case import percentage, road_case
+    from crr.network_planning import solve
+    from crr.resource_workspace import library
+
+    facts = json.loads(story_facts())
+    assert facts["case"] == "road-base-v1"
+    assert facts["routes"] == dict(
+        first=["P1", "P1", "P2"], best=["P1", "P2", None], revised=["P1", "P1", "P2"]
+    )
+    records, now, _ = library(None, None, True)
+    for extra, key in ((False, "buyer"), (True, "feeBuyer")):
+        option = solve(road_case(extra_fee=extra).network(), records, now.date())["options"][0]
+        money = option["adverse"]
+        assert facts[key] == percentage(money["buyer_delta_sar"], money["avoided_purchase_sar"])
+        assert Decimal(facts["output"]) == Decimal(money["output_t"])
+        assert money["supplier_delta_sar"]["demo-material-construction"] == "900"
+    assert facts["feeBuyer"] == 5
+    for ar in (False, True):
+        page = render(ar, public=True)
+        assert all(f'id="{item}"' in page for item in ("goals", "answer", "jump"))
+        assert "tag.routes" in page

@@ -6,56 +6,65 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const pct=n=>n+tr('%','٪');
 const f=facts, lab=el('lab'), sample=el('sample'), rail=el('rail'), canvas=el('model');
 const frames=[
-  [0,tr('A building falls.','ينتهي عمر مبنى.'),tr('A road begins.','ويبدأ طريق.'),
-    tr('CRR finds who could use your leftover materials and checks the benefit for both sides.',
-       'يبحث CRR عمّن يحتاج مخلفاتك الصناعية ويتحقق من جدوى المسار للطرفين.')],
-  [7.5,tr('Less new stone.','حجر جديد أقل.'),tr('More value.','قيمة أكبر.'),
-    tr('The crew could earn about '+pct(f.supplier)+' more. The buyer could spend about '+pct(f.buyer)+' less.',
-       'قد يزيد عائد الفريق بنحو '+pct(f.supplier)+' وتنخفض تكلفة المشتري بنحو '+pct(f.buyer)+'.')],
-  [15.4,tr('One space.','مكان واحد.'),tr('Two loads.','وحمولتان.'),
-    tr('CRR compares every feasible combination in this example, across both plants.',
-       'يقارن CRR جميع التركيبات الممكنة في هذا المثال عبر المنشأتين.')],
-  [20.4,tr('The offer changes.','يتغير العرض.'),tr('So does the route.','فيتغير المسار.'),
-    tr('CRR spots the new limit and proposes another plan for review.',
-       'يرصد CRR الحد الجديد ويقترح خطة بديلة للمراجعة.')],
-  [25.35,tr('Did it work?','هل نجحت الخطة؟'),tr('Check the outcome.','لنراجع النتيجة.'),
-    tr('CRR compares what each side reports with the revised forecast.',
-       'يقارن CRR ما يبلّغ عنه كل طرف بالتوقع المعدّل.')],
-  [28.8,tr('Start with a need.','ابدأ باحتياج.'),tr('Find a material.','واكتشف مادة.'),
-    tr('A carbon producer needs a new input. CRR checks nearby possibilities.',
-       'يحتاج منتج للكربون إلى مادة خام جديدة. يفحص CRR البدائل المحتملة.')],
-  [34.1,tr('Your waste.','مخلّفاتك اليوم'),tr('Their raw material.','موادّهم الخام غدًا.'),
-    tr('From concrete to date seeds, follow a material to its next possible use.',
-       'من الخرسانة إلى نوى التمر، تتبّع المادة إلى استخدامها المحتمل التالي.')]
+  [0,tr('Your rubble.','ركامك اليوم.'),tr('Their next road.','طريقهم غدًا.'),
+    tr('CRR matches leftover materials with buyers and estimates what each side could gain.',
+       'يبحث CRR عمّن يمكنه استخدام فائض المواد ويحسب ما قد يكسبه الطرفان.')],
+  [7.5,tr('Both sides','الطرفان'),tr('could gain.','قد يستفيدان.'),
+    tr('The crew could earn about '+pct(f.supplier)+' more. The builder could spend about '+pct(f.buyer)+' less than buying new stone.',
+       'قد يزيد عائد الفريق بنحو '+pct(f.supplier)+' وقد يوفر المقاول نحو '+pct(f.buyer)+' مقارنةً بشراء حجر جديد.')],
+  [11.5,tr('Same load.','الحمولة نفسها.'),tr('One extra fee.','رسم إضافي.'),
+    tr('Add a dispatch fee and the builder’s estimated saving falls from '+pct(f.buyer)+' to '+pct(f.feeBuyer)+'.',
+       'مع رسم إضافي للإرسال ينخفض الوفر المتوقع للمقاول من '+pct(f.buyer)+' إلى '+pct(f.feeBuyer)+'.')],
+  [15.4,tr('Three loads.','ثلاث حمولات.'),tr('Two plants.','مصنعان.'),
+    tr('The second plant can take stone or paper. Which brings the most value across both plants?',
+       'يستطيع المصنع الثاني استقبال الحجر أو الورق. أيهما يحقق مكسبًا أكبر للمصنعين معًا؟')],
+  [20.4,tr('A limit drops.','تنخفض السعة.'),tr('Routes change.','تتغيّر المسارات.'),
+    tr('Plant 2 can now take only '+f.stoneLimit+' tonnes of stone. CRR finds another plan for your review.',
+       'يستقبل المصنع الثاني الآن '+f.stoneLimit+' أطنان من الحجر فقط. يقترح CRR خطة أخرى لمراجعتها.')],
+  [25.35,tr('What held up','ماذا تحقق'),tr('in the trial?','في التجربة؟'),
+    tr('CRR checks the results both sides report against the revised forecast.',
+       'يقارن CRR ما أبلغ به الطرفان بالتوقعات المعدّلة.')],
+  [28.8,tr('Need an input?','تحتاج إلى مادة؟'),tr('Look upstream.','ابحث عن مصدر.'),
+    tr('A carbon producer needs dry material. CRR compares date seeds with wood chips.',
+       'يحتاج مصنع كربون إلى مادة جافة. يقارن CRR نوى التمر برقائق الخشب.')],
+  [34.1,tr('Your waste.','مخلّفاتك اليوم.'),tr('Their raw material.','موادّهم الخام.'),
+    tr('Explore a material, compare routes or check what a trial actually delivered.',
+       'استكشف مادة أو قارن المسارات أو راجع نتائج تجربة.')]
 ];
 const captions=[
-  [0,tr('A crew has crushed concrete. A road builder needs <strong>aggregate.</strong>',
-        'لدى فريق الهدم خرسانة مكسرة. ويحتاج مقاول طرق إلى <strong>ركام.</strong>')],
-  [3.1,tr('CRR checks the match. Can this load replace <strong>new stone?</strong>',
-          'يفحص CRR التوافق. هل تحلّ هذه الحمولة محل <strong>الحجر الجديد؟</strong>')],
-  [5.1,tr('Fine particles measure <strong>'+pct(f.fines)+'</strong>. The buyer allows up to '+pct(f.limit)+'.',
-          'نسبة الحبيبات الناعمة <strong>'+pct(f.fines)+'</strong>. الحد الأقصى للمشتري '+pct(f.limit)+'.')],
-  [7.5,tr('The comparison includes <strong>transport, testing, processing</strong> and disposal.',
-          'تأخذ المقارنة في الحسبان <strong>النقل والفحص والمعالجة</strong> والتخلص من المتبقي.')],
-  [11.3,tr('After sorting, <strong>'+pct(f.usable)+' of the load</strong> could become road base.',
-           'بعد الفرز يمكن استخدام <strong>'+pct(f.usable)+' من الحمولة</strong> في أساس الطريق.')],
-  [15.4,tr('The second plant has room for <strong>stone or paper.</strong> Which should it take?',
-           'تتسع المنشأة الثانية <strong>للحجر أو الورق.</strong> أيّهما تختار؟')],
-  [17.75,tr('Stone. About <strong>'+pct(f.advantage)+' more combined gain</strong> than picking the biggest gain first.',
-            'الحجر. عائد مشترك أعلى بنحو <strong>'+pct(f.advantage)+'</strong> مقارنة باختيار أكبر عرض أولاً.')],
-  [20.4,tr('The plant can now take only <strong>'+f.stoneLimit+' tonnes.</strong> The stone batch must stay together.',
-           'تقبل المنشأة الآن <strong>'+f.stoneLimit+' أطنان</strong> فقط. ولا يمكن تقسيم دفعة الحجر.')],
-  [22.9,tr('Stone can join concrete at the first plant. <strong>Paper fits here.</strong>',
-           'يمكن ضم الحجر إلى الخرسانة في المنشأة الأولى. <strong>فيتسع المكان للورق.</strong>')],
-  [25.35,tr('The trial retains about <strong>'+pct(f.net)+' of the forecast gain</strong> after review and fees.',
-            'تحتفظ التجربة بنحو <strong>'+pct(f.net)+' من العائد المتوقع</strong> بعد المراجعة والرسوم.')],
-  [28.8,tr('What about the <strong>seeds</strong> a date factory leaves behind?',
-           'ماذا عن <strong>النوى</strong> المتبقي في مصنع التمور؟')],
-  [31.35,tr('<strong>Date seeds</strong> meet the moisture limit. Wood chips still need a test.',
-            '<strong>نوى التمر</strong> ضمن حد الرطوبة. أما رقائق الخشب فتحتاج إلى فحص.')],
-  [34.1,tr('Choose a material to see <strong>where it could go.</strong>',
-           'اختر مادة لتعرف <strong>أين يمكن استخدامها.</strong>')]
+  [0,tr('Can '+f.input+' tonnes of concrete yield <strong>'+f.output+' tonnes of road base?</strong>',
+        'هل تنتج من '+f.input+' طنًا من الخرسانة <strong>'+f.output+' طنًا لقاعدة الطريق؟</strong>')],
+  [4,tr('Fine particles measure <strong>'+pct(f.fines)+'</strong>. The builder allows up to '+pct(f.limit)+'.',
+        'نسبة الحبيبات الدقيقة <strong>'+pct(f.fines)+'</strong>. الحد الأقصى للمقاول '+pct(f.limit)+'.')],
+  [7.5,tr('Costs include <strong>'+f.km+' km of hauling, testing and sorting.</strong>',
+          'تشمل التكاليف <strong>النقل لمسافة '+f.km+' كم والفحص والفرز.</strong>')],
+  [11.5,tr('The buyer pays the fee. <strong>The crew’s return stays the same.</strong>',
+           'يدفع المشتري الرسم. <strong>لا يتغير عائد الفريق.</strong>')],
+  [15.4,tr('Picking the biggest gain first sends <strong>paper to Plant 2.</strong>',
+           'اختيار أكبر مكسب أولًا يرسل <strong>الورق إلى المصنع الثاني.</strong>')],
+  [17.75,tr('<strong>Stone instead</strong> adds about '+pct(f.advantage)+' to the combined gain.',
+            '<strong>اختيار الحجر بدلًا منه</strong> يزيد المكسب المشترك بنحو '+pct(f.advantage)+'.')],
+  [20.4,tr('The <strong>'+f.input+' tonnes of stone</strong> must stay together.',
+           'يجب أن تبقى حمولة الحجر البالغة <strong>'+f.input+' طنًا</strong> معًا.')],
+  [22.9,tr('Stone joins concrete. <strong>Paper fits at Plant 2.</strong>',
+           'ينضم الحجر إلى الخرسانة. <strong>والورق يناسب المصنع الثاني.</strong>')],
+  [25.35,tr('About <strong>'+pct(f.net)+' of the expected gain</strong> remains after review and fees.',
+            'تبقّى نحو <strong>'+pct(f.net)+' من المكسب المتوقع</strong> بعد المراجعة والرسوم.')],
+  [28.8,tr('Which material meets the <strong>'+pct(f.moistureLimit)+' moisture limit?</strong>',
+           'أيّ المادتين يطابق <strong>حد الرطوبة البالغ '+pct(f.moistureLimit)+'؟</strong>')],
+  [31.35,tr('<strong>Date seeds pass this check.</strong> The wood chips need a test.',
+            '<strong>نوى التمر ضمن الحد.</strong> رقائق الخشب تحتاج إلى فحص.')],
+  [34.1,tr('Which decision is <strong>yours?</strong>','ما القرار الذي <strong>يهمّك؟</strong>')]
 ];
+// Give readers the same narrative without requiring playback or a sequence of seeks.
+frames.forEach(([start,a,b,summary],i)=>{
+  const title=document.createElement('h3'),copy=document.createElement('p');
+  title.textContent=a+' '+b;copy.textContent=summary;
+  for(const [at,words] of captions){
+    if(at>=start&&at<(frames[i+1]?.[0]??Infinity))copy.append(' '+words.replace(/<\/?strong>/g,''))
+  }
+  el('transcript').append(title,copy)
+});
 const translations={
   'Date seeds':'نوى التمر','Olive pruning chips':'رقائق خشب الزيتون','Corrugated bales':'بالات الكرتون',
   'HDPE trim':'قصاصات البولي إيثيلين','Extrusion offcuts':'قصاصات الألمنيوم','Steel punchings':'مخلّفات قطع الفولاذ',
@@ -140,8 +149,9 @@ function showUses(){
     'الحد الأقصى للرطوبة لوسائط الكربون '+pct(f.moistureLimit)+'. رطوبة نوى التمر '+pct(f.moisture)+'، ولا توجد قراءة لرقائق الخشب.')
 }
 sample.onchange=showUses;
-el('take').textContent=tr('For road base, the crew could earn about '+pct(f.supplier)+' more than its current net return. The buyer could spend about '+pct(f.buyer)+' less than buying new stone, including transport and processing.',
+el('take').textContent=tr('In the aggregate trial, the crew could earn about '+pct(f.supplier)+' more than its current net return. The buyer could spend about '+pct(f.buyer)+' less than buying new stone, including transport and processing.',
   'في أساس الطريق قد يزيد صافي عائد الفريق بنحو '+pct(f.supplier)+'، وقد يوفر المشتري نحو '+pct(f.buyer)+' من تكلفة الحجر الجديد بعد النقل والمعالجة.');
+el('take').textContent+=' '+tr('With an extra dispatch fee, the buyer saves about '+pct(f.feeBuyer)+'.','مع رسم إرسال إضافي يوفّر المشتري نحو '+pct(f.feeBuyer)+'.');
 el('change').textContent=tr('Planning the loads together gives about '+pct(f.advantage)+' more combined gain than taking the largest gain first. When the stone offer shrinks, CRR proposes moving stone with concrete so paper can go to the other plant.',
   'يزيد العائد المشترك بنحو '+pct(f.advantage)+' مقارنة باختيار أكبر مكسب أولاً. عندما يتقلص عرض الحجر يقترح CRR نقله مع الخرسانة ليذهب الورق إلى المنشأة الأخرى.');
 for(const [label,value] of [
@@ -154,13 +164,12 @@ for(const [label,value] of [
 const motion=el('motion'),end=38;
 const draw=canvas.getContext('2d',{alpha:false})?landscape(canvas,{
   source:tr('Crushed concrete','خرسانة مكسّرة'),
-  buyer:tr('Possible buyer','مقاول طرق محتمل'),
-  check:tr('Within limit','ضمن الحدّ'),
-  haul:tr(f.km+' km to the plant',f.km+' كم إلى المنشأة'),
-  output:tr(pct(f.usable)+' usable',pct(f.usable)+' صالح للاستخدام'),
-  stone:tr('Stone · '+f.input+' t','حجر · '+f.input+' طن'),
-  paper:tr('Paper','ورق'),alert:tr('Offer changed','تغيّر العرض'),
-  swap:tr('Paper · '+f.input+' t','ورق · '+f.input+' طن'),
+  check:tr(pct(f.fines)+' fines · '+pct(f.limit)+' limit','دقائق '+pct(f.fines)+' · الحد '+pct(f.limit)),
+  routes:f.routes,loads:[tr('Concrete','خرسانة'),tr('Stone','حجر'),tr('Paper','ورق')],
+  sites:[tr('Plant 1','مصنع ١'),tr('Plant 2','مصنع ٢'),tr('Keep as is','دون تغيير')],
+  terms:[tr('Crew','الفريق'),tr('Builder','المقاول')],
+  gain:f.supplier,saving:f.buyer,fee:f.feeBuyer,outputMass:f.output+' '+tr('t','طن'),
+  blocked:f.stoneLimit+' '+tr('t max','طن فقط'),
   trial:tr('Checking the trial','مراجعة التجربة'),
   seed:tr('Date packing house','مصنع تعبئة التمور'),
   moisture:tr('Moisture '+pct(f.moisture)+' · Limit '+pct(f.moistureLimit),'رطوبة '+pct(f.moisture)+' · الحد '+pct(f.moistureLimit))
@@ -245,8 +254,65 @@ for(const area of [canvas,rail]){
     drag=null;playback()
   }
 }
+// Each question has a useful answer even with motion paused. Seek only on request.
+const goals=[
+  [tr('Use my surplus','استغلال الفائض'),1.5,
+   tr('Who could use my leftovers?','من يستفيد من فائض المواد؟'),
+   tr('A road builder could use '+f.output+' of the '+f.input+' tonnes after sorting. Pick a material below to check possible uses.',
+      'قد يستفيد مقاول طرق من '+f.output+' طن من أصل '+f.input+' طنًا بعد الفرز. اختر مادة لاستكشاف استخداماتها.')],
+  [tr('Source an input','توفير مادة'),32,
+   tr('Which supplier should I check first?','أي مصدر أفحص أولًا؟'),
+   tr('Date seeds meet the moisture limit for carbon media. Ask for a wood chip test before comparing offers.',
+      'رطوبة نوى التمر مناسبة لوسط الكربون. اطلب فحص رقائق الخشب قبل مقارنة العروض.')],
+  [tr('Compare costs','مقارنة التكاليف'),13,
+   tr('Will the saving survive delivery?','هل يبقى الوفر بعد التوصيل؟'),
+   tr('With an extra dispatch fee the builder saves about '+pct(f.feeBuyer)+' instead of '+pct(f.buyer)+'. Confirm the full delivered price.',
+      'مع رسم الإرسال الإضافي يوفّر المقاول نحو '+pct(f.feeBuyer)+' بدلًا من '+pct(f.buyer)+'. تحقّق من السعر شاملًا التوصيل.')],
+  [tr('Plan capacity','تخطيط السعة'),24,
+   tr('What if a plant cuts its intake?','ماذا لو انخفضت سعة مصنع؟'),
+   tr('The stone no longer fits at Plant 2. CRR moves it beside concrete in the proposed plan. Confirm capacity before accepting.',
+      'لم يعد المصنع الثاني يتسع للحجر. يقترح CRR وضعه مع الخرسانة. تحقّق من السعة قبل القبول.')],
+  [tr('Check quality','فحص الجودة'),5.6,
+   tr('Does this batch meet the spec?','هل تطابق الحمولة المواصفات؟'),
+   tr('Fine particles are '+pct(f.fines)+' against a '+pct(f.limit)+' limit. Verify the remaining specifications and permissions before use.',
+      'نسبة الدقائق '+pct(f.fines)+' والحد '+pct(f.limit)+'. راجع بقية المواصفات والتصاريح قبل الاستخدام.')],
+  [tr('Verify results','مراجعة النتائج'),27,
+   tr('How much value did we keep?','كم بقي من المكسب؟'),
+   tr('The trial retained about '+pct(f.net)+' of the revised forecast. Check both parties’ records and fees before reporting a gain.',
+      'حققت التجربة نحو '+pct(f.net)+' من التوقع المعدّل. راجع سجلات الطرفين والرسوم قبل إعلان المكسب.')]
+];
+let goal=0;
+function chooseGoal(i){
+  goal=i;
+  const [,time,title,answer]=goals[i];
+  const workspace=lab.querySelector('.ways a');
+  if(workspace){
+    const target=new URL(workspace.href);
+    target.searchParams.delete('start');target.searchParams.delete('network');
+    if(i===3)target.searchParams.set('network','1');
+    else if(i!==5)target.searchParams.set('start',i===1?'need':'offer');
+    workspace.href=target.href
+  }
+  [...el('goals').children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
+  el('question').textContent=title;el('answer').textContent=answer;
+  el('jump').onclick=()=>{
+    playing=false;t=time;lab.close();paint();playback();rail.focus({preventScroll:true})
+  }
+}
+goals.forEach(([label],i)=>{
+  const b=document.createElement('button');b.textContent=label;
+  b.onclick=()=>{
+    chooseGoal(i);lab.dataset.chosen='1';
+    if(i<2){sample.value=examples[i];showUses()}
+  };
+  el('goals').append(b)
+});
+chooseGoal(0);
 function explore(){
-  if(!lab.dataset.chosen)sample.value=t>=28.8&&t<34.1?'Date seeds':'Crushed concrete';
+  if(!lab.dataset.chosen){
+    chooseGoal(t<4?0:t<7.5?4:t<15.4?2:t<25.35?3:t<28.8?5:t<34.1?1:0);
+    sample.value=t>=28.8&&t<34.1?'Date seeds':'Crushed concrete'
+  }
   showUses();lab.showModal();lab.scrollTop=0;playback()
 }
 lab.onchange=()=>{lab.dataset.chosen='1'};
@@ -259,6 +325,22 @@ lab.onclick=e=>{
 };
 el('methods').onclick=explore;
 if(el('login').tagName==='BUTTON')el('login').onclick=explore;
+// Only bounded indexes for this public example cross the language switch.
+const switcher=el('switch');
+function carryExample(e){
+  const link=e.currentTarget;
+  link.hash=[Math.round(t*10),+playing,+lab.open,goal,Math.max(0,sample.selectedIndex)].join('-')
+}
+el('lang').onclick=carryExample;
+switcher.onclick=carryExample;
+let openExample=document.body.dataset.view==='demo';
+if(/^#\d{1,3}-[01]-[01]-[0-5]-\d{1,2}$/.test(location.hash)){
+  const [position,run,open,i,selected]=location.hash.slice(1).split('-').map(Number);
+  t=clamp(position/10);playing=playing&&!!run&&t<end;openExample=!!open;
+  if(open&&selected<sample.length){
+    chooseGoal(i);sample.selectedIndex=selected;lab.dataset.chosen='1'
+  }
+}
 paint();
-if(document.body.dataset.view==='demo')explore();
+if(openExample)explore();
 playback();
