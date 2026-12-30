@@ -187,6 +187,49 @@ def href(path, ar):
     return url
 
 
+# Advisory only. No form contents leave the page, persist in browser storage
+# or get replayed on reconnect. Normal navigation works without JavaScript.
+OFFLINE_GUARD = """(() => {
+ const note = document.createElement("p");
+ note.className = "connection";
+ note.tabIndex = -1;
+ note.setAttribute("role","alert");
+ note.textContent = document.documentElement.lang === "ar"
+  ? "انقطع الاتصال. أبقِ الصفحة مفتوحة ثم أعد المحاولة بعد عودة الاتصال."
+  : "You’re offline. Keep this page open and try again when connected.";
+ document.addEventListener("submit", event => {
+   const form = event.target;
+   if (navigator.onLine !== false || form.method !== "post" || !form.closest("main")) return;
+   event.preventDefault();
+   (event.submitter || form).before(note);
+   note.focus();
+ });
+ window.addEventListener("online", () => note.remove());
+})();"""
+
+
+def guarded_forms(body, headers):
+    if current.get().preview and "<form" in body:
+        from crr.showcase import script_source
+
+        headers["Content-Security-Policy"] += f"; script-src {script_source(OFFLINE_GUARD)}"
+        return body + f"<script>{OFFLINE_GUARD}</script>"
+    return body
+
+
+def mark_invalid(html, field, message):
+    """Put the error beside its control even when autofocus scrolls past the heading."""
+    name = f'name="{field}"'
+    alert = f'<p id="form-error" role="alert">{escape(message)}</p>'
+    if not field or name not in html:
+        return alert + html
+    start = html.rfind("<label", 0, html.index(name))
+    if start < 0:
+        return alert + html
+    flagged = name + ' aria-invalid="true" aria-describedby="form-error" autofocus'
+    return html[:start] + alert + html[start:].replace(name, flagged, 1)
+
+
 def frame(
     title,
     body,

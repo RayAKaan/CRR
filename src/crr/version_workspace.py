@@ -5,6 +5,7 @@ import json
 from urllib.parse import quote
 
 from fastapi.responses import JSONResponse, RedirectResponse
+from pydantic import ValidationError
 
 from crr import network_api as api
 from crr import network_operations as operations
@@ -14,6 +15,7 @@ from crr.network_workspace import ROOT, arabic, english, shell, writable
 from crr.plan_review import EDITABLE, Projection, amend
 from crr.recipient_workspace import hidden
 from crr.workspace_api import _esc as e
+from crr.workspace_ui import mark_invalid
 
 
 def address(ar, ref=""):
@@ -268,7 +270,9 @@ def submit(request, db, p, ar, tier, form):
                 f"""<form method="post"><label role="alert">{
                     t("Check the plan and current profiles.", "راجع الخطة والملفات الحالية.")
                 }
-            <textarea name="document" dir="ltr" rows="10">{e(form["document"])}</textarea></label>
+            <textarea name="document" dir="ltr" rows="10" aria-invalid="true" autofocus>{
+                    e(form["document"])
+                }</textarea></label>
             <button name="action" value="load">{t("Try again", "حاول مجددًا")}</button></form>""",
                 422,
             )
@@ -298,14 +302,22 @@ def submit(request, db, p, ar, tier, form):
     try:
         plan = base if action == "compare_quotes" else amend(base, form)
         report = api.compute(request, db, p, plan)
-    except (ValueError, LookupError, KeyError):
+    except (ValueError, LookupError, KeyError) as exc:
         alert = t(
             "Check the limits, dates, prices and active profiles. Nothing saved.",
             "تحقق من الحدود والتواريخ والأسعار والملفات المتاحة. لم يتم الحفظ.",
         )
+        editor = controls(t, origin, base, ref, quotes, form)
+        invalid = ""
+        if isinstance(exc, ValidationError):
+            loc = exc.errors()[0]["loc"]
+            if len(loc) == 3 and loc[2] in EDITABLE.get(loc[0], ()):
+                field = loc[2]
+                invalid = f"{field}_{loc[1]}"
+                alert = t("Check this field", "راجع الحقل") + " · " + t(*ui.FIELDS[field])
         return shell(
             ar,
-            f'<p role="alert">{alert}</p>' + controls(t, origin, base, ref, quotes, form),
+            mark_invalid(editor, invalid, alert),
             422,
             ref,
         )

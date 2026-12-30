@@ -6,7 +6,7 @@ from crr.review_ui import cash, metric, pair
 from crr.workspace_api import _esc as e
 
 
-def records(t, request, p, ledger, ref="", reason=""):
+def records(t, request, p, ledger, ref="", reason="", *, invalid=False):
     from crr.pilot_workspace import CHOICES
 
     html = f"""<div class="review"><h2>{t("Trial reconciliation", "مطابقة نتائج التجارب")}</h2>
@@ -108,10 +108,15 @@ def records(t, request, p, ledger, ref="", reason=""):
                 f"<p>{t('Review reason', 'سبب القرار')} · <bdi>{e(decision['reason'])}</bdi></p>"
             )
         elif pilot.reviewer(request, p) and not x["own"]:
+            flags = (
+                'aria-invalid="true" aria-describedby="form-error" autofocus'
+                if invalid and ref == x["ref"]
+                else ""
+            )
             html += f"""<form method="post">{hidden("ref", x["ref"])}
-            <label>{t("Reason", "السبب")}<input required name="reason" maxlength="80" value="{
-                e(reason if ref == x["ref"] else "")
-            }"></label>
+            <label>{t("Reason", "السبب")}<input required name="reason" {
+                flags
+            } maxlength="80" value="{e(reason if ref == x["ref"] else "")}"></label>
             <div class="buttons"><button name="action" value="accept">{
                 t("Accept record", "قبول السجل")
             }</button>

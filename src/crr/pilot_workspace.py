@@ -1,15 +1,19 @@
 """Two-role synthetic outcome review, in the planning workspace."""
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
+from pydantic import ValidationError
 
+from crr import invited
 from crr import network_api as service
 from crr import pilot_outcomes as pilot
 from crr import recipient_api as api
+from crr.intake import DIGITS
 from crr.network_workspace import arabic, english, shell
 from crr.recipient_workspace import hidden
 from crr.workspace_api import _esc as e
 from crr.workspace_api import _form, _require
+from crr.workspace_ui import mark_invalid
 
 router = APIRouter()
 ROOT = "/workspace/pilot"
@@ -79,7 +83,6 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = ""):
             "مراجعات داخلية فقط. لا توجد وفورات أو مدفوعات فعلية.",
         )
     }</p>"""
-    from crr import invited
 
     if invited.enabled(request):
         html = ""
@@ -158,35 +161,77 @@ async def submit(request: Request, db: api.DB, ar: bool = False):
         ref = form.pop("ref")
         action = form.pop("action")
         if action == "record":
+            if invited.enabled(request):
+                for key in FIELDS:
+                    if key != "evidence" and key in form:
+                        form[key] = form[key].translate(DIGITS)
             pilot.submit(request, db, p, ref, pilot.Observation.model_validate(form))
         else:
             pilot.decide(
                 request, db, p, ref, pilot.Decision(decision=action, reason=form["reason"])
             )
         return RedirectResponse(f"{ROOT}?ar={int(ar)}", 303)
-    except (KeyError, ValueError):
+    except (KeyError, ValueError, HTTPException) as exc:
+        status = 422
+        problem = ""
+        if isinstance(exc, HTTPException):
+            if not invited.enabled(request) or exc.status_code not in (409, 422):
+                raise
+            status = exc.status_code
+            problem = exc.detail["error"]["code"]
+            if problem not in {"PILOT_CONFLICT", "NO_SELECTION"}:
+                raise
         if action == "record":
             service.access(request, p, True, True)
             service.get_watch(request, db, p, ref)
+            warning = t("Check amounts and evidence.", "تحقق من المبالغ والأدلة.")
+            invalid = ""
+            if problem == "NO_SELECTION":
+                invalid = "disposition"
+                warning = t(
+                    "This plan has no proposed switch. Choose Keep or Abstain.",
+                    "لا تقترح الخطة تغييرًا. اختر إبقاء أو امتناع.",
+                )
+            elif problem == "PILOT_CONFLICT":
+                warning = t(
+                    "Plan or evidence already recorded. Check existing trials before retrying.",
+                    "سُجّلت الخطة أو مرجع الدليل من قبل. راجع التجارب قبل إعادة المحاولة.",
+                )
+            elif isinstance(exc, ValidationError):
+                loc = exc.errors()[0]["loc"]
+                if not loc:
+                    invalid = "disposition"
+                    warning = t(
+                        "For Keep or Abstain the before and after figures must match.",
+                        "عند الإبقاء أو الامتناع يجب أن تتطابق الأرقام قبل القرار وبعده.",
+                    )
+                elif loc[0] in FIELDS:
+                    invalid = loc[0]
+                    warning = t("Check this field", "راجع الحقل") + " · " + t(*FIELDS[invalid])
+                elif loc[0] == "share_with_reviewer":
+                    invalid = loc[0]
+                    warning = t("Confirm sharing with the reviewer.", "أكّد المشاركة مع المراجع.")
+            fields = editor(t, ref, form)
             return shell(
                 ar,
-                f'<p role="alert">{
-                    t("Check amounts and evidence.", "تحقق من المبالغ والأدلة.")
-                }</p>'
-                + editor(t, ref, form),
-                422,
+                mark_invalid(fields, invalid, warning)
+                + f'<a href="{ROOT}?ar={int(ar)}">{t("Review trials", "راجع التجارب")}</a>',
+                status,
             )
-        from crr import invited
-
         if invited.enabled(request) and action in ("accept", "reject"):
             from crr.trial_review import records
 
             ledger = pilot.ledger(request, db, p)
             warning = t("Check the review reason.", "تحقق من سبب المراجعة.")
+            if problem:
+                warning = t(
+                    "A decision already exists. Review the recorded decision.",
+                    "يوجد قرار مسجّل بالفعل. راجع القرار.",
+                )
             return shell(
                 ar,
-                f'<p role="alert">{warning}</p>'
-                + records(t, request, p, ledger, ref, form.get("reason", "")),
-                422,
+                f'<p id="form-error" role="alert">{warning}</p>'
+                + records(t, request, p, ledger, ref, form.get("reason", ""), invalid=not problem),
+                status,
             )
         return shell(ar, t("Check amounts and evidence.", "تحقق من المبالغ والدليل."), 422)

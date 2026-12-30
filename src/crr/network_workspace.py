@@ -21,7 +21,7 @@ router = APIRouter()
 def shell(ar, body, status=200, ref="", live=False):
     from urllib.parse import quote
 
-    from crr.workspace_ui import current, frame
+    from crr.workspace_ui import current, frame, guarded_forms
 
     t = arabic if ar else english
     pilot = current.get().path == "/workspace/pilot"
@@ -41,14 +41,16 @@ def shell(ar, body, status=200, ref="", live=False):
     tools = f"""<div class="toolset">
     <a href="{ROOT}?ar={int(ar)}">{t("New plan", "خطة جديدة")}</a>
     <a href="/workspace/planner?demo=1">{t("Route terms", "شروط المسارات")}</a>
-    <a href="{url}">{t("العربية", "English")}</a></div>"""
+    <a lang="{t("ar", "en")}" href="{url}">{t("العربية", "English")}</a></div>"""
     note = t(
         "Synthetic only · One period · SAR · Review required. No dispatch.",
         "بيانات تجريبية فقط · فترة واحدة · ريال · المراجعة مطلوبة. لا يسمح بالتنفيذ.",
     )
     content = f'<div class="planning"><p>{note}</p>{body}</div>'
     return HTMLResponse(
-        frame(title, content, ar=ar, extra=tools), status_code=status, headers=headers
+        frame(title, guarded_forms(content, headers), ar=ar, extra=tools),
+        status_code=status,
+        headers=headers,
     )
 
 

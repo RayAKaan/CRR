@@ -36,3 +36,31 @@ bdi,.digits{font-variant-numeric:tabular-nums}
  :is(.action,[aria-current],button){border:2px solid ButtonText}
  :focus-visible{outline:3px solid Highlight}
 }
+
+main [aria-invalid=true]{border:2px solid var(--ring);scroll-margin-block:10rem}
+main :is(.connection,#form-error){padding:14px 18px;border-inline-start:4px solid var(--ring);
+ background:var(--tint);color:var(--ink);border-radius:6px;overflow-wrap:anywhere}
+main .connection:focus{outline:3px solid var(--ring);outline-offset:3px}
+main :is(textarea,input,select){font-size:1rem;max-width:100%}
+.intake dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px}
+.intake dd{margin:0}
+.intake dt{color:var(--muted)}
+
+main :is(input:not([type=checkbox],[type=radio],[type=hidden]),select,button){min-height:46px}
+main label:has([name=share_with_reviewer]){display:flex;align-items:center;gap:12px;
+ min-height:48px;cursor:pointer;padding:10px 14px;background:var(--tint);border-radius:12px}
+main input[name=share_with_reviewer]{height:22px;min-width:22px;accent-color:var(--accent)}
+main :is(textarea,select,input:not([type=checkbox],[type=radio])){border-color:light-dark(#75867f,#809996)}
+main [aria-invalid=true]:is(input,textarea,select){border-color:var(--ring)}
+
+main #form-error{grid-column:1/-1;margin:12px 0 0;font-size:.97rem}
+main .toolset{gap:6px 12px;align-items:center;padding-block:0 12px}
+main .toolset>a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+ padding:8px 14px;background:var(--tint);border-radius:12px;text-decoration:none;font-size:.94rem}
+main .toolset>a:hover{text-decoration:underline}
+main>.toolset>a[lang]{margin-inline-start:auto;background:none;padding-inline:4px}
+main .planning>p:first-child{color:var(--muted);font-size:.94rem;margin-block:4px 16px}
+main .planning>details#terms{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+main .planning>details#terms summary{cursor:pointer;min-height:44px;align-content:center}
+main .planning fieldset{border:1px solid var(--line);border-radius:12px;padding:12px}
+@media(max-width:480px){main>.toolset{gap:6px}main>.toolset>a{padding-inline:9px;font-size:.88rem}}

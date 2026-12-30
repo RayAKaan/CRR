@@ -84,6 +84,6 @@ sign-out at 1280 px English and 360 px Arabic with reduced motion.
 After one Edge timeout, the harness was also corrected to post forms with
 no explicit action to their current URL. Both journeys passed.
 
-Phase 5 still owns representative user testing and release evaluation.
+See [Phase 5](PHASE-5.md) for release evaluation and the pending user study.
 No live providers, confidential data, production deployment or operating
 authority are included.
