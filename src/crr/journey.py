@@ -20,9 +20,9 @@ def t(en, ar):
     return ar if current.get().arabic else en
 
 
-def screen(title, body, status=200):
+def screen(title, body, status=200, *, case=False):
     return HTMLResponse(
-        frame(title, body, ar=current.get().arabic),
+        frame(title, body, ar=current.get().arabic, custom_heading=case),
         status_code=status,
         headers={
             "Cache-Control": "no-store",
@@ -420,7 +420,7 @@ def outcome(option, plan):
     return html
 
 
-def quote(records, now, demo, material, application, submitted=None):
+def quote(records, now, demo, material, application, submitted=None, *, extra_fee=False):
     from crr.planner_workspace import ROUTE, SUPPLY, sample
 
     index = {(row.kind, row.record_id): (row, p) for row, p in records}
@@ -433,7 +433,11 @@ def quote(records, now, demo, material, application, submitted=None):
             404,
         )
     values = {"demo": str(int(demo)), "s0_material_id": material, "r0_application_id": application}
-    reference = road_case() if demo and (material, application) == (CONCRETE, ROAD) else None
+    reference = (
+        road_case(extra_fee=extra_fee)
+        if demo and (material, application) == (CONCRETE, ROAD)
+        else None
+    )
     if demo:
         example = sample()
         for prefix, keys, obj in [

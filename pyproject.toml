@@ -39,7 +39,8 @@ target-version = "py312"
 select = ["E", "F", "I", "UP", "B"]
 
 [tool.setuptools.package-data]
-crr = ["data/*.json", "showcase.html", "industrial_scene.js", "showcase.js", "workspace.css", "horizon.svg", "account.css"]
+crr = ["data/*.json", "showcase.html", "industrial_scene.js", "showcase.js", "workspace.css", "horizon.svg", "account.css",
+       "aggregate.svg", "experience.css", "case.css", "invitation.css"]
 
 [tool.uv]
 build-constraint-dependencies = ["setuptools==80.10.2"]

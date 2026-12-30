@@ -193,7 +193,7 @@ def script_source(code):
     return f"'sha256-{digest}'"
 
 
-def render(ar=False, *, public=False, accounts=False, demo=False):
+def render(ar=False, *, public=False, accounts=False, demo=False, invited=False):
     """Public exports have no account entry point, even when built on a configured host."""
     prefix = "/ar" if ar else ""
     route = "/crr/demo" if demo else "/crr"
@@ -217,6 +217,17 @@ def render(ar=False, *, public=False, accounts=False, demo=False):
             f'<div class="links"><a href="{prefix}/privacy/">[[Privacy|الخصوصية]]</a>'
             f'<a href="{prefix}/terms/">[[Demo terms|شروط العرض]]</a></div>'
         )
+    elif accounts and invited:
+        action = (
+            f'<a href="/login?ar={int(ar)}">[[Sign in|دخول]]</a>'
+            f'<a id="login" href="/crr/demo?ar={int(ar)}">[[Try CRR|جرّب CRR]]</a>'
+        )
+        enter = (
+            f'<a data-invited href="/login?destination=road-sample-standard&amp;ar={int(ar)}">'
+            "[[Continue in CRR|متابعة في CRR]]</a>"
+        )
+        styles = files("crr").joinpath("experience.css").read_text("utf8")
+        page = page.replace("</style>", styles + "</style>")
     elif accounts:
         action = (
             f'<a href="/login?ar={int(ar)}">[[Sign in|دخول]]</a>'
@@ -240,4 +251,5 @@ def render(ar=False, *, public=False, accounts=False, demo=False):
 
 @router.get("/", response_class=HTMLResponse, include_in_schema=False)
 def showcase(request: Request, ar: bool = False):
-    return render(ar, accounts=bool(request.app.state.nazmak))
+    provider = request.app.state.nazmak
+    return render(ar, accounts=bool(provider), invited=bool(provider and provider.preview))

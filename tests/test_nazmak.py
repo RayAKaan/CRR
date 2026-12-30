@@ -22,7 +22,9 @@ COOKIE = identity.CUSTOMER_COOKIE
 
 
 @pytest.fixture
-def customer(tmp_path, monkeypatch):
+def customer(tmp_path, monkeypatch, request):
+    if getattr(request, "param", False):
+        monkeypatch.setenv("CRR_INVITED_PREVIEW", "1")
     monkeypatch.setenv("CRR_AUTH_MODE", "supabase")
     monkeypatch.setenv("CRR_SUPABASE_URL", URL)
     monkeypatch.setenv("CRR_PUBLIC_ORIGIN", ORIGIN)
@@ -327,3 +329,125 @@ def test_nazmak_entry_choices_and_resending_signup_code(customer):
         assert COOKIE not in c.cookies
     c.post("/login", data={"email": EMAIL, "intent": "signup"})
     assert c.app.state.calls[-1] == ("otp", {"email": EMAIL, "create_user": False})
+
+
+@pytest.mark.parametrize("customer", [True], indirect=True)
+def test_invited_story_and_restricted_enrolment(customer):
+    c = customer
+    assert c.get("/crr/demo").status_code == 200
+    assert "<a data-invited" in c.get("/").text
+    assert "/workspace/login" not in c.get("/crr").text
+    assert c.get("/workspace/login", follow_redirects=True).status_code == 200
+    assert c.get("/signup").text.count("Accept your invitation") >= 1
+    pending = c.post("/signup", data={"email": EMAIL, "destination": "road-sample-extra"})
+    assert 'value="road-sample-extra"' in pending.text
+    assert c.app.state.calls == [("otp", {"email": EMAIL, "create_user": False})]
+    switch = c.post(
+        "/auth/verify",
+        data={
+            "translate": "1",
+            "email": EMAIL,
+            "intent": "signup",
+            "destination": "road-sample-extra",
+        },
+    )
+    assert 'dir="rtl"' in switch.text and 'value="road-sample-extra"' in switch.text
+    assert 'name="intent" value="signup"' in switch.text and len(c.app.state.calls) == 1
+    bad = c.post("/auth/verify", data=FORM | {"new_password": "short"})
+    assert bad.status_code == 422 and len(c.app.state.calls) == 1
+    r = c.post("/auth/verify", data=FORM | {"new_password": "not permitted here"})
+    assert r.status_code == 403 and COOKIE not in c.cookies
+    assert "Workspace access pending" in r.text
+    assert all(args != ({"password": "not permitted here"}) for _, args in c.app.state.calls)
+
+
+@pytest.mark.parametrize("customer", [True], indirect=True)
+def test_invited_case_recovery_and_variations(customer, monkeypatch):
+    import json
+    import re
+    from html import unescape
+
+    from crr.invited import case_url
+
+    c = customer
+    grant(c)
+
+    def login_url(path):
+        return parse_qs(urlsplit(c.get(path).headers["location"]).query)
+
+    url = case_url("missing", "extra")
+    assert login_url(url + "&ar=1&other=private") == dict(
+        ar=["1"], destination=["road-missing-extra"]
+    )
+    assert login_url("/workspace/market")["destination"] == ["need"]
+    assert login_url("/workspace/paths")["destination"] == ["offer"]
+    destination = {"destination": "road-missing-extra", "ar": "1"}
+    assert c.post("/auth/verify", data=FORM | destination).headers["location"] == url
+    page = c.get(url)
+    assert 'dir="rtl"' in page.text and 'class="forecast hold"' in page.text
+    assert 'name="document"' not in page.text
+    assert (
+        'href="/workspace/planner?case=road&amp;reading=missing&amp;fee=extra&amp;ar=0"'
+        in page.text
+    )
+    assert c.get("/workspace/planner?case=road&reading=untrusted").status_code == 404
+    home = c.get("/workspace?ar=0")
+    assert "Explore the concrete case" in home.text and "api_key" not in home.text
+    for fee, saving, joint, charge in [
+        ("standard", "20", "2254.00", "0"),
+        ("extra", "5", "1254.00", "1000"),
+    ]:
+        for reading, reason in [("missing", "A test is missing"), ("outside", "Above the buyer")]:
+            held = c.get(case_url(reading, fee))
+            assert reason in held.text and 'name="document"' not in held.text
+            assert (
+                "combined gain" not in held.text
+                and "SAR</bdi></div>" not in held.text.split("forecast hold")[1]
+            )
+        response = c.get(case_url("sample", fee))
+        assert response.headers["cache-control"] == "no-store"
+        assert f"≈ −{saving}%" in response.text and "≈ +38%" in response.text
+        doc = unescape(re.search(r'name="document" value="([^"]+)"', response.text)[1])
+        assert json.loads(doc)["bids"][0]["dispatch_sar"] == charge
+        report = c.post("/workspace/network", data={"action": "load", "document": doc})
+        assert report.status_code == 200 and joint in report.text
+        terms = unescape(re.search(r'href="([^"]*example_fee=[^"]*)"', response.text)[1])
+        assert f'name="r0_dispatch_sar" value="{charge}"' in c.get(terms).text
+    past = identity.now()
+    monkeypatch.setattr(identity, "now", lambda: past + timedelta(hours=1))
+    assert login_url(url)["destination"] == ["road-missing-extra"]
+    expired = c.post("/workspace/network?resume=road-sample-extra", data={"document": "private"})
+    assert expired.headers["location"] == "/login?ar=0&destination=road-sample-extra"
+    unsafe = c.post("/workspace/network?resume=//other.invalid", data={"action": "watch"})
+    assert unsafe.headers["location"] == "/login?ar=0&destination=network_en"
+
+
+@pytest.mark.parametrize("customer", [True], indirect=True)
+def test_invited_mfa_and_oauth_returns(customer):
+    c = customer
+    grant(c, "reviewer", "reviewer")
+    c.app.state.profile["factors"] = [
+        {"id": str(uuid4()), "status": "verified", "factor_type": "totp"}
+    ]
+    return_to = {"destination": "road-outside-extra", "ar": "1"}
+    assert c.post("/auth/google", data=return_to).status_code == 303
+    error = c.get("/auth/callback")
+    assert error.status_code == 401 and 'value="road-outside-extra"' in error.text
+    c.post("/auth/google", data=return_to)
+    challenge = c.get("/auth/callback?code=synthetic")
+    assert 'action="/auth/factor"' in challenge.text and COOKIE not in c.cookies
+    assert 'value="road-outside-extra"' in challenge.text
+    response = c.post("/auth/factor", data={"code": "123456"} | return_to)
+    assert response.headers["location"] == "/workspace/planner?case=road&reading=outside&fee=extra"
+    assert "Open reviews" in c.get("/workspace?ar=0").text
+    assert 'value="watch"' not in c.get("/workspace/network").text
+    for unsafe in ("https://other.invalid", "//other.invalid", "road-outside-extra/../secret"):
+        assert c.get("/login", params={"destination": unsafe}).headers["location"] == "/workspace"
+
+
+def test_invited_preview_is_opt_in(customer):
+    grant(customer)
+    response = customer.post("/auth/verify", data=FORM | {"destination": "road-sample-standard"})
+    assert response.headers["location"] == "/workspace"
+    assert customer.get("/workspace/planner?case=road").status_code == 404
+    assert "<a data-invited" not in customer.get("/").text

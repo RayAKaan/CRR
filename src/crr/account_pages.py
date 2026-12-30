@@ -20,6 +20,7 @@ def page(
     *,
     signup=False,
     email="",
+    address="",
     error="",
     status=200,
     account=None,
@@ -43,6 +44,9 @@ def page(
     <input type="password" name="new_password" autocomplete="new-password"
     minlength="12" maxlength="128" aria-describedby="minimum"></label>
     <small id="minimum">{password_help}</small>"""
+    preview = provider.preview
+    if preview and signup:
+        title = t("Accept your invitation", "قبول الدعوة")
     if mfa:
         title = t("Authenticator code", "رمز تطبيق المصادقة")
         content = f"""<form action="/auth/factor" method="post">{fields}
@@ -56,7 +60,7 @@ def page(
         actor, org, role = account
         label = t("Operator", "مشغّل") if role == "operator" else t("Reviewer", "مراجع")
         content = f"""<p><bdi>{escape(actor)}</bdi> · {label}</p><p><bdi>{escape(org)}</bdi></p>
-        <a class="primary" href="/app/crr">{t("Open CRR", "فتح CRR")}</a>
+        <a class="primary" href="/app/crr?ar={int(ar)}">{t("Open CRR", "فتح CRR")}</a>
         <form action="/logout" method="post">
         <button>{t("Sign out", "تسجيل الخروج")}</button></form>"""
     elif error == "pending":
@@ -85,11 +89,17 @@ def page(
         <button class="text">{t("Resend code", "إعادة إرسال الرمز")}</button></form></div>"""
     else:
         sign_in = t("Sign in", "تسجيل الدخول")
-        sign_up = t("Sign up", "إنشاء حساب")
+        sign_up = t("Join by invite", "قبول الدعوة") if preview else t("Sign up", "إنشاء حساب")
         current = 'aria-current="page"'
         content = f"""<nav aria-label="{t("Nazmak account", "حساب نظمك")}">
         <a href="/login?{query}" {"" if signup else current}>{sign_in}</a>
         <a href="/signup?{query}" {current if signup else ""}>{sign_up}</a></nav>"""
+        if preview:
+            hint = t(
+                "Use the work email your organization invited.",
+                "استخدم بريد العمل الذي تلقّيت عليه الدعوة.",
+            )
+            content += f'<p class="help">{hint}</p>'
         if provider.google and not password_mode:
             content += f"""<form action="/auth/google" method="post">{fields}
             <button><svg aria-hidden="true" viewBox="0 0 20 20" width="19" height="19">
@@ -106,6 +116,11 @@ def page(
                 "Verify your email first. Your organization grants workspace access.",
                 "أكّد بريدك الإلكتروني أولًا. تمنحك مؤسستك صلاحية دخول مساحة العمل.",
             )
+            if preview:
+                help_text = t(
+                    "Need an invitation? Ask your organization’s administrator.",
+                    "لطلب دعوة تواصل مع مسؤول مؤسستك.",
+                )
             alternate = f'<p class="help">{help_text}</p>'
         elif password_mode:
             password = f"""<label>{t("Password", "كلمة المرور")}
@@ -120,13 +135,16 @@ def page(
             alternate = f'<a href="/login?{query}&amp;method=password">{hint}</a>'
         content += f"""<form action="{path}" method="post">{fields}
         <label>{prompt}<input type="email" name="email" dir="ltr" autocomplete="email"
-        placeholder="name@company.com" maxlength="254" required></label>
+        value="{escape(address)}" placeholder="name@company.com" maxlength="254" required></label>
         {password}<button class="primary">{go}</button></form>
         <div class="pair">{alternate}</div>"""
     if provider.demo and not account and not mfa and not email:
         demo = t("Explore CRR without signing in", "استكشف CRR دون تسجيل الدخول")
         content += f'<p class="explore"><a href="/crr/demo?ar={int(ar)}">{demo} ↗</a></p>'
     alerts = {
+        "length": t(
+            "Use 12 to 128 characters for your password.", "استخدم من 12 إلى 128 حرفًا لكلمة المرور."
+        ),
         "invalid": t("Check your details and try again.", "تحقق من بياناتك وحاول مرة أخرى."),
         "unavailable": t(
             "Sign-in is temporarily unavailable. Try again later.",
@@ -139,14 +157,42 @@ def page(
     language = f'<a href="{toggle}" lang="{t("ar", "en")}">{t("العربية", "English")}</a>'
     if mfa or email:
         language = f'<a href="{path}?{query}">{t("Start again", "البدء من جديد")}</a>'
+    if preview and (mfa or email):
+        intent = "signup" if signup else "login"
+        endpoint = "/auth/factor" if mfa else "/auth/verify"
+        content += (
+            f'<p><a href="{path}?{query}">{t("Start again", "البدء من جديد")}</a></p>'
+            if mfa
+            else ""
+        )
+        language = f"""<form action="{endpoint}" method="post">{fields}
+        <input type="hidden" name="translate" value="1">
+        <input type="hidden" name="intent" value="{intent}">
+        <input type="hidden" name="email" value="{escape(email)}">
+        <input type="hidden" name="reset" value="{int(reset)}">
+        <button class="text" lang="{t("ar", "en")}">{t("العربية", "English")}</button></form>"""
     brand = "<b>CRR</b>"
     if provider.demo:
         brand = f'<a href="/?ar={int(ar)}"><b>CRR</b> · {t("Back to story", "العودة للقصة")}</a>'
     alert = f'<p role="alert">{alerts[error]}</p>' if error in alerts else ""
+    context = ""
+    if preview:
+        if target.startswith("road-") and error != "pending":
+            label = t("Continue to the concrete case", "متابعة حالة الخرسانة")
+            context = f'<p class="trail">{label}</p>'
+        if email and error == "invalid":
+            alert = t(
+                "That code didn’t work. Check it or request another.",
+                "تعذّر التحقّق من الرمز. راجعه أو اطلب رمزًا آخر.",
+            )
+            alert = f'<p role="alert">{alert}</p>'
+    styles = asset("account.css")
+    if preview:
+        styles += asset("experience.css") + asset("invitation.css")
     return HTMLResponse(
         f"""<!doctype html><html lang="{lang}" dir="{direction}"><head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>{title} · Nazmak</title><style>{asset("account.css")}</style></head><body>
+    <title>{title} · Nazmak</title><style>{styles}</style></head><body>
     <header><b dir="ltr"><svg width="29" viewBox="0 0 42 36" fill="none" aria-hidden="true">
     <path d="M2 26 18 10h20M2 16 16 2h13M12 34l16-16h12" stroke="#c74717" stroke-width="5"/>
     </svg>Nazmak</b>{language}</header>
@@ -158,7 +204,7 @@ def page(
     <use class="spark" href="#line" stroke="#bc5328" stroke-width="4" stroke-linecap="round"/>
     </svg>{asset("horizon.svg")}</div></aside>
     <main><small>{brand} · {t("Synthetic workspace", "مساحة عمل تجريبية")}</small>
-    <h1>{title}</h1>{alert}{content}</main>
+    <h1>{title}</h1>{context}{alert}{content}</main>
 </body></html>""",
         status_code=status,
         headers={

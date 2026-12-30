@@ -57,6 +57,7 @@ class View:
     reviewer: bool = False
     arabic: bool = False
     theme: str = "auto"
+    preview: bool = False
 
 
 # Only presentation flags travel with a rendering task. No identifiers or credentials.
@@ -78,7 +79,14 @@ def prepare(request, principal):
     compare = configured and ("admin:*" in scopes or READ <= scopes)
     discovery = compare and bool({"demands:read", "admin:*"} & scopes)
     tier = getattr(state, "network_plans", {}).get(org, "preview")
-    settings = request.query_params if request.url.path == ROOT else {}
+    from crr import invited
+
+    example = (
+        invited.enabled(request)
+        and request.url.path == invited.PLANNER
+        and request.query_params.get("case") == "road"
+    )
+    settings = request.query_params if request.url.path == ROOT or example else {}
     theme = settings.get("theme", request.cookies.get("crr_theme", "auto"))
     ar = settings.get("ar", request.cookies.get("crr_language", "0")) == "1"
     view = View(
@@ -91,6 +99,7 @@ def prepare(request, principal):
         principal.actor_id in getattr(state, "synthetic_reviewers", ()),
         ar,
         theme if theme in {"light", "dark"} else "auto",
+        invited.enabled(request),
     )
     current.set(view)
 
@@ -178,7 +187,18 @@ def href(path, ar):
     return url
 
 
-def frame(title, body, *, ar=False, notice="", extra="", home=False, nav_label="", main_label=""):
+def frame(
+    title,
+    body,
+    *,
+    ar=False,
+    notice="",
+    extra="",
+    home=False,
+    nav_label="",
+    main_label="",
+    custom_heading=False,
+):
     view = current.get()
 
     def t(en, arabic):
@@ -189,14 +209,33 @@ def frame(title, body, *, ar=False, notice="", extra="", home=False, nav_label="
     expanded = ""
     for path, key, en, arabic in links(view):
         selected = view.path == href(path, False)
+        if custom_heading and view.preview:
+            selected = path == "paths"
         marker = ' aria-current="page"' if selected else ""
         link = f'<a href="{href(path, ar)}"{marker}>{icon(key)}{t(en, arabic)}</a>'
-        if path in {"sources", "planner", "sections"}:
+        if view.preview and path in {"", "paths", "pilot"}:
+            label = {
+                "": t("Home", "الرئيسية"),
+                "paths": t("Cases", "الحالات"),
+                "pilot": t("Reviews", "المراجعات"),
+            }[path]
+            link = f'<a href="{href(path, ar)}"{marker}>{icon(key)}{label}</a>'
+        more = (
+            path not in {"", "paths", "network", "pilot"}
+            if view.preview
+            else path in {"sources", "planner", "sections"}
+        )
+        if more:
             secondary += link
             if selected:
                 expanded = " open"
         else:
             nav += link
+    if view.preview and view.compare:
+        from crr.invited import case_url
+
+        concrete = t("Concrete case", "حالة الخرسانة")
+        secondary += f'<a href="{escape(case_url())}">{icon("layers")}{concrete}</a>'
     nav += toolbox(ar, secondary, expanded)
     profile = ""
     if view.account:
@@ -205,6 +244,9 @@ def frame(title, body, *, ar=False, notice="", extra="", home=False, nav_label="
         </button></form>"""
     else:
         profile = f'<a href="/workspace/logout">{icon("exit")}{t("Sign out", "تسجيل الخروج")}</a>'
+    styles = asset("workspace.css")
+    if view.preview:
+        styles += asset("experience.css") + asset("case.css")
     controls = ""
     if home:
         controls = f"""<a href="/workspace?ar={int(not ar)}" lang="{t("ar", "en")}">
@@ -219,12 +261,12 @@ def frame(title, body, *, ar=False, notice="", extra="", home=False, nav_label="
             selected = ' aria-current="true"' if view.theme == key else ""
             controls += f'<a href="/workspace?theme={key}"{selected}>{t(en, arabic)}</a>'
         controls += "</div></details>"
-    heading = "" if home else f'<h1 dir="auto">{escape(title)}</h1>'
+    heading = "" if home or custom_heading else f'<h1 dir="auto">{escape(title)}</h1>'
     return f"""<!doctype html><html lang="{t("en", "ar")}" dir="{t("ltr", "rtl")}"
     data-theme="{view.theme}"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{escape(title)} · CRR by Nazmak</title>
-    <style>{asset("workspace.css")}</style></head><body>
+    <style>{styles}</style></head><body>
     <a class="skip" href="#main">{t("Skip to content", "انتقل إلى المحتوى")}</a>
     <div class="desk">
     <input type="checkbox" id="rail" aria-controls="navigation"
@@ -333,7 +375,8 @@ def overview(request, db, principal, inventory, banner, page, more):
     for run_id, subject, created in runs:
         rows += f"""<a href="/workspace/runs/{quote(run_id, safe="")}">{icon("paper")}
         <bdi>{escape(subject)}</bdi><time>{created.date().isoformat()}</time>{icon("arrow")}</a>"""
-    if not rows:
+    returning = bool(rows)
+    if not rows and not view.preview:
         sample = "paths?demo=1&amp;guided=1" if view.compare else "datasets"
         note = (
             t(
@@ -383,6 +426,50 @@ def overview(request, db, principal, inventory, banner, page, more):
     <h2 class="subtitle">{heading}</h2><div class="choices">{cards}</div>
     <h2 class="subtitle">{t("Your work", "أعمالك")}</h2><div class="work">{rows}</div>
     {inventory}"""
+    if view.preview:
+        from crr.invited import case_url
+
+        title = t("Home", "الرئيسية")
+        start = t("Explore the concrete case", "استكشف حالة الخرسانة")
+        headline = t("Could rubble replace new stone?", "هل يحل الركام محل الحجر الجديد؟")
+        lead = t(
+            "See what both sides could gain, then change the delivery terms.",
+            "راجع المكسب المحتمل للطرفين ثم غيّر شروط التوصيل.",
+        )
+        link = escape(case_url())
+        if view.reviewer and view.team:
+            headline = t("Review the evidence", "راجع الأدلة")
+            lead = t(
+                "Check the reported result against the plan before recording a decision.",
+                "قارن النتيجة المبلّغ عنها بالخطة قبل تسجيل قرار.",
+            )
+            start = t("Open reviews", "فتح المراجعات")
+            link = href("pilot", ar)
+        tag = "h2" if returning else "h1"
+        welcome = (
+            f"""<div class="panorama"><div class="welcome">
+            <div class="org"><bdi>{escape(org.name)}</bdi> · <bdi>{escape(actor.name)}</bdi></div>
+            <{tag}>{headline}</{tag}><p>{lead}</p>
+            <a class="action" href="{link}">{start}{icon("arrow")}</a></div>
+            {asset("horizon.svg")}</div>"""
+            if view.compare
+            else ""
+        )
+        recent = (
+            f"""<h2 class="subtitle">{t("Continue work", "متابعة العمل")}</h2>
+        <div class="work">{rows}</div>"""
+            if returning
+            else ""
+        )
+        page_title = f"<h1>{title}</h1>" if returning or not view.compare else ""
+        heading = t("Start a case", "بدء حالة")
+        body = (
+            page_title
+            + recent
+            + welcome
+            + f'<h2 class="subtitle">{heading}</h2><div class="choices">{cards}</div>'
+            + inventory
+        )
     response = HTMLResponse(
         frame(title, body, ar=ar, notice=banner, home=True),
         headers={

@@ -194,6 +194,8 @@ def writable(tier, principal):
 def home(request: Request, db: api.DB, ar: bool = False, ref: str = "", live: bool = False):
     principal, redirect = _require(request, db)
     if redirect:
+        if request.app.state.nazmak and request.app.state.nazmak.preview:
+            return redirect
         if getattr(request.app.state, "network_plans", {}):
             return RedirectResponse(f"/workspace/login?network=1&ar={int(ar)}", 303)
         return redirect
@@ -299,6 +301,8 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = "", live: bo
 async def submit(request: Request, db: api.DB, ar: bool = False):
     principal, redirect = _require(request, db)
     if redirect:
+        if request.app.state.nazmak and request.app.state.nazmak.preview:
+            return redirect
         if getattr(request.app.state, "network_plans", {}):
             return RedirectResponse(f"/workspace/login?network=1&ar={int(ar)}", 303)
         return redirect

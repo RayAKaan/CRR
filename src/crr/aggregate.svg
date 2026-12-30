@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 180 104">
+  <defs>
+    <linearGradient id="sand" x1="0" y1="0" x2=".7" y2="1">
+      <stop stop-color="#fff5d9"/><stop offset="1" stop-color="#bca687"/>
+    </linearGradient>
+    <g id="chip">
+      <path fill="#755c50" d="M0 0l5-14 17-7 12 4 7 15-12 8-19-1Z"/>
+      <path fill="#ad9684" d="M0 0l5-14 19 4 5 16-19-1Z"/>
+      <path fill="url(#sand)" d="M5-14l17-7 12 4-10 7Z"/>
+      <path fill="#927568" d="M6-7l6-4 4 9-8 1Zm13 5 2-4 2 6Z"/>
+      <path fill="#d6c0ab" d="M1 0l4-14 4 3-4 7 6 8Z"/>
+    </g>
+  </defs>
+  <ellipse cx="90" cy="85" rx="87" ry="10" fill="#58402c" opacity=".18"/>
+  <path fill="#684f45" d="m14 80 51-43 50 4 48 40-60 11Z"/>
+  <use href="#chip" transform="translate(26 70) scale(1.4)"/>
+  <use href="#chip" transform="translate(111 62) rotate(16) scale(1.1)"/>
+  <use href="#chip" transform="translate(67 54) rotate(-18) scale(1.45)"/>
+  <use href="#chip" transform="translate(47 50) rotate(-15) scale(.75)"/>
+  <use href="#chip" transform="translate(77 64) rotate(12) scale(1.2)"/>
+  <use href="#chip" transform="translate(14 79) scale(.92)"/>
+  <use href="#chip" transform="translate(52 80) rotate(-10) scale(1.07)"/>
+  <use href="#chip" transform="translate(104 84) rotate(-19) scale(.9)"/>
+  <use href="#chip" transform="translate(132 80) scale(.73)"/>
+  <use href="#chip" transform="translate(80 89) scale(.58)"/>
+  <use href="#chip" transform="translate(155 90) scale(.28)"/>
+  <use href="#chip" transform="translate(41 91) scale(.4)"/>
+</svg>

@@ -1,0 +1,84 @@
+/* Applied only to invited synthetic sessions. No scripts needed. */
+main{line-height:var(--leading)}
+main :is(h1,h2,h3){line-height:var(--title);text-wrap:balance}
+main .welcome{width:58%;max-width:42rem;padding:clamp(24px,3.5vw,48px)}
+.welcome :is(h1,h2){margin:12px 0;font-size:clamp(1.8rem,3.2vw,2.65rem);letter-spacing:-.045em}
+.welcome .action{margin-top:var(--gutter)}
+main .panorama .horizon{width:59%;mask-image:linear-gradient(to right,transparent,#000 32%)}
+.work+.panorama{margin-top:var(--gutter)}
+main .choice{box-shadow:0 1px 3px #102e3007}
+main .choice:hover{box-shadow:var(--lift)}
+#navigation :is(nav,.profile) :is(a,button),.bar label,.bar a,.bar summary,
+main .decision :is(a,button,summary),main .empty a{min-height:var(--touch)}
+.bar>a,.bar summary,.decision :is(a,button){display:inline-flex;align-items:center;gap:var(--gap)}
+.bar .appearance summary{display:grid}
+.bar .appearance a{display:flex;align-items:center}
+.bar .notice summary{min-height:36px}
+.decision .return,.decision .next,.decision .actions,.combined{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.decision .return{margin-block:-12px 4px;font-size:.94rem}
+.decision h1{margin:0}
+.decision .route{margin:8px 0 24px;color:var(--muted)}
+.comparison{display:grid;grid-template-columns:1fr 1.1fr;gap:var(--pad)}
+.decision :is(.inputs,.forecast,.next,details){border:1px solid var(--line);border-radius:20px;
+ padding:clamp(18px,2.2vw,32px);background:var(--surface)}
+.decision .spec{display:flex;align-items:center;gap:12px;background:light-dark(#f6eee0,#38433c);
+ padding:8px var(--pad);border-radius:14px}
+.spec svg{width:26%;max-width:108px}
+.spec strong,.switches strong{font-weight:600}
+.switches{margin-top:20px}
+.segmented{margin-top:var(--gap);display:flex;gap:4px;background:var(--tint);padding:4px;
+ border-radius:13px}
+.segmented a{flex:1;min-width:0;justify-content:center;font-size:.94rem;font-weight:500;
+ text-align:center;text-decoration:none;line-height:1.35;padding:6px;border-radius:10px;color:var(--ink)}
+.segmented a:hover{text-decoration:underline}
+.segmented [aria-current]{background:var(--surface);color:var(--accent);font-weight:650;
+ box-shadow:inset 0 0 0 1.5px currentColor,0 1px 3px #102e3017}
+.decision .forecast{background:linear-gradient(150deg,#103e3c,#102e30);color:#fffaf0;
+ display:flex;flex-direction:column;justify-content:space-between;gap:var(--gutter)}
+.forecast h2{font-size:clamp(1.48rem,2.5vw,2.1rem);font-weight:600;margin:0;letter-spacing:-.035em}
+.forecast .pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--pad)}
+.forecast .pair strong{display:block;letter-spacing:-.05em;color:var(--apricot);
+ font-size:clamp(1.6rem,3vw,3.1rem);font-weight:550;line-height:1.35;margin-block:4px}
+.forecast small{font-size:.92rem;color:#c9ded4}
+.combined{border-top:1px solid #ffffff4a;padding-top:var(--pad)}
+.combined bdi{font-size:1.17rem;font-weight:600}
+.decision .hold{background:light-dark(#ffe9d7,#482e27);color:var(--ink);justify-content:center}
+.hold h2{color:var(--brand)}
+.decision .next{margin-block:var(--pad)}
+.next h2{margin:0 0 8px;font-size:1.14rem}
+.next p,.hold p{margin:0;max-width:50ch}
+.next .actions{gap:16px}
+.next button{min-height:48px;padding:12px 18px}
+.next>div:first-child{flex:1 1 18rem}
+.decision details{padding-block:8px}
+.decision summary{padding:10px 0;font-weight:600}
+.decision dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline}
+.decision dd{margin:0;text-align:right}
+@media(max-width:1000px){.comparison{gap:12px}.decision .inputs,.decision .forecast{padding:16px}}
+@media(max-width:750px){
+ .comparison{grid-template-columns:minmax(0,1fr)}
+ .decision .spec svg{max-width:76px}
+ .forecast .pair strong{font-size:clamp(1.45rem,6.4vw,2.25rem)}
+ .decision .forecast{gap:16px}
+ .decision .next{gap:16px}
+ .next .actions{gap:6px 14px}
+ .switches{margin-top:12px}
+ .decision .route{margin-bottom:16px}
+}
+@media(max-width:690px){
+ main .welcome{width:100%;padding:22px 20px 35%}
+ main .panorama .horizon{width:100%;mask-image:none}
+ .welcome .action{margin-top:16px;padding-inline:14px}
+}
+@media(max-width:380px){
+ .bar{gap:6px}.bar .appearance summary{min-width:32px}
+ .decision .inputs,.decision .forecast{padding:12px}
+ .segmented a{font-size:.875rem;padding:4px}
+ .decision dd{font-size:.9rem}.forecast .pair{gap:10px}
+ .decision dl{gap:10px}
+}
+
+.comparison{scroll-margin-top:16px}
+.forecast .pair>div{display:grid;grid-template-rows:subgrid;grid-row:span 3;row-gap:0}
+.forecast .pair>div>strong{align-self:end}

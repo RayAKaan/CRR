@@ -377,11 +377,32 @@ def home(
     if redirect:
         return redirect
     api.require(request, principal, api.READ)
+    from crr import invited
+
+    if request.query_params.get("case") == "road":
+        if not invited.enabled(request):
+            return Response(status_code=404)
+        from crr.accounts import remember_language
+        from crr.road_preview import show
+
+        records, now, _ = library(db, principal.organization_id, True)
+        result = show(request, records, now)
+        if "ar" in request.query_params:
+            remember_language(result, request.query_params.get("ar") == "1")
+        return result
     records, now, info = library(db, principal.organization_id, demo)
     if guided:
         from crr import journey
 
-        return journey.quote(records, now, demo, material, application)
+        return journey.quote(
+            records,
+            now,
+            demo,
+            material,
+            application,
+            extra_fee=invited.enabled(request)
+            and request.query_params.get("example_fee") == "extra",
+        )
     v = (
         defaults()
         if demo and not material and not application

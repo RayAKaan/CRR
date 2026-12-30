@@ -1,0 +1,57 @@
+"""Named returns for the opt-in synthetic preview. No client-provided URL is followed."""
+
+from itertools import product
+from urllib.parse import urlencode
+
+from fastapi.responses import RedirectResponse
+
+READINGS = ("sample", "outside", "missing")
+FEES = ("standard", "extra")
+PLANNER = "/workspace/planner"
+
+
+def case_url(reading="sample", fee="standard"):
+    return PLANNER + "?" + urlencode(dict(case="road", reading=reading, fee=fee))
+
+
+CASES = {
+    f"road-{reading}-{fee}": case_url(reading, fee) for reading, fee in product(READINGS, FEES)
+}
+PAGES = {
+    "home": "/workspace",
+    "settings": "/settings",
+    "quotes": "/workspace/recipients",
+    "search": "/workspace/recipients/find",
+    "reviews": "/workspace/pilot",
+    "terms": PLANNER,
+    "sources": "/workspace/sources",
+    "tools": "/workspace/sections",
+    "assessment": "/workspace/run",
+    "offer": "/workspace/paths",
+    "need": "/workspace/market",
+}
+RETURNS = PAGES | CASES
+
+
+def enabled(request):
+    return bool(getattr(request.app.state.nazmak, "preview", False))
+
+
+def login(request):
+    """Recover only a known landing page or a fixed example, never a submitted body."""
+    path = request.url.path
+    query = request.query_params
+    target = next((key for key, url in PAGES.items() if path == url), "")
+    if path == PLANNER and query.get("case") == "road":
+        reading = query.get("reading", "sample")
+        fee = query.get("fee", "standard")
+        target = f"road-{reading}-{fee}"
+        if target not in CASES:
+            target = ""
+    ar = query.get("ar", request.cookies.get("crr_language")) == "1"
+    if path == "/workspace/network":
+        target = "network_ar" if ar else "network_en"
+        if request.method == "POST" and query.get("resume") in CASES:
+            # Expiry never replays a form. Reopen the read-only example.
+            target = query["resume"]
+    return RedirectResponse("/login?" + urlencode({"ar": int(ar), "destination": target}), 303)

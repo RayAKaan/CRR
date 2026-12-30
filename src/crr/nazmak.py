@@ -27,6 +27,7 @@ class Provider:
     key: str = field(repr=False)
     google: bool = False
     demo: bool = False
+    preview: bool = False
 
     def call(self, path, body=None, bearer=None, *, method=None):
         headers = {"apikey": self.key, "Content-Type": "application/json"}
