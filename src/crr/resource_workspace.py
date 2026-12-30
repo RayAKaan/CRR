@@ -234,11 +234,22 @@ def home(
     q: str = "",
     guided: bool = False,
     need: bool = False,
+    draft: str = "",
+    drafts: int = 0,
 ):
     principal, redirect = _require(request, db)
     if redirect:
         return redirect
     api.require(request, principal, {"knowledge:read"})
+    from crr import intake_workspace as intake
+
+    if intake.allowed(principal):
+        if draft:
+            return intake.review(db, principal, intake.service.load(db, principal, draft))
+        if drafts:
+            return intake.history(db, principal, drafts)
+        if not request.query_params:
+            return intake.start(False)
     records, now, info = library(db, principal.organization_id, demo)
     from crr import journey
 
@@ -283,6 +294,10 @@ async def preview(action: str, request: Request, db: api.DB):
     if len(await request.body()) > 64000:
         return page("Form too large", HEAD, 413)
     form = await _form(request)
+    if action == "draft":
+        from crr import intake_workspace as intake
+
+        return intake.submit(request, db, principal, form)
     demo = action == "trial" or form.get("demo") == "1"
     records, now, info = library(db, principal.organization_id, demo)
     body = HEAD + f"<p>{esc(info)}</p>"

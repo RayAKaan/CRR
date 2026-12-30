@@ -453,6 +453,16 @@ def start_search(request: Request, db: api.DB, example: int | None = None):
     api.require(request, principal, api.READ | {"demands:read"})
     examples = getattr(request.app.state, "discovery_examples", [])
     values = examples[example] if example is not None and 0 <= example < len(examples) else {}
+    from crr import invited
+
+    if invited.enabled(request) and example is None:
+        return localized(
+            tr("Find recipients", "ابحث عن مستلمين"),
+            named_search(db, principal)
+            + f'<p><a href="/workspace/paths">{
+                tr("Describe a material", "صف المادة")
+            }</a> · <a href="{ROOT}/find?example=-1">{tr("Advanced search", "بحث متقدم")}</a></p>',
+        )
     return find_form(request, values)
 
 
@@ -468,7 +478,7 @@ def _inputs(labels, values, prefix=""):
     return f'<div class="fields">{html}</div>'
 
 
-def _lead(row, index, allow, values, lot):
+def _lead(row, index, allow, values, lot, prior=None):
     closes = datetime.fromisoformat(row["closes"]).strftime("%d %b %Y, %H:%M UTC")
     p = row["profile"]
     title = f"{p['recipient']} · {p['site']}"
@@ -508,6 +518,14 @@ def _lead(row, index, allow, values, lot):
         </details><label class="lead-select">
         <input type="checkbox" name="{prefix}select" {checked}>
         {tr("Include for review", "إضافة للمراجعة")} · {_esc(p["recipient"])}</label>"""
+        if prior:
+            date, terms = prior
+            body += f"<p>{tr('Your previous quote', 'عرضك السابق')} · {date} · {
+                terms['price_sar_t']
+            } {tr('SAR/t', 'ر.س للطن')}</p>"
+            body += f'<button formaction="{ROOT}/find" name="reuse" value="{prefix}">{
+                tr("Load terms for editing", "تحميل الشروط للتعديل")
+            }</button>'
         opened = "open" if checked or any(values.get(prefix + k) for k in TERMS) else ""
         body += f"""<details {opened}><summary>{tr("Quote terms", "شروط العرض")}</summary>
         {_inputs(TERMS, values, prefix)}</details>"""
@@ -554,7 +572,9 @@ def _results(request, db, principal, lot, values, error=""):
             "<p>لا يوجد طلب مطابق. راجع الرموز وأسباب الاستبعاد.</p>",
         )
     if cursor := coverage["next_cursor"]:
-        body += f'<form method="post" action="{ROOT}/find">{inputs}{hidden("after", cursor)}'
+        body += f'<form method="post" action="{ROOT}/find">{inputs}{hidden("after", cursor)}{
+            hidden("batch", values.get("batch", ""))
+        }'
         body += tr(
             "<button>Next records</button> · Select quotes on one page at a time.</form>",
             "<button>التالي</button> اختر العروض من صفحة واحدة.</form>",
@@ -566,8 +586,31 @@ def _results(request, db, principal, lot, values, error=""):
             "<p>Select sites and enter terms. Use 0 only for a confirmed zero cost.</p>",
             "<p>اختر المواقع وأدخل الشروط. استخدم صفراً لتكلفة صفرية مؤكدة فقط.</p>",
         )
+    from crr import invited
+
+    prior = (
+        previous_terms(request, db, principal, lot, values.get("batch"), data["results"])
+        if allow and invited.enabled(request)
+        else {}
+    )
     for i, row in enumerate(data["results"]):
-        body += _lead(row, i, allow, values, lot)
+        key = row["demand_id"], row["version"]
+        prefix = f"q{i}_"
+        if (
+            not error
+            and values.get("reuse") == prefix
+            and key in prior
+            and values.get(prefix + "demand_id") == key[0]
+            and values.get(prefix + "version") == str(key[1])
+        ):
+            values.update({prefix + k: v for k, v in prior[key][1].items()})
+            body += f'<p role="status">{
+                tr(
+                    "Terms loaded. Check each amount and expiry before submitting.",
+                    "تم تحميل الشروط. تحقق من المبالغ والصلاحية قبل الإرسال.",
+                )
+            }</p>'
+        body += _lead(row, i, allow, values, lot, prior.get(key))
     if count and allow:
         body += f'<section class="card batch"><h2>{
             tr("Batch and current arrangement", "الدفعة والوضع الحالي")
@@ -596,6 +639,22 @@ async def search_or_submit(request: Request, db: api.DB):
     submit_quotes = request.url.path.endswith("/compare")
     api.require(request, principal, (api.WRITE if submit_quotes else api.READ) | {"demands:read"})
     values = await _form(request)
+    from crr import invited
+
+    if invited.enabled(request) and not submit_quotes and "material_choice" in values:
+        match = next(
+            (
+                fields
+                for _, fields in discovery.named_materials(db, principal.organization_id)
+                if signature(fields) == values["material_choice"]
+            ),
+            None,
+        )
+        if not match:
+            return localized(
+                tr("Choose a current material", "اختر مادة حالية"), named_search(db, principal), 409
+            )
+        values.update(match)
     if len(values.get("after", "")) > 80:
         return find_form(request, values, "Invalid page. Search again.")
     try:
@@ -603,6 +662,12 @@ async def search_or_submit(request: Request, db: api.DB):
             {k: values.get(k, "") for k in discovery.Search.model_fields}
         )
     except ValidationError:
+        if invited.enabled(request) and "material_choice" in values:
+            return localized(
+                tr("Check the amount in tonnes", "تحقق من الكمية بالطن"),
+                named_search(db, principal, values.get("tonnes"), values.get("batch", "")),
+                422,
+            )
         return find_form(request, values, "Use exact material codes and a positive tonnage.")
     if not submit_quotes:
         return _results(request, db, principal, lot, values)
@@ -749,3 +814,93 @@ async def review(ref: str, qid: str, request: Request, db: api.DB):
     except DomainError as exc:
         return page("Review blocked", _esc(exc), 409)
     return RedirectResponse(f"{ROOT}/{ref}", 303)
+
+
+def named_search(db, principal, amount=None, batch=""):
+    """Choosing an explicit description supplies a search filter, never evidence."""
+    options = discovery.named_materials(db, principal.organization_id)
+    if not options:
+        return f"<p>{
+            tr(
+                'No shared requests found in the first 100 active records.',
+                'لا توجد طلبات مشتركة في أول ١٠٠ سجل نشط.',
+            )
+        }</p>"
+    choices = "".join(
+        f'<option value="{_esc(signature(fields))}">{_esc(label)}</option>'
+        for label, fields in options
+    )
+    return f"""<div class="intake"><form class="paper" method="post" action="{ROOT}/find">
+    <h2>{tr("Who could use it?", "من يمكنه استخدامها؟")}</h2>
+    <p>{
+        tr(
+            "Confirm grade and form. Based on the first 100 active requests.",
+            "اختر الوصف فقط عند تطابق الدرجة والشكل. من أول ١٠٠ طلب نشط.",
+        )
+    }</p>
+    <label>{
+        tr("Material, grade and form", "المادة والدرجة والشكل")
+    }<select required name="material_choice" dir="auto">
+    <option value="">{tr("Choose a material", "اختر مادة")}</option>{choices}</select></label>
+    {_inputs({"tonnes": "Tonnes", "batch": "Batch"}, {"tonnes": amount or "", "batch": batch})}
+    <button>{tr("Find recipients", "ابحث عن مستلمين")}</button></form></div>"""
+
+
+def signature(fields):
+    from hashlib import sha256
+
+    return sha256("\x00".join(fields.values()).encode()).hexdigest()
+
+
+def previous_terms(request, db, principal, lot, batch, rows):
+    """Restrict reuse to the same actor, lot and current request revision."""
+    from crr import recipient_service
+
+    if not batch:
+        return {}
+    history = db.scalars(
+        select(OutboxEvent)
+        .where(
+            OutboxEvent.organization_id == principal.organization_id,
+            OutboxEvent.actor_id == principal.actor_id,
+            OutboxEvent.aggregate_type == CASE,
+        )
+        .order_by(OutboxEvent.occurred_at.desc(), OutboxEvent.id)
+        .limit(10)
+    ).all()
+    keys = {(r["demand_id"], r["version"]) for r in rows if not r["blockers"]}
+    now = api._now()
+    found = {}
+    for event in history:
+        if not any(
+            (s["demand_id"], s["version"]) in keys for s in event.payload.get("demands", [])
+        ):
+            continue
+        record = recipient_service.comparison(
+            db,
+            principal.organization_id,
+            event.aggregate_id,
+            now,
+            request.app.state.synthetic_reviewers,
+            api.registry_for(request, principal),
+        )
+        if (
+            not record
+            or record["lot"]["batch"] != batch
+            or any(record["lot"][k] != v for k, v in lot.model_dump().items())
+        ):
+            continue
+        for item in record["recipients"]:
+            demand = item["demand"]
+            key = (demand["demand_id"], demand["version"])
+            quote = item["profile"]
+            if (
+                key not in keys
+                or key in found
+                or set(item["blockers"]) - {"INDEPENDENT_REVIEW_REQUIRED"}
+            ):
+                continue
+            if not quote["quote_through"] or quote["quote_through"] < now.date().isoformat():
+                continue
+            found[key] = (event.occurred_at.date(), {k: quote[k] for k in TERMS})
+    return found

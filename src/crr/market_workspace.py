@@ -172,6 +172,10 @@ def home(request: Request, db: api.DB, filters: Annotated[Filters, Query()]):
         from crr import journey
 
         api.require(request, principal, {"knowledge:read"})
+        from crr import intake_workspace as intake
+
+        if intake.allowed(principal):
+            return intake.start(True)
         saved, _, info = library(db, principal.organization_id, False)
         return journey.start(saved, False, True, info)
     data = fetch(request, principal, filters)

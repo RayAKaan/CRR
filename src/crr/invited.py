@@ -1,5 +1,6 @@
 """Named returns for the opt-in synthetic preview. No client-provided URL is followed."""
 
+import re
 from itertools import product
 from urllib.parse import urlencode
 
@@ -37,11 +38,20 @@ def enabled(request):
     return bool(getattr(request.app.state.nazmak, "preview", False))
 
 
+def draft_url(target):
+    if re.fullmatch(r"draft-[0-9a-f]{32}", target):
+        return PAGES["offer"] + "?draft=" + target[6:]
+
+
 def login(request):
     """Recover only a known landing page or a fixed example, never a submitted body."""
     path = request.url.path
     query = request.query_params
     target = next((key for key, url in PAGES.items() if path == url), "")
+    if path in (PAGES["offer"], PAGES["offer"] + "/draft") and draft_url(
+        "draft-" + query.get("draft", "")
+    ):
+        target = "draft-" + query["draft"]
     if path == PLANNER and query.get("case") == "road":
         reading = query.get("reading", "sample")
         fee = query.get("fee", "standard")
