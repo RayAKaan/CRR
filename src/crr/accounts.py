@@ -35,6 +35,8 @@ ROUTES = {
 def location(request, target, ar=False):
     from crr.workspace_api import _DESTINATIONS
 
+    if invited.enabled(request) and invited.draft_url(target):
+        return invited.draft_url(target)
     if invited.enabled(request) and target in invited.RETURNS:
         url = invited.RETURNS[target]
         if target in {"settings", "home", "reviews"}:
@@ -58,7 +60,7 @@ def destination(values, preview=False):
         target = values["start"]
     if values.get("network") == "1" or target in ("network_en", "network_ar"):
         target = "network_ar" if ar else "network_en"
-    if preview and target in invited.RETURNS:
+    if preview and (target in invited.RETURNS or invited.draft_url(target)):
         return ar, target
     return ar, target if target in _DESTINATIONS else ""
 

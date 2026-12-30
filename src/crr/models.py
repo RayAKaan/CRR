@@ -13,6 +13,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
     Integer,
     Numeric,
     String,
@@ -253,3 +254,18 @@ class IdempotencyRecord(Base):
     object_type: Mapped[str] = mapped_column(String(80), nullable=False)
     object_id: Mapped[str] = mapped_column(String(80), nullable=False)
     created_at: Mapped[datetime] = mapped_column(AwareDateTime(), nullable=False)
+
+
+class WorkspaceDraft(Base):
+    """Private, mutable intake. The version check is atomic on database update."""
+
+    __tablename__ = "workspace_drafts"
+    __table_args__ = (Index("ix_draft_owner", "organization_id", "actor_id", "updated_at"),)
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=lambda: uuid4().hex)
+    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.id"))
+    actor_id: Mapped[str] = mapped_column(ForeignKey("actors.id"))
+    version: Mapped[int] = mapped_column(Integer)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON)
+    updated_at: Mapped[datetime] = mapped_column(AwareDateTime())
+    __mapper_args__ = {"version_id_col": version}

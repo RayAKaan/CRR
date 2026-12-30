@@ -237,3 +237,29 @@ def refresh(db, org, sources, lot, registry, now, *, lock=False):
         else:
             issues[d.id] = _screen(d, p, lot, registry, now)["blockers"]
     return issues
+
+
+def named_materials(db, org):
+    """Material descriptions only, from canonical, explicitly shared demand."""
+    from crr.industrial_sources import supported_demands
+
+    demands = db.scalars(
+        select(Demand)
+        .where(Demand.organization_id == org, Demand.status == "ACTIVE")
+        .order_by(Demand.id)
+        .limit(100)
+    ).all()
+    permitted = supported_demands(db, org, demands)
+    options = {}
+    for demand in demands:
+        if demand.id not in permitted or not (profile := _profile(demand)):
+            continue
+        fields = dict(
+            family=profile.family,
+            subfamily=demand.required_state,
+            grade=profile.grade,
+            physical_form=profile.physical_form,
+        )
+        label = " · ".join(fields.values()).replace("_", " ")
+        options.setdefault(tuple(fields.values()), (label, fields))
+    return sorted(options.values(), key=lambda pair: pair[0])

@@ -1,0 +1,30 @@
+.intake{max-width:45rem;overflow-wrap:anywhere;line-height:var(--leading)}
+.intake .paper{padding:clamp(16px,3vw,30px);border:1px solid var(--line);border-radius:20px;background:var(--surface);margin:14px 0;box-shadow:0 1px 2px #183c3110,0 7px 22px #183c3106}
+.intake :is(input,select,textarea){display:block;width:100%;margin-top:6px;background:var(--paper);color:var(--ink);resize:vertical;font-size:1rem}
+.intake textarea{padding:14px;font-size:1.1rem;line-height:1.5}
+.intake .hint,.intake small{color:var(--muted);font-size:.94rem}
+.intake .measure{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}
+.intake label{min-width:0;margin:14px 0}
+.intake :is(.lane,.actions,.lane span,button){display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.intake :is(.lane,.actions){margin-top:16px;gap:8px 18px}
+.intake .lane{justify-content:space-between}
+.intake :is(summary,.lane a){display:flex;align-items:center;min-height:46px;cursor:pointer;color:var(--accent)}
+.intake summary::before{content:"+";margin-inline-end:10px;font-size:1.24rem}
+.intake details[open]>summary::before{content:"−"}
+.intake details{border-block-start:1px solid var(--line);margin:10px 0}
+.intake button{min-height:48px;padding:10px 20px;border-radius:12px}
+.intake button.quiet{background:var(--tint);color:var(--accent)}
+.intake [role=alert]{padding:14px;border-inline-start:4px solid var(--brand);background:var(--tint)}
+.intake h3{margin:.35em 0;line-height:var(--title);font-size:1.38rem}
+.intake strong{color:var(--accent)}
+.intake svg{width:20px;height:20px}
+.intake mark{color:var(--ink);background:var(--tint)}
+@media(prefers-reduced-motion:no-preference){.intake button{transition:transform .17s ease-out}.intake button:active{transform:scale(.975)}}
+@media(max-width:460px){.intake .actions button{width:100%;justify-content:center}.intake .measure{grid-template-columns:1fr;gap:0}}
+
+.intake .batch-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-radius:16px;
+ padding:18px 22px;background:var(--tint);color:var(--accent);font-weight:600;margin-block:16px}
+.intake .batch-line svg{width:26px;height:26px}
+.intake .batch-line bdi:last-child{margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.intake [name=try_profile]{margin-inline-end:8px}
+.intake [dir=auto]{unicode-bidi:plaintext}

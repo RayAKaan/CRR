@@ -246,7 +246,7 @@ def frame(
         profile = f'<a href="/workspace/logout">{icon("exit")}{t("Sign out", "تسجيل الخروج")}</a>'
     styles = asset("workspace.css")
     if view.preview:
-        styles += asset("experience.css") + asset("case.css")
+        styles += asset("experience.css") + asset("case.css") + asset("intake.css")
     controls = ""
     if home:
         controls = f"""<a href="/workspace?ar={int(not ar)}" lang="{t("ar", "en")}">
@@ -339,6 +339,10 @@ def overview(request, db, principal, inventory, banner, page, more):
         <span class="tile">{icon(key)}</span>{icon("arrow")}
         <strong>{t(en, arabic)}</strong><span>{t(desc, translation)}</span></a>"""
     rows = ""
+    from crr import intake_workspace as intake
+
+    if intake.allowed(principal):
+        rows += "".join(map(intake.link, intake.service.recent(db, principal)))
     if view.team:
         if view.reviewer:
             rows += f"""<a href="{href("pilot", ar)}">{icon("check")}

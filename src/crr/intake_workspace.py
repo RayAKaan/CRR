@@ -1,0 +1,593 @@
+"""Invited preview only. Forms work without script, model service or third-party assets."""
+
+from html import escape as e
+from uuid import uuid4
+
+from fastapi.responses import RedirectResponse
+from pydantic import ValidationError
+from sqlalchemy.orm.exc import StaleDataError
+
+from crr import intake as service
+from crr import journey, resource_paths
+from crr import recipient_api as api
+from crr.intake import Draft
+from crr.journey import screen, t
+from crr.recipient_workspace import hidden
+from crr.resource_workspace import ROOT, extract, library
+from crr.workspace_ui import current, icon
+
+
+def allowed(p):
+    return (
+        current.get().preview
+        and current.get().compare
+        and ("admin:*" in p.scopes or api.WRITE <= set(p.scopes))
+    )
+
+
+def url(key):
+    return f"{ROOT}?draft={key}"
+
+
+def language():
+    return t("en", "ar")
+
+
+def link(row):
+    data = Draft.model_validate(row.payload)
+    name = data.name or data.note[:60]
+    label = t("Need", "احتياج") if data.need else t("Supply", "عرض")
+    if data.sample:
+        label = t("Example", "مثال")
+    return f'<a href="{url(row.id)}">{icon("box")}<span>{label} · <bdi>{e(name)}</bdi> <bdi>{
+        e(data.batch)
+    }</bdi></span><time>{row.updated_at.date()}</time>{icon("arrow")}</a>'
+
+
+def history(db, p, page):
+    page = min(max(page, 1), 1000000)
+    rows = service.recent(db, p, 26, 25 * (page - 1))
+    body = f'<section class="work">{"".join(map(link, rows[:25]))}</section>'
+    if page > 1:
+        body += f'<a href="?drafts={page - 1}">{t("Previous", "السابق")}</a> '
+    if len(rows) > 25:
+        body += f'<a href="?drafts={page + 1}">{t("Next", "التالي")}</a>'
+    return screen(
+        t("My drafts", "مسوداتي"),
+        body + f'<p><a href="{ROOT}">{t("New draft", "مسودة جديدة")}</a></p>',
+    )
+
+
+def field(key, label, value="", limit=80):
+    return f'<label>{label}<input dir="auto" name="{key}" maxlength="{limit}" value="{
+        e(value)
+    }"></label>'
+
+
+def quantity(data):
+    return f"""<div class="measure">{field("amount", t("Amount", "الكمية"), data.amount, 24)}
+    <label>{t("Unit", "الوحدة")}<select name="unit">
+    <option value="t">{t("Tonnes", "طن")}</option>
+    <option value="kg" {"selected" if data.unit == "kg" else ""}>{
+        t("Kilograms", "كيلوغرام")
+    }</option></select></label></div>"""
+
+
+def describe(data):
+    return f"""<label>{
+        t("Description or lines from a sample report", "الوصف أو أسطر من تقرير تجريبي")
+    }
+    <textarea name="note" dir="auto" rows="3" maxlength="4096">{e(data.note)}</textarea></label>"""
+
+
+def name_field(data):
+    label = t("Intended use", "الاستخدام المطلوب") if data.need else t("Material", "المادة")
+    return field("name", label, data.name, 120)
+
+
+def example(need):
+    return (
+        t("I need 8 tonnes for a road base trial", "أحتاج إلى ٨ أطنان من أجل تجربة أساس الطريق")
+        if need
+        else t("I have 12 tonnes of crushed concrete", "لدي ١٢ طن من خرسانة مكسرة")
+    )
+
+
+def start(need, values=None, error=""):
+    values = values or {}
+    data = Draft(
+        need=need,
+        language=language(),
+        note=values.get("note", "")[:4096],
+        name=values.get("name", "")[:120],
+        amount=values.get("amount", "")[:24],
+        unit="kg" if values.get("unit") == "kg" else "t",
+    )
+    title = t("What do you need?", "ماذا تحتاج؟") if need else t("What do you have?", "ماذا لديك؟")
+    flag = hidden("need", int(need)) + hidden("submission", uuid4().hex)
+    form = f'<form method="post" action="{ROOT}/draft">{flag}'
+    warning = f'<p role="alert">{e(error)}</p>' if error else ""
+    opposite = (
+        t("I have a material", "لدي مادة") if need else t("I need a material", "أحتاج إلى مادة")
+    )
+    other = ROOT if need else "/workspace/market"
+    body = f"""<div class="intake">{warning}<section class="paper">
+    {form}{describe(data)}
+    <p class="hint">{t("For example", "مثال")} · {example(need)}</p>
+    <details {"open" if data.name or data.amount else ""}><summary>{
+        t("Enter details by hand", "إدخال التفاصيل يدويًا")
+    }</summary>
+    {name_field(data)}{quantity(data)}</details>
+    <div class="actions"><button>{t("Save and review", "حفظ ومراجعة")}{icon("arrow")}</button>
+    <button name="example" value="1" class="quiet">{
+        t("Try the example", "جرّب المثال")
+    }</button></div>
+    </form></section>
+    <p class="hint">{
+        t(
+            "Use fictional data only. Leave anything you don’t know blank.",
+            "استخدم بيانات افتراضية فقط. اترك ما لا تعرفه فارغًا.",
+        )
+    }</p>
+    <details {"open" if "csv" in values else ""}><summary>{
+        t("Add more · multiple batches or CSV", "إضافة المزيد · دفعات متعددة أو CSV")
+    }</summary>
+    {form}<p>{
+        t(
+            "Paste up to 25 rows with distinct batch names. Use kg or t.",
+            "الصق حتى ٢٥ صفًا بأسماء دفعات مختلفة. استخدم kg أو t.",
+        )
+    }</p>
+    <pre dir="ltr">name,amount,unit,batch
+Crushed concrete,8000,kg,A</pre>
+    <label>{
+        t("CSV including header", "بيانات CSV مع العناوين")
+    }<textarea dir="ltr" rows="4" name="csv" required maxlength="15000">{
+        e(values.get("csv", ""))
+    }</textarea></label>
+    <button>{t("Check and save drafts", "تحقق واحفظ المسودات")}</button></form></details>
+    <div class="lane"><a href="{journey.url(demo=0, need=int(need))}">{
+        t("Browse profiles", "تصفح الملفات")
+    }</a>
+    <a href="{ROOT}?drafts=1">{t("My drafts", "مسوداتي")}</a><a href="{other}">{
+        opposite
+    }</a></div></div>"""
+    return screen(title, body, 422 if error else 200)
+
+
+def catalogue(db, p, data):
+    records, now, _ = library(db, p.organization_id, data.sample)
+    kind = "APPLICATION" if data.need else "MATERIAL"
+    choices = {r.record_id: (r, pr) for r, pr in records if r.kind == kind}
+    return records, choices, now
+
+
+def evidence(data, profile):
+    if data.need:
+        return ""
+    body = ""
+    for i, report in enumerate(profile.reports):
+        code = report.property_code
+        val = data.corrections.get(code, report.value)
+        body += f"""<div><p><bdi>{e(report.issuer)} · {e(report.reference)} · {
+            report.observed
+        }</bdi></p>
+        {
+            field(
+                f"reading{i}",
+                f"{e(term(code))} · {e(term(report.unit))} ({t('original', 'الأصل')} {
+                    report.value
+                } ± {report.uncertainty})",
+                val,
+                16,
+            )
+        }</div>"""
+    if not body:
+        return ""
+    return f"""<details {"open" if data.corrections or extract(data.note) else ""}><summary>{
+        t("Review evidence", "مراجعة الأدلة")
+    }</summary>
+    <p>{
+        t(
+            "Test a correction or clear an unknown reading. The original stays unchanged.",
+            "عدّل القراءة لاختبار التصحيح أو امسحها عند عدم التأكد. يبقى التقرير الأصلي دون تغيير.",
+        )
+    }</p>{body}</details>"""
+
+
+def adjusted(data, profile):
+    changes = {}
+    if data.need:
+        if data.mass:
+            from decimal import Decimal
+
+            changes["minimum_t"] = max([data.mass, profile.minimum_t or "0"], key=Decimal)
+    else:
+        changes["available_t"] = data.mass
+        readings = []
+        for report in profile.reports:
+            val = data.corrections.get(report.property_code, report.value)
+            if val:
+                readings.append(report.model_dump(mode="json") | {"value": val})
+        changes["reports"] = readings
+    return type(profile).model_validate(profile.model_dump(mode="json") | changes)
+
+
+def term(key):
+    return {
+        "fines": t("Fine particles", "الحبيبات الدقيقة"),
+        "moisture": t("Moisture", "الرطوبة"),
+        "purity": t("Purity", "النقاء"),
+        "ash": t("Ash", "الرماد"),
+        "available_t": t("Available quantity", "الكمية المتاحة"),
+        "availability": t("Availability date", "تاريخ التوفر"),
+        "percent": "%",
+    }.get(key, key)
+
+
+def results(data, selected, records, now):
+    row, profile = selected
+    candidates = [pair for pair in records if pair[0].kind != row.kind]
+    index = {r.record_id: (r, pr) for r, pr in candidates}
+    matches = resource_paths.screen((row, adjusted(data, profile)), candidates, {}, now)["results"]
+    if not matches:
+        return f"<p>{
+            t(
+                'No shared function found. Check the profile or browse other uses.',
+                'لا توجد وظيفة مشتركة. راجع الملف أو تصفح استخدامات أخرى.',
+            )
+        }</p>"
+    body = f"<h2>{
+        t('Possible materials', 'مواد محتملة')
+        if data.need
+        else t('Possible uses', 'استخدامات محتملة')
+    }</h2>"
+    body += f"<p>{
+        t(
+            'Based on profile evidence. Confirm batch, tests and permissions separately.',
+            'سيناريو يستند إلى الملف المحدد وأدلته. تأكد من الدفعة والفحوصات والتصاريح بشكل مستقل.',
+        )
+    }</p>"
+    for match in matches:
+        pair = index[match["material" if data.need else "application"]["record_id"]]
+        status = {
+            "INVESTIGATE": t("Worth investigating", "يستحق الدراسة"),
+            "MISSING_INPUT": t("Check evidence", "تحقق من الأدلة"),
+            "CONFLICT": t("Requirement conflict", "تعارض مع المتطلبات"),
+        }[match["status"]]
+        body += f'<article class="paper"><strong>{status}</strong><h3>{
+            journey.title(pair, data.sample)
+        }</h3>'
+        for check in match["checks"]:
+            rule = check["required"]
+            sign = "≤" if rule["bound"] == "max" else "≥"
+            read = check["reading"]
+            value = (
+                f"{read['value']} ± {read['uncertainty']}" if read else t("Unknown", "غير معروف")
+            )
+            body += f"<p><bdi>{e(term(rule['property_code']))} {sign} {rule['value']} {
+                e(term(rule['unit']))
+            }</bdi> · {t('Reading', 'القراءة')} <bdi>{value}</bdi></p>"
+        for key, label in [
+            ("missing", t("Confirm", "تحقق من")),
+            ("conflicts", t("Outside requirements", "خارج المتطلبات")),
+            ("process", t("Processing", "المعالجة")),
+        ]:
+            if match[key]:
+                body += f"<p>{label} · <bdi>{
+                    e(
+                        ', '.join(
+                            journey.example_text(term(item), data.sample) for item in match[key]
+                        )
+                    )
+                }</bdi></p>"
+        body += (
+            f"<small><bdi>{e(pair[0].source_identity)} · {pair[1].observed}</bdi></small></article>"
+        )
+    return body
+
+
+def unavailable(status=404):
+    return screen(
+        t("Draft unavailable", "المسودة غير متاحة"),
+        f'<a href="{ROOT}">{t("Start again", "ابدأ من جديد")}</a>',
+        status,
+    )
+
+
+def recommendations(db, p, data):
+    if data.sample or data.profile:
+        return {}
+    sample = data.model_copy(update={"sample": True})
+    records, choices, _ = catalogue(db, p, sample)
+    return {key: choices[key] for key, _ in service.suggest(sample, records, journey.EXAMPLES)}
+
+
+def summary(data, selected):
+    if selected:
+        row, pr = selected
+        name = journey.title((row, pr.model_copy(update={"available_t": None})), data.sample)
+    else:
+        name = e(data.name or data.note.splitlines()[0][:100])
+    amount = (
+        f"{data.mass} {t('t', 'طن')}" if data.mass else t("Quantity unknown", "الكمية غير معروفة")
+    )
+    return f"""<div class="batch-line">{icon("box")}<bdi>{name}</bdi><bdi>{amount}</bdi></div>"""
+
+
+def review(db, p, record, warning="", status=200):
+    if record is None:
+        return unavailable()
+    data = Draft.model_validate(record.payload)
+    records, choices, now = catalogue(db, p, data)
+    selected = choices.get(data.profile)
+    suggestions = dict(service.suggest(data, records, journey.EXAMPLES))
+    alert = f'<p role="alert">{e(warning)}</p>' if warning else ""
+    body = f"""<div class="intake">{alert}<div class="lane">
+    <span role="status">{icon("check")}{t("Saved", "تم الحفظ")} · {
+        record.updated_at.strftime("%Y-%m-%d %H:%M")
+    } UTC</span>
+    <a href="{ROOT}?drafts=1">{t("My drafts", "مسوداتي")}</a></div>"""
+    body += summary(data, selected)
+    if data.sample:
+        body += f"<p>{
+            t(
+                'Example library · separate from your organization’s profiles',
+                'مكتبة الأمثلة · منفصلة عن ملفات المنشأة',
+            )
+        }</p>"
+    if data.profile and not selected:
+        body += f'<p role="alert">{
+            t(
+                "The selected profile is no longer available. Choose again.",
+                "لم يعد الملف متاحًا. اختر من جديد.",
+            )
+        }</p>'
+    if selected:
+        body += results(data, selected, records, now)
+    stamp = hidden("version", record.version) + hidden("draft", record.id)
+    body += f'<form class="paper" method="post" action="{ROOT}/draft?draft={record.id}">{stamp}'
+    if not suggestions and (examples := recommendations(db, p, data)):
+        body += f"""<p>{
+            t(
+                "Try a matching example. Its measurements stay separate from your records.",
+                "جرّب مثالًا مطابقًا. تبقى قياساته منفصلة عن سجلاتك.",
+            )
+        }</p>"""
+        for key, pair in examples.items():
+            body += f"""<button name="try_profile" value="{e(key)}">
+            {t("Test example", "اختبر المثال")} · {journey.title(pair, True)}</button>"""
+    if selected:
+        body += evidence(data, selected[1])
+    if data.note:
+        hints = extract(data.note)
+        source = service.infer_mass(data.note)
+        body += f"<details {'open' if hints or not selected else ''}><summary>{
+            t('Source and local suggestions', 'المصدر والاقتراحات المحلية')
+        }</summary>"
+        body += f'<p dir="auto">{e(data.note)}</p><small>JEV · {e(data.task)} · {data.language} · {
+            t("revision", "النسخة")
+        } {record.version}</small>'
+        if source:
+            body += f"<p>{t('Quantity in source', 'الكمية في المصدر')} · <mark>{
+                e(source[2])
+            }</mark></p>"
+        for line, k, v, u in hints:
+            body += f"<p>{t('Line', 'السطر')} {line} · <bdi>{e(k)} {e(v)} {e(u)}</bdi></p>"
+        if hints:
+            body += f"<p>{
+                t(
+                    'Check each reading. No report values were imported.',
+                    'تحقق من كل قراءة. لم تُستورد قيم التقرير.',
+                )
+            }</p>"
+        body += "</details>"
+    body += name_field(data) + quantity(data)
+    if not data.amount:
+        body += f'<p class="hint">{
+            t(
+                "Quantity unknown. Enter one amount if known.",
+                "الكمية غير معروفة. أدخل كمية واحدة إن توفرت.",
+            )
+        }</p>'
+    else:
+        body += f'<p class="hint">{data.mass} {t("tonnes", "طن")}</p>'
+    body += f"<details {'open' if data.batch or data.site else ''}><summary>{
+        t('Batch and location', 'الدفعة والموقع')
+    }</summary>{field('batch', t('Batch', 'الدفعة'), data.batch)}{
+        field('site', t('Location', 'الموقع'), data.site)
+    }</details>"
+    if choices:
+        body += f'<label>{
+            t("Profile to test", "الملف المراد اختباره")
+        }<select name="profile"><option value="">{t("No profile selected", "لم يُحدد ملف")}</option>'
+        for key in sorted(choices, key=lambda k: k not in suggestions):
+            row, pr = choices[key]
+            label = journey.title((row, pr), data.sample)
+            hint = f" · {e(suggestions[key])}" if key in suggestions else ""
+            body += f'<option value="{e(key)}" {"selected" if key == data.profile else ""}>{
+                label
+            } · {e(row.source_identity)} · {pr.observed}{hint}</option>'
+        body += "</select></label>"
+        if suggestions and not selected:
+            body += f"<p>{
+                t('Names found · choose one to test', 'الأسماء الموجودة · اختر واحدًا للاختبار')
+            } · {e(' / '.join(suggestions.values()))}</p>"
+    if not choices and not data.sample:
+        body += f"<p>{
+            t(
+                'No saved profile in this library. Try the example library or keep your draft.',
+                'لا يوجد ملف محفوظ هنا. جرب مكتبة الأمثلة أو احتفظ بالمسودة.',
+            )
+        }</p>"
+    body += f'<div class="actions"><button>{
+        t("Save and check", "حفظ وفحص") if choices else t("Save draft", "حفظ المسودة")
+    }</button>'
+    if not data.profile:
+        body += f'<button class="quiet" name="switch" value="1">{
+            t("Use organization profiles", "استخدام ملفات المنشأة")
+            if data.sample
+            else t("Try sample profiles", "جرّب ملفات الأمثلة")
+        }</button>'
+    body += "</div></form>"
+    if not data.need and current.get().discovery and not data.sample:
+        from crr.recipient_workspace import named_search
+
+        body += named_search(db, p, data.mass, data.batch)
+    body += f'<p><a href="{"/workspace/market" if data.need else ROOT}">{
+        t("Add another draft", "إضافة مسودة أخرى")
+    }</a></p></div>'
+    return screen(
+        t("Your requirement", "احتياجك") if data.need else t("Your material", "مادتك"), body, status
+    )
+
+
+def create(db, p, form):
+    need = form.get("need") == "1"
+    if "csv" in form:
+        try:
+            items = service.parse_rows(form["csv"], need, language())
+        except ValueError as exc:
+            return start(
+                need,
+                form,
+                t("Check CSV line ", "راجع السطر ")
+                + str(exc.args[0])
+                + t(
+                    " · Check columns, positive mass, unit and unique batch. Nothing saved.",
+                    " · راجع الأعمدة والكمية الموجبة والوحدة واسم الدفعة الفريد. لم يتم الحفظ.",
+                ),
+            )
+        service.create_once(db, p, items, form.get("submission", ""))
+        return RedirectResponse(ROOT + "?drafts=1", 303)
+    sample = form.get("example") == "1"
+    note = example(need) if sample else form.get("note", "").strip()
+    name = "" if sample else form.get("name", "").strip()
+    amount = "" if sample else form.get("amount", "").strip()
+    unit = form.get("unit", "t")
+    if not note and not name:
+        return start(need, form, t("Describe a material or its use.", "صف المادة أو استخدامها."))
+    if not amount and (hit := service.infer_mass(note)):
+        amount, unit, _ = hit
+    try:
+        data = Draft(
+            need=need,
+            sample=sample,
+            note=note,
+            name=name,
+            amount=amount,
+            unit=unit,
+            language=language(),
+        )
+        if data.amount:
+            service.tonnes(data.amount, data.unit)
+    except ValueError:
+        return start(
+            need,
+            form,
+            t(
+                "Check the description and enter one positive quantity in kg or tonnes.",
+                "تحقق من الوصف وأدخل كمية موجبة واحدة بالكيلوغرام أو الطن.",
+            ),
+        )
+    if sample:
+        records, _, _ = catalogue(db, p, data)
+        data.profile = next(iter(dict(service.suggest(data, records, journey.EXAMPLES))), "")
+    key = service.create_once(db, p, [data], form.get("submission", ""))
+    return RedirectResponse(url(key), 303)
+
+
+def submit(request, db, p, form):
+    if not allowed(p):
+        return unavailable()
+    if "draft" not in form and "draft" not in request.query_params:
+        return create(db, p, form)
+    key = form.get("draft", "")
+    record = service.load(db, p, key)
+    if not record or request.query_params.get("draft") != key:
+        return unavailable()
+    if str(record.version) != form.get("version"):
+        return review(
+            db,
+            p,
+            record,
+            t(
+                "A newer draft is shown. Your older edit was not applied.",
+                "هذه نسخة أحدث. لم يطبق التعديل القديم.",
+            ),
+            409,
+        )
+    old = Draft.model_validate(record.payload)
+    _, choices, _ = catalogue(db, p, old)
+    ref = form.get("profile", "")
+    if ref and ref not in choices:
+        return unavailable()
+    switch = form.get("switch") == "1"
+    quick = form.get("try_profile")
+    if quick:
+        examples = recommendations(db, p, old)
+        if quick not in examples or switch:
+            return unavailable()
+        choices = examples
+    try:
+        data = Draft(
+            **{k: form.get(k, "").strip() for k in ("name", "batch", "amount", "site", "unit")},
+            need=old.need,
+            note=old.note,
+            language=language(),
+            sample=bool(quick) or old.sample != switch,
+            profile=quick or ("" if switch else ref),
+        )
+        if not data.name and not data.note:
+            raise ValueError
+        if data.amount:
+            service.tonnes(data.amount, data.unit)
+        if data.profile:
+            ref = data.profile
+            profile = choices[ref][1]
+            if not data.need:
+                for i, r in enumerate(profile.reports):
+                    if old.profile == ref:
+                        value = (
+                            form.get(f"reading{i}", old.corrections.get(r.property_code, r.value))
+                            .strip()
+                            .translate(service.DIGITS)
+                        )
+                    else:
+                        # A conflicting pasted line invalidates the proposed reading.
+                        value = r.value
+                        if any(
+                            k == r.property_code and (v != r.value or u != r.unit)
+                            for _, k, v, u in extract(data.note)
+                        ):
+                            value = ""
+                    if value != r.value:
+                        data.corrections[r.property_code] = value
+            adjusted(data, profile)
+    except (ValidationError, ValueError):
+        return review(
+            db,
+            p,
+            record,
+            t(
+                "Check the name, amount and readings. Last saved values shown.",
+                "راجع الاسم والكمية والقراءات. تظهر آخر قيم محفوظة.",
+            ),
+            422,
+        )
+    service.save(db, p, data, record)
+    try:
+        db.commit()
+    except StaleDataError:
+        db.rollback()
+        return review(
+            db,
+            p,
+            service.load(db, p, key),
+            t(
+                "A newer edit was saved. Check it before continuing.",
+                "حُفظ تعديل أحدث. راجعه قبل المتابعة.",
+            ),
+            409,
+        )
+    return RedirectResponse(url(record.id), 303)
