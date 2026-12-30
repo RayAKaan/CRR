@@ -281,6 +281,21 @@ def results(data, selected, records, now):
                         )
                     )
                 }</bdi></p>"
+        if match["status"] == "INVESTIGATE" and current.get().compare:
+            route = journey.url(
+                "planner",
+                demo=int(data.sample),
+                material=match["material"]["record_id"],
+                application=match["application"]["record_id"],
+            )
+            body += f"""<p><a class="proceed" href="{route}">{
+                t("Compare original profile terms", "قارن شروط الملف الأصلي")
+            }</a><small>{
+                t(
+                    "Uses original quantity and evidence. Draft edits stay here.",
+                    "تستخدم الكمية والأدلة الأصلية. تبقى تعديلات المسودة هنا.",
+                )
+            }</small></p>"""
         body += (
             f"<small><bdi>{e(pair[0].source_identity)} · {pair[1].observed}</bdi></small></article>"
         )

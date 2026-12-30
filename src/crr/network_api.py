@@ -106,8 +106,12 @@ def record(db, principal, kind, ref, payload):
             raise
 
 
-def save(request, db, principal, body):
+def save(request, db, principal, body, *, parent=None):
     access(request, principal, True, True)
+    from crr import invited
+
+    if parent:
+        get_watch(request, db, principal, parent)
     data = body.model_dump(mode="json")
     identity = json.dumps([principal.organization_id, principal.actor_id, data], sort_keys=True)
     ref = "nw_" + sha256(identity.encode()).hexdigest()
@@ -116,7 +120,14 @@ def save(request, db, principal, body):
         _fail(request, 409, "STOPPED", "CONFLICT", "Use a new quote revision.")
     if not owned(db, principal, ref):
         report = compute(request, db, principal, body)
-        record(db, principal, WATCH, ref, {"inputs": data, "baseline": report["best"]})
+        payload = {"inputs": data, "baseline": report["best"]}
+        if invited.enabled(request):
+            # Freeze the engine output for the owner. A later recheck never
+            # replaces this forecast or grants reviewers access to private terms.
+            payload["snapshot"] = report
+            if parent:
+                payload["previous"] = parent
+        record(db, principal, WATCH, ref, payload)
     return ref
 
 

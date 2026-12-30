@@ -104,6 +104,9 @@ def estimate(case, network, data, fee):
         <button name="action" value="load">{action}{icon("arrow")}</button></form>"""
             + tools
         )
+    from crr.review_ui import economics
+
+    panel += economics(t, source, earnings, buyer, savings)
     return panel, details, next_step, tools
 
 

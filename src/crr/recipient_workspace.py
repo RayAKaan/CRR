@@ -767,6 +767,12 @@ def result(ref: str, request: Request, db: api.DB):
             body += f" · {_esc(source['reference'])}</p>"
         if money := row["economics"]:
             net = money["net_sar"]
+            from crr import invited
+
+            if invited.enabled(request):
+                from crr.review_ui import economics
+
+                body += economics(tr, data["lot"]["current_net_sar"], money["delta_sar"])
             body += f'<p class="feasible result">{tr("Net SAR", "الصافي بالريال")} {net} '
             body += f"· {tr('Change SAR', 'التغير بالريال')} {money['delta_sar']}</p>"
             body += details({k: v for k, v in money.items() if k not in ("delta_sar", "net_sar")})
