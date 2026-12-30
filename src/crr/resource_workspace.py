@@ -243,6 +243,8 @@ def home(
     api.require(request, principal, {"knowledge:read"})
     from crr import intake_workspace as intake
 
+    if (draft or drafts) and not intake.allowed(principal):
+        return intake.unavailable()
     if intake.allowed(principal):
         if draft:
             return intake.review(db, principal, intake.service.load(db, principal, draft))

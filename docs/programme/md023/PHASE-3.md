@@ -6,9 +6,10 @@ stay unchanged.
 
 ## Try the workflow
 
-Run `uv run --locked --extra dev alembic upgrade head` against the disposable
-preview database before starting the updated server. Check that the head is
-`z3e4f5a6b7c8`. Set `CRR_INVITED_PREVIEW=1` on the configured Nazmak host.
+Use the [dedicated preview launcher](PHASE-5.md) with a fresh, disposable
+fixture. Set `CRR_INVITED_PREVIEW=1` on the configured Nazmak host.
+Never point Alembic at that fixture. Use a separate empty migration
+database to verify head `z3e4f5a6b7c8`.
 An invited operator with an active organization grant can start at Home.
 The reviewer role retains read-only discovery.
 

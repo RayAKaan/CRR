@@ -12,8 +12,9 @@ from crr import opportunity_planner, resource_paths
 from crr.decision_case import CONCRETE, ROAD, DecisionCase, percentage, road_case
 from crr.decision_case import label as case_label
 from crr.domain.errors import DomainError
+from crr.intake import DIGITS
 from crr.recipient_workspace import hidden
-from crr.workspace_ui import current, frame
+from crr.workspace_ui import current, frame, guarded_forms, mark_invalid
 
 
 def t(en, ar):
@@ -21,15 +22,16 @@ def t(en, ar):
 
 
 def screen(title, body, status=200, *, case=False):
+    headers = {
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "same-origin",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; "
+        "base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    }
     return HTMLResponse(
-        frame(title, body, ar=current.get().arabic, custom_heading=case),
+        frame(title, guarded_forms(body, headers), ar=current.get().arabic, custom_heading=case),
         status_code=status,
-        headers={
-            "Cache-Control": "no-store",
-            "Referrer-Policy": "same-origin",
-            "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; "
-            "base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
-        },
+        headers=headers,
     )
 
 
@@ -474,9 +476,16 @@ def quote(records, now, demo, material, application, submitted=None, *, extra_fe
             "يتحمل المشتري رسم الإرسال. قارن الحمولة نفسها مع الرسم وبدونه.",
         )
         body += f"<p>{caption}</p>"
+    invalid = ""
     error = ""
     if submitted is not None:
         values.update(submitted)
+        if current.get().preview:
+            for prefix, keys in (("s0_", SUPPLY), ("r0_", ROUTE)):
+                for key in keys:
+                    field = prefix + key
+                    if field in values and key not in {"name", "quote_reference"}:
+                        values[field] = values[field].translate(DIGITS)
         if reference and submitted.get("compare_fee") in ("extra", "none"):
             values["r0_dispatch_sar"] = road_case(
                 extra_fee=submitted["compare_fee"] == "extra"
@@ -513,15 +522,18 @@ def quote(records, now, demo, material, application, submitted=None, *, extra_fe
                 "تحقق من التواريخ والنسب والافتراضات والطاقة.",
             )
             if isinstance(exc, ValidationError):
-                key = exc.errors()[0]["loc"][-1]
-                if key in AR:
+                loc = exc.errors()[0]["loc"]
+                key = loc[-1] if loc else None
+                if key in (SUPPLY | ROUTE):
+                    invalid = ("s0_" if key in SUPPLY else "r0_") + key
                     label = (
                         t("Check this field", "راجع الحقل")
                         + " · "
                         + t((SUPPLY | ROUTE)[key], AR[key])
                     )
-            error = f'<p role="alert">{label}</p>'
-    body += route_form(values, demo, error)
+            error = f'<p id="form-error" role="alert">{label}</p>'
+    form = route_form(values, demo, "" if invalid else error)
+    body += mark_invalid(form, invalid, label) if invalid else form
     body += f'<p><a href="{url(demo=int(demo), ref=material)}">{
         t("Other uses", "استخدامات أخرى")
     }</a> · <a href="/workspace/planner?demo={int(demo)}">{
