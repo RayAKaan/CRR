@@ -4,6 +4,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal as D
 
+from crr.intake import DIGITS
 from crr.network_planning import Network
 
 
@@ -110,5 +111,5 @@ def amend(original, values):
     for group, keys in EDITABLE.items():
         for i, item in enumerate(data[group]):
             for k in keys:
-                item[k] = values[f"{k}_{i}"].strip()
+                item[k] = values[f"{k}_{i}"].strip().translate(DIGITS)
     return Network.model_validate(data)

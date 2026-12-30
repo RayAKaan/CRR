@@ -14,7 +14,7 @@ from crr.intake import Draft
 from crr.journey import screen, t
 from crr.recipient_workspace import hidden
 from crr.resource_workspace import ROOT, extract, library
-from crr.workspace_ui import current, icon
+from crr.workspace_ui import current, icon, mark_invalid
 
 
 def allowed(p):
@@ -93,7 +93,7 @@ def example(need):
     )
 
 
-def start(need, values=None, error=""):
+def start(need, values=None, error="", invalid="note"):
     values = values or {}
     data = Draft(
         need=need,
@@ -106,15 +106,14 @@ def start(need, values=None, error=""):
     title = t("What do you need?", "ماذا تحتاج؟") if need else t("What do you have?", "ماذا لديك؟")
     flag = hidden("need", int(need)) + hidden("submission", uuid4().hex)
     form = f'<form method="post" action="{ROOT}/draft">{flag}'
-    warning = f'<p role="alert">{e(error)}</p>' if error else ""
     opposite = (
         t("I have a material", "لدي مادة") if need else t("I need a material", "أحتاج إلى مادة")
     )
     other = ROOT if need else "/workspace/market"
-    body = f"""<div class="intake">{warning}<section class="paper">
+    body = f"""<div class="intake"><section class="paper">
     {form}{describe(data)}
     <p class="hint">{t("For example", "مثال")} · {example(need)}</p>
-    <details {"open" if data.name or data.amount else ""}><summary>{
+    <details {"open" if data.name or data.amount or invalid == "amount" else ""}><summary>{
         t("Enter details by hand", "إدخال التفاصيل يدويًا")
     }</summary>
     {name_field(data)}{quantity(data)}</details>
@@ -152,6 +151,8 @@ Crushed concrete,8000,kg,A</pre>
     <a href="{ROOT}?drafts=1">{t("My drafts", "مسوداتي")}</a><a href="{other}">{
         opposite
     }</a></div></div>"""
+    if error:
+        body = mark_invalid(body, "csv" if "csv" in values else invalid, error)
     return screen(title, body, 422 if error else 200)
 
 
@@ -162,7 +163,7 @@ def catalogue(db, p, data):
     return records, choices, now
 
 
-def evidence(data, profile):
+def evidence(data, profile, pending):
     if data.need:
         return ""
     body = ""
@@ -178,15 +179,15 @@ def evidence(data, profile):
                 f"{e(term(code))} · {e(term(report.unit))} ({t('original', 'الأصل')} {
                     report.value
                 } ± {report.uncertainty})",
-                val,
+                pending.get(f"reading{i}", val),
                 16,
             )
         }</div>"""
     if not body:
         return ""
-    return f"""<details {"open" if data.corrections or extract(data.note) else ""}><summary>{
-        t("Review evidence", "مراجعة الأدلة")
-    }</summary>
+    return f"""<details {
+        "open" if pending or data.corrections or extract(data.note) else ""
+    }><summary>{t("Review evidence", "مراجعة الأدلة")}</summary>
     <p>{
         t(
             "Test a correction or clear an unknown reading. The original stays unchanged.",
@@ -330,20 +331,56 @@ def summary(data, selected):
     return f"""<div class="batch-line">{icon("box")}<bdi>{name}</bdi><bdi>{amount}</bdi></div>"""
 
 
-def review(db, p, record, warning="", status=200):
+def conflict(db, p, record, form):
+    # Keep old edits outside the current form. The next POST must use the latest version.
+    labels = {
+        "name": t("Name", "الاسم"),
+        "amount": t("Amount", "الكمية"),
+        "unit": t("Unit", "الوحدة"),
+        "batch": t("Batch", "الدفعة"),
+        "site": t("Location", "الموقع"),
+    }
+    for key in form:
+        if key.startswith("reading") and key[7:].isdecimal() and len(key) <= 10:
+            labels[key] = t("Reading", "القراءة") + f" {int(key[7:]) + 1}"
+    rows = "".join(
+        f"<dt>{label}</dt><dd><bdi>{e(form[key]) or '—'}</bdi></dd>"
+        for key, label in labels.items()
+        if key in form
+    )
+    warning = t(
+        "A newer draft is shown. Your older edit was not applied.",
+        "هذه نسخة أحدث. لم يطبق التعديل القديم.",
+    )
+    copy = t("Your unsaved entries · copy what you need", "تعديلاتك غير المحفوظة · انسخ ما تحتاجه")
+    panel = f"<details open><summary>{copy}</summary><dl>{rows}</dl></details>"
+    return review(db, p, record, warning, 409, recovery=panel)
+
+
+def review(db, p, record, warning="", status=200, *, pending=None, invalid="", recovery=""):
     if record is None:
         return unavailable()
     data = Draft.model_validate(record.payload)
     records, choices, now = catalogue(db, p, data)
     selected = choices.get(data.profile)
     suggestions = dict(service.suggest(data, records, journey.EXAMPLES))
-    alert = f'<p role="alert">{e(warning)}</p>' if warning else ""
-    body = f"""<div class="intake">{alert}<div class="lane">
-    <span role="status">{icon("check")}{t("Saved", "تم الحفظ")} · {
-        record.updated_at.strftime("%Y-%m-%d %H:%M")
-    } UTC</span>
+    pending = pending or {}
+    # Never feed unvalidated text to the solver, links, suggestions or stored revision.
+    edit = data.model_copy(
+        update={
+            k: pending[k]
+            for k in ("name", "batch", "site", "amount", "unit", "profile")
+            if k in pending
+        }
+    )
+    alert = f'<p id="form-error" role="alert">{e(warning)}</p>' if warning and not invalid else ""
+    body = f"""<div class="intake">{alert}{recovery}<div class="lane">
+    <span role="status">{
+        t("Last saved", "آخر حفظ") if pending else icon("check") + t("Saved", "تم الحفظ")
+    } · {record.updated_at.strftime("%Y-%m-%d %H:%M")} UTC</span>
     <a href="{ROOT}?drafts=1">{t("My drafts", "مسوداتي")}</a></div>"""
-    body += summary(data, selected)
+    if not pending:
+        body += summary(data, selected)
     if data.sample:
         body += f"<p>{
             t(
@@ -358,22 +395,12 @@ def review(db, p, record, warning="", status=200):
                 "لم يعد الملف متاحًا. اختر من جديد.",
             )
         }</p>'
-    if selected:
+    if selected and not pending:
         body += results(data, selected, records, now)
     stamp = hidden("version", record.version) + hidden("draft", record.id)
     body += f'<form class="paper" method="post" action="{ROOT}/draft?draft={record.id}">{stamp}'
-    if not suggestions and (examples := recommendations(db, p, data)):
-        body += f"""<p>{
-            t(
-                "Try a matching example. Its measurements stay separate from your records.",
-                "جرّب مثالًا مطابقًا. تبقى قياساته منفصلة عن سجلاتك.",
-            )
-        }</p>"""
-        for key, pair in examples.items():
-            body += f"""<button name="try_profile" value="{e(key)}">
-            {t("Test example", "اختبر المثال")} · {journey.title(pair, True)}</button>"""
     if selected:
-        body += evidence(data, selected[1])
+        body += evidence(data, selected[1], pending)
     if data.note:
         hints = extract(data.note)
         source = service.infer_mass(data.note)
@@ -397,20 +424,20 @@ def review(db, p, record, warning="", status=200):
                 )
             }</p>"
         body += "</details>"
-    body += name_field(data) + quantity(data)
-    if not data.amount:
+    body += name_field(edit) + quantity(edit)
+    if not pending and not data.amount:
         body += f'<p class="hint">{
             t(
                 "Quantity unknown. Enter one amount if known.",
                 "الكمية غير معروفة. أدخل كمية واحدة إن توفرت.",
             )
         }</p>'
-    else:
+    elif not pending:
         body += f'<p class="hint">{data.mass} {t("tonnes", "طن")}</p>'
-    body += f"<details {'open' if data.batch or data.site else ''}><summary>{
+    body += f"<details {'open' if edit.batch or edit.site else ''}><summary>{
         t('Batch and location', 'الدفعة والموقع')
-    }</summary>{field('batch', t('Batch', 'الدفعة'), data.batch)}{
-        field('site', t('Location', 'الموقع'), data.site)
+    }</summary>{field('batch', t('Batch', 'الدفعة'), edit.batch)}{
+        field('site', t('Location', 'الموقع'), edit.site)
     }</details>"
     if choices:
         body += f'<label>{
@@ -420,7 +447,7 @@ def review(db, p, record, warning="", status=200):
             row, pr = choices[key]
             label = journey.title((row, pr), data.sample)
             hint = f" · {e(suggestions[key])}" if key in suggestions else ""
-            body += f'<option value="{e(key)}" {"selected" if key == data.profile else ""}>{
+            body += f'<option value="{e(key)}" {"selected" if key == edit.profile else ""}>{
                 label
             } · {e(row.source_identity)} · {pr.observed}{hint}</option>'
         body += "</select></label>"
@@ -444,8 +471,21 @@ def review(db, p, record, warning="", status=200):
             if data.sample
             else t("Try sample profiles", "جرّب ملفات الأمثلة")
         }</button>'
-    body += "</div></form>"
-    if not data.need and current.get().discovery and not data.sample:
+    body += "</div>"
+    if not suggestions and (examples := recommendations(db, p, data)):
+        body += f"""<p>{
+            t(
+                "Try a matching example. Its measurements stay separate from your records.",
+                "جرّب مثالًا مطابقًا. تبقى قياساته منفصلة عن سجلاتك.",
+            )
+        }</p>"""
+        for key, pair in examples.items():
+            body += f"""<button name="try_profile" value="{e(key)}">
+            {t("Test example", "اختبر المثال")} · {journey.title(pair, True)}</button>"""
+    body += "</form>"
+    if invalid:
+        body = mark_invalid(body, invalid, warning)
+    if not pending and not data.need and current.get().discovery and not data.sample:
         from crr.recipient_workspace import named_search
 
         body += named_search(db, p, data.mass, data.batch)
@@ -504,6 +544,7 @@ def create(db, p, form):
                 "Check the description and enter one positive quantity in kg or tonnes.",
                 "تحقق من الوصف وأدخل كمية موجبة واحدة بالكيلوغرام أو الطن.",
             ),
+            "amount",
         )
     if sample:
         records, _, _ = catalogue(db, p, data)
@@ -522,16 +563,7 @@ def submit(request, db, p, form):
     if not record or request.query_params.get("draft") != key:
         return unavailable()
     if str(record.version) != form.get("version"):
-        return review(
-            db,
-            p,
-            record,
-            t(
-                "A newer draft is shown. Your older edit was not applied.",
-                "هذه نسخة أحدث. لم يطبق التعديل القديم.",
-            ),
-            409,
-        )
+        return conflict(db, p, record, form)
     old = Draft.model_validate(record.payload)
     _, choices, _ = catalogue(db, p, old)
     ref = form.get("profile", "")
@@ -544,6 +576,7 @@ def submit(request, db, p, form):
         if quick not in examples or switch:
             return unavailable()
         choices = examples
+    invalid = "name"
     try:
         data = Draft(
             **{k: form.get(k, "").strip() for k in ("name", "batch", "amount", "site", "unit")},
@@ -555,6 +588,7 @@ def submit(request, db, p, form):
         )
         if not data.name and not data.note:
             raise ValueError
+        invalid = "amount"
         if data.amount:
             service.tonnes(data.amount, data.unit)
         if data.profile:
@@ -578,31 +612,48 @@ def submit(request, db, p, form):
                             value = ""
                     if value != r.value:
                         data.corrections[r.property_code] = value
+            # Validate individual readings in form order. Cleared readings are
+            # omitted from the solver, so its list indexes may no longer match.
+            if old.profile == ref and not data.need:
+                for i, report in enumerate(profile.reports):
+                    if value := data.corrections.get(report.property_code):
+                        invalid = f"reading{i}"
+                        type(report).model_validate(
+                            report.model_dump(mode="json") | {"value": value}
+                        )
             adjusted(data, profile)
-    except (ValidationError, ValueError):
+    except (ValidationError, ValueError) as exc:
+        if isinstance(exc, ValidationError):
+            loc = exc.errors()[0]["loc"]
+            if loc and loc[0] in {"name", "amount", "unit", "site", "batch"}:
+                invalid = loc[0]
+        message = t(
+            "Check the highlighted field. Your edits are still here.",
+            "راجع الحقل المحدد. تعديلاتك ما زالت هنا.",
+        )
+        if invalid == "amount":
+            message = t(
+                "Use whole kg or up to three decimals in tonnes. Leave blank if unknown.",
+                "أدخل كيلوجرامات كاملة أو أطنانًا حتى ثلاث منازل عشرية، أو اترك الحقل فارغًا.",
+            )
+        elif invalid.startswith("reading"):
+            message = t(
+                "Check the reading or clear it if unknown. Your edits are still here.",
+                "راجع القراءة أو امسحها إن لم تعرفها. تعديلاتك ما زالت هنا.",
+            )
         return review(
             db,
             p,
             record,
-            t(
-                "Check the name, amount and readings. Last saved values shown.",
-                "راجع الاسم والكمية والقراءات. تظهر آخر قيم محفوظة.",
-            ),
+            message,
             422,
+            pending=form,
+            invalid=invalid,
         )
     service.save(db, p, data, record)
     try:
         db.commit()
     except StaleDataError:
         db.rollback()
-        return review(
-            db,
-            p,
-            service.load(db, p, key),
-            t(
-                "A newer edit was saved. Check it before continuing.",
-                "حُفظ تعديل أحدث. راجعه قبل المتابعة.",
-            ),
-            409,
-        )
+        return conflict(db, p, service.load(db, p, key), form)
     return RedirectResponse(url(record.id), 303)
