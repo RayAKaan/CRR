@@ -79,6 +79,10 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = ""):
             "مراجعات داخلية فقط. لا توجد وفورات أو مدفوعات فعلية.",
         )
     }</p>"""
+    from crr import invited
+
+    if invited.enabled(request):
+        html = ""
     if ref:
         service.access(request, p, True, True)
         watch = service.get_watch(request, db, p, ref)
@@ -90,6 +94,10 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = ""):
         } SAR</bdi></h2></section>'
         if not any(x["ref"] == ref for x in ledger["items"]):
             html += editor(t, ref)
+    if invited.enabled(request):
+        from crr.trial_review import records
+
+        return shell(ar, html + records(t, request, p, ledger, ref), ref=ref)
     if ledger["truncated"]:
         html += t("Latest 100 records only", "آخر ١٠٠ سجل فقط")
     html += f"""<section class="hero">{t("Accepted", "مقبولة")} {ledger["accepted"]} ·
@@ -166,6 +174,19 @@ async def submit(request: Request, db: api.DB, ar: bool = False):
                     t("Check amounts and evidence.", "تحقق من المبالغ والأدلة.")
                 }</p>'
                 + editor(t, ref, form),
+                422,
+            )
+        from crr import invited
+
+        if invited.enabled(request) and action in ("accept", "reject"):
+            from crr.trial_review import records
+
+            ledger = pilot.ledger(request, db, p)
+            warning = t("Check the review reason.", "تحقق من سبب المراجعة.")
+            return shell(
+                ar,
+                f'<p role="alert">{warning}</p>'
+                + records(t, request, p, ledger, ref, form.get("reason", "")),
                 422,
             )
         return shell(ar, t("Check amounts and evidence.", "تحقق من المبالغ والدليل."), 422)

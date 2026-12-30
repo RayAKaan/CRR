@@ -365,6 +365,18 @@ def outcome(option, plan):
     if status == "BLOCKED":
         return html + "</section>"
     version = DecisionCase.from_plan(plan).version()
+    if current.get().preview:
+        from crr.review_ui import economics
+
+        adverse = option["adverse"]
+        source = Decimal(plan.supplies[0].current_net_sar_t) * Decimal(adverse["input_t"])
+        html += economics(
+            t,
+            source,
+            next(iter(adverse["supplier_delta_sar"].values())),
+            adverse["avoided_purchase_sar"],
+            adverse["buyer_delta_sar"],
+        )
     if version:
         cost = plan.routes[0].dispatch_sar
         caption = t("Dispatch fee", "رسم الإرسال")

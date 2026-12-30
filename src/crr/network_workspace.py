@@ -187,7 +187,9 @@ def report(t, r):
 
 
 def writable(tier, principal):
-    return tier == "team" and ("admin:*" in principal.scopes or api.WRITE <= principal.scopes)
+    return tier == "team" and (
+        "admin:*" in principal.scopes or api.WRITE.issubset(principal.scopes)
+    )
 
 
 @router.get(ROOT)
@@ -203,6 +205,12 @@ def home(request: Request, db: api.DB, ar: bool = False, ref: str = "", live: bo
     ar = language(request, ar)
     t = arabic if ar else english
     write = writable(tier, principal)
+    from crr import invited
+
+    if invited.enabled(request) and not live and request.query_params.get("expert") != "1":
+        from crr import version_workspace
+
+        return version_workspace.home(request, db, principal, ar, tier, ref)
     if ref:
         data = service.check(request, db, principal, ref)
         labels = {
@@ -318,6 +326,13 @@ async def submit(request: Request, db: api.DB, ar: bool = False):
     try:
         form = await _form(request)
         action = form["action"]
+        from crr import invited
+
+        if invited.enabled(request):
+            from crr import version_workspace
+
+            if action in version_workspace.ACTIONS:
+                return version_workspace.submit(request, db, principal, ar, tier, form)
         url = f"{ROOT}?ar={int(ar)}"
         if action == "refresh":
             updated = ops.revision(request, db, principal, form["ref"], form["quotes"])

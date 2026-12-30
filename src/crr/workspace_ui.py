@@ -246,7 +246,9 @@ def frame(
         profile = f'<a href="/workspace/logout">{icon("exit")}{t("Sign out", "تسجيل الخروج")}</a>'
     styles = asset("workspace.css")
     if view.preview:
-        styles += asset("experience.css") + asset("case.css") + asset("intake.css")
+        styles += (
+            asset("experience.css") + asset("case.css") + asset("intake.css") + asset("review.css")
+        )
     controls = ""
     if home:
         controls = f"""<a href="/workspace?ar={int(not ar)}" lang="{t("ar", "en")}">
@@ -339,6 +341,7 @@ def overview(request, db, principal, inventory, banner, page, more):
         <span class="tile">{icon(key)}</span>{icon("arrow")}
         <strong>{t(en, arabic)}</strong><span>{t(desc, translation)}</span></a>"""
     rows = ""
+    priority = ""
     from crr import intake_workspace as intake
 
     if intake.allowed(principal):
@@ -346,7 +349,11 @@ def overview(request, db, principal, inventory, banner, page, more):
     if view.team:
         if view.reviewer:
             rows += f"""<a href="{href("pilot", ar)}">{icon("check")}
-            {t("Review pilot records", "مراجعة التجارب")}{icon("arrow")}</a>"""
+            {
+                t("Open reviews", "فتح المراجعات")
+                if view.preview
+                else t("Review pilot records", "مراجعة التجارب")
+            }{icon("arrow")}</a>"""
         refs = network_api.listing(request, db, principal)["active"][:3]
         if refs:
             watches = db.scalars(
@@ -360,6 +367,31 @@ def overview(request, db, principal, inventory, banner, page, more):
                 .order_by(OutboxEvent.occurred_at.desc(), OutboxEvent.id)
             )
             for watch in watches:
+                if view.preview:
+                    from crr.network_planning import Network, alerts
+                    from crr.version_workspace import version
+
+                    try:
+                        check = network_api.compute(
+                            request, db, principal, Network.model_validate(watch.payload["inputs"])
+                        )
+                    except (LookupError, ValueError):
+                        check = None
+                    changes = alerts(watch.payload["baseline"], check)
+                    key = quote(watch.aggregate_id, safe="")
+                    title_link = version(t, watch)
+                    if not priority and any(
+                        code in changes
+                        for code in ("PLAN_CHANGED", "PROFILE_UNAVAILABLE", "VALUE_DOWN")
+                    ):
+                        caption = t("A saved allocation needs review", "خطة محفوظة تتطلب المراجعة")
+                        priority = f'<p class="flow"><a href="/workspace/network?ar={
+                            int(ar)
+                        }&amp;ref={key}">{caption} · {title_link}</a></p>'
+                    rows += f'<a href="/workspace/network?ar={int(ar)}&amp;ref={key}">{
+                        icon("network")
+                    }<span>{title_link}</span>{icon("arrow")}</a>'
+                    continue
                 ref = quote(watch.aggregate_id, safe="")
                 amount = escape(watch.payload["baseline"]["downside_sar"])
                 label = t("Original plan estimate", "التقدير الأولي للخطة")
@@ -469,8 +501,9 @@ def overview(request, db, principal, inventory, banner, page, more):
         heading = t("Start a case", "بدء حالة")
         body = (
             page_title
+            + priority
             + recent
-            + welcome
+            + ("" if returning else welcome)
             + f'<h2 class="subtitle">{heading}</h2><div class="choices">{cards}</div>'
             + inventory
         )
