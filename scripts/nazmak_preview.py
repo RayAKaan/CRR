@@ -56,8 +56,15 @@ def initialize():
 
 def check_database(engine, app):
     with engine.connect() as conn:
-        if conn.exec_driver_sql("PRAGMA application_id").scalar() != MARKER:
-            raise RuntimeError("Expected a Nazmak preview fixture.")
+        if conn.dialect.name == "sqlite":
+            if conn.exec_driver_sql("PRAGMA application_id").scalar() != MARKER:
+                raise RuntimeError("Expected a Nazmak preview fixture.")
+        elif conn.dialect.name == "postgresql":
+            from scripts.invited_postgres import verify_schema
+
+            verify_schema(conn)
+        else:
+            raise RuntimeError("Unsupported preview database.")
         schema = inspect(conn)
         for name, table in Base.metadata.tables.items():
             if not schema.has_table(name) or set(table.columns.keys()) != {
@@ -105,6 +112,7 @@ def protect(app):
             if not size.isascii() or not size.isdecimal() or len(size) > 7 or int(size) > 1048576:
                 return Response(status_code=413)
         response = await call_next(request)
+        response.headers["Strict-Transport-Security"] = "max-age=86400"
         response.headers["Cache-Control"] = "no-store"
         response.headers["Referrer-Policy"] = "same-origin"
         response.headers["X-Frame-Options"] = "DENY"
@@ -144,6 +152,10 @@ def main():
     if args.command == "init":
         initialize()
     engine, app = open_preview()
+    run(engine, app, args)
+
+
+def run(engine, app, args):
     try:
         if args.command == "serve":
             if args.monitor:
