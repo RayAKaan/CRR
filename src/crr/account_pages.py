@@ -40,20 +40,34 @@ def page(
     <input type="hidden" name="ar" value="{int(ar)}">"""
     new_password = t("Set or reset password", "تعيين كلمة المرور أو تغييرها")
     password_help = t("At least 12 characters", "١٢ حرفًا على الأقل")
+    invalid = 'autofocus aria-invalid="true" aria-describedby="problem"' if provider.preview else ""
+    code_error = invalid if error == "invalid" and email else ""
+    email_error = invalid if error == "invalid" else ""
+    password_attrs = invalid if invalid and error == "length" else 'aria-describedby="minimum"'
     password_field = f"""<label>{new_password}
     <input type="password" name="new_password" autocomplete="new-password"
-    minlength="12" maxlength="128" aria-describedby="minimum"></label>
+    minlength="12" maxlength="128" {password_attrs}></label>
     <small id="minimum">{password_help}</small>"""
     preview = provider.preview
+    digits = "[0-9٠-٩۰-۹]" if preview or ar else "[0-9]"
+    recover = t("Reset your password", "إعادة تعيين كلمة المرور")
+    if reset:
+        title = recover
+        fields += '<input type="hidden" name="reset" value="1">'
+        toggle += "&amp;method=reset"
+        password_field = password_field.replace("minlength=", "required minlength=")
     if preview and signup:
         title = t("Accept your invitation", "قبول الدعوة")
     if mfa:
+        if reset:
+            new_label = t("Re-enter your new password", "أعد إدخال كلمة المرور الجديدة")
+            password_field = password_field.replace(new_password, new_label)
         title = t("Authenticator code", "رمز تطبيق المصادقة")
         content = f"""<form action="/auth/factor" method="post">{fields}
         <label>{t("Enter six digits", "أدخل ستة أرقام")}
-        <input name="code" dir="ltr" pattern="[0-9]{{6}}" autocomplete="one-time-code"
+        <input name="code" dir="ltr" pattern="{digits}{{6}}" autocomplete="one-time-code"
          inputmode="numeric" required></label>
-        {password_field.replace("minlength=", "required minlength=") if reset else ""}
+        {password_field if reset else ""}
         <button class="primary">{t("Verify", "تحقق")}</button></form>"""
     elif account:
         title = t("Your account", "حسابك")
@@ -63,6 +77,33 @@ def page(
         <a class="primary" href="/app/crr?ar={int(ar)}">{t("Open CRR", "فتح CRR")}</a>
         <form action="/logout" method="post">
         <button>{t("Sign out", "تسجيل الخروج")}</button></form>"""
+        if preview:
+            info = (
+                t(
+                    "Review evidence independently before recording a decision.",
+                    "راجع الأدلة بشكل مستقل قبل تسجيل القرار.",
+                )
+                if role == "reviewer"
+                else t(
+                    "Explore materials, compare routes and prepare cases for review.",
+                    "استكشف المواد وقارن المسارات وجهّز الحالات للمراجعة.",
+                )
+            )
+            content = f'<p class="trail">{info}</p>' + content
+            options = "".join(
+                f'<a href="/workspace?ar={int(ar)}&amp;theme={key}">{label}</a>'
+                for key, label in [
+                    ("auto", t("System", "النظام")),
+                    ("light", t("Light", "فاتح")),
+                    ("dark", t("Dark", "داكن")),
+                ]
+            )
+            appearance = t("Workspace appearance", "مظهر مساحة العمل")
+            action = t("Sign out and reset password", "تسجيل الخروج وإعادة تعيين كلمة المرور")
+            content += f"""<details><summary>{appearance}</summary>
+            <div class="pair">{options}</div></details>
+            <form method="post" action="/logout?recover=1&amp;ar={int(ar)}">
+            <button class="text">{action}</button></form>"""
     elif error == "pending":
         title = t("Workspace access pending", "بانتظار صلاحية الدخول")
         content = t(
@@ -76,23 +117,35 @@ def page(
         title = t("Check your email", "تحقق من بريدك")
         intent = "signup" if signup else "login"
         hidden = f'<input type="hidden" name="email" value="{escape(email)}">'
+        change = query + ("&amp;method=reset" if reset else "")
+        password_box = (
+            password_field
+            if reset
+            else f"<details><summary>{new_password}</summary>{password_field}</details>"
+        )
+        if error == "length":
+            password_box = password_box.replace("<details>", "<details open>")
+        if reset:
+            title = recover
+        submit = recover if reset else t("Verify email", "تأكيد البريد الإلكتروني")
         content = f"""<p>{t("Enter the code sent to", "أدخل الرمز المرسل إلى")}
         <bdi>{escape(email)}</bdi></p><form action="/auth/verify" method="post">{fields}
         {hidden}<input type="hidden" name="intent" value="{intent}">
         <label>{t("Email code", "رمز البريد الإلكتروني")}
-        <input name="code" inputmode="numeric" autocomplete="one-time-code"
-          dir="ltr" pattern="[0-9]{{6,10}}" maxlength="10" required></label>
-        <details><summary>{new_password}</summary>{password_field}</details>
-        <button class="primary">{t("Verify email", "تأكيد البريد الإلكتروني")}</button></form>
-        <div class="pair"><a href="{path}?{query}">{t("Change email", "تغيير البريد")}</a>
+        <input name="code" {code_error} inputmode="numeric" autocomplete="one-time-code"
+          dir="ltr" pattern="{digits}{{6,10}}" maxlength="10" required></label>
+        {password_box}
+        <button class="primary">{submit}</button></form>
+        <div class="pair"><a href="{path}?{change}">{t("Change email", "تغيير البريد")}</a>
         <form action="{path}" method="post">{fields}{hidden}
         <button class="text">{t("Resend code", "إعادة إرسال الرمز")}</button></form></div>"""
     else:
         sign_in = t("Sign in", "تسجيل الدخول")
         sign_up = t("Join by invite", "قبول الدعوة") if preview else t("Sign up", "إنشاء حساب")
+        login_query = f"ar={int(ar)}" if target == "welcome" else query
         current = 'aria-current="page"'
         content = f"""<nav aria-label="{t("Nazmak account", "حساب نظمك")}">
-        <a href="/login?{query}" {"" if signup else current}>{sign_in}</a>
+        <a href="/login?{login_query}" {"" if signup else current}>{sign_in}</a>
         <a href="/signup?{query}" {current if signup else ""}>{sign_up}</a></nav>"""
         if preview:
             hint = t(
@@ -100,7 +153,7 @@ def page(
                 "استخدم بريد العمل الذي تلقّيت عليه الدعوة.",
             )
             content += f'<p class="help">{hint}</p>'
-        if provider.google and not password_mode:
+        if provider.google and not password_mode and not reset:
             content += f"""<form action="/auth/google" method="post">{fields}
             <button><svg aria-hidden="true" viewBox="0 0 20 20" width="19" height="19">
             <path d="M10 2a8 8 0 1 0 0 16c4.5 0 8-3 8-8h-8" fill="none"
@@ -129,12 +182,18 @@ def page(
             hint = t(
                 "Forgot your password? Use an email code", "نسيت كلمة المرور؟ استخدم رمز البريد"
             )
-            alternate = f'<a href="/login?{query}">{hint}</a>'
+            recover_query = query + ("&amp;method=reset" if preview else "")
+            alternate = f'<a href="/login?{recover_query}">{hint}</a>'
+        elif reset:
+            alternate = (
+                f'<a href="/login?{query}">{t("Back to sign in", "العودة لتسجيل الدخول")}</a>'
+            )
+            go = t("Send reset code", "إرسال رمز إعادة التعيين")
         else:
             hint = t("Sign in with a password", "الدخول بكلمة المرور")
             alternate = f'<a href="/login?{query}&amp;method=password">{hint}</a>'
         content += f"""<form action="{path}" method="post">{fields}
-        <label>{prompt}<input type="email" name="email" dir="ltr" autocomplete="email"
+        <label>{prompt}<input type="email" name="email" dir="ltr" autocomplete="email" {email_error}
         value="{escape(address)}" placeholder="name@company.com" maxlength="254" required></label>
         {password}<button class="primary">{go}</button></form>
         <div class="pair">{alternate}</div>"""
@@ -160,8 +219,9 @@ def page(
     if preview and (mfa or email):
         intent = "signup" if signup else "login"
         endpoint = "/auth/factor" if mfa else "/auth/verify"
+        restart = query + ("&amp;method=reset" if reset else "")
         content += (
-            f'<p><a href="{path}?{query}">{t("Start again", "البدء من جديد")}</a></p>'
+            f'<p><a href="{path}?{restart}">{t("Start again", "البدء من جديد")}</a></p>'
             if mfa
             else ""
         )
@@ -169,7 +229,7 @@ def page(
         <input type="hidden" name="translate" value="1">
         <input type="hidden" name="intent" value="{intent}">
         <input type="hidden" name="email" value="{escape(email)}">
-        <input type="hidden" name="reset" value="{int(reset)}">
+
         <button class="text" lang="{t("ar", "en")}">{t("العربية", "English")}</button></form>"""
     brand = "<b>CRR</b>"
     if provider.demo:
@@ -177,6 +237,25 @@ def page(
     alert = f'<p role="alert">{alerts[error]}</p>' if error in alerts else ""
     context = ""
     if preview:
+        from crr import invited
+
+        choice = invited.sample(target)
+        if choice and error != "pending":
+            from crr.journey import EXAMPLES
+
+            intent, slug = choice
+            name = invited.examples()[slug]
+            goal = {
+                "source": t("Compare inputs", "مقارنة المواد"),
+                "cost": t("Compare costs", "مقارنة التكاليف"),
+                "quality": t("Check quality", "فحص الجودة"),
+                "supply": t("Find uses", "البحث عن استخدامات"),
+            }[intent]
+            material = escape(t(name, EXAMPLES.get(name, name)))
+            context = f'<p class="trail">{goal} · <bdi>{material}</bdi></p>'
+            content = content.replace(
+                f"/crr/demo?ar={int(ar)}", f"/crr/demo?ar={int(ar)}&amp;example={escape(target)}"
+            )
         if target.startswith("road-") and error != "pending":
             label = t("Continue to the concrete case", "متابعة حالة الخرسانة")
             context = f'<p class="trail">{label}</p>'
@@ -186,8 +265,16 @@ def page(
                 "تعذّر التحقّق من الرمز. راجعه أو اطلب رمزًا آخر.",
             )
             alert = f'<p role="alert">{alert}</p>'
+    if preview and alert and error in {"invalid", "length"}:
+        alert = alert.replace('role="alert"', 'role="alert" id="problem"')
     styles = asset("account.css")
+    script = policy = ""
     if preview:
+        from crr.showcase import script_source
+        from crr.workspace_ui import OFFLINE_GUARD
+
+        script = f"<script>{OFFLINE_GUARD}</script>"
+        policy = f"; script-src {script_source(OFFLINE_GUARD)}"
         styles += asset("experience.css") + asset("invitation.css")
     return HTMLResponse(
         f"""<!doctype html><html lang="{lang}" dir="{direction}"><head>
@@ -205,12 +292,12 @@ def page(
     </svg>{asset("horizon.svg")}</div></aside>
     <main><small>{brand} · {t("Synthetic workspace", "مساحة عمل تجريبية")}</small>
     <h1>{title}</h1>{context}{alert}{content}</main>
-</body></html>""",
+{script}</body></html>""",
         status_code=status,
         headers={
             "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; "
             "form-action 'self' https://*.supabase.co https://accounts.google.com; "
-            "base-uri 'none'; frame-ancestors 'none'",
+            "base-uri 'none'; frame-ancestors 'none'" + policy,
             "Cache-Control": "no-store",
             "Referrer-Policy": "same-origin",
         },

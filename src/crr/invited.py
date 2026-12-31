@@ -1,6 +1,7 @@
 """Named returns for the opt-in synthetic preview. No client-provided URL is followed."""
 
 import re
+from functools import cache
 from itertools import product
 from urllib.parse import urlencode
 
@@ -52,6 +53,8 @@ def login(request):
         "draft-" + query.get("draft", "")
     ):
         target = "draft-" + query["draft"]
+    if path == PAGES["offer"] and sample(query.get("sample", "")):
+        target = query["sample"]
     if path == PLANNER and query.get("case") == "road":
         reading = query.get("reading", "sample")
         fee = query.get("fee", "standard")
@@ -65,3 +68,21 @@ def login(request):
             # Expiry never replays a form. Reopen the read-only example.
             target = query["resume"]
     return RedirectResponse("/login?" + urlencode({"ar": int(ar), "destination": target}), 303)
+
+
+@cache
+def examples():
+    """Only the shipped, tenant-independent catalogue can generate a return."""
+    from crr.resource_workspace import library
+
+    return {
+        row.record_id.removeprefix("demo-material-"): row.title
+        for row, _ in library(None, None, True)[0]
+        if row.kind == "MATERIAL" and row.record_id.startswith("demo-material-")
+    }
+
+
+def sample(target):
+    intent, _, slug = target.partition("-")
+    if intent in {"supply", "source", "cost", "quality"} and slug in examples():
+        return intent, slug

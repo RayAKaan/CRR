@@ -64,3 +64,7 @@ main .planning>details#terms{padding:16px;border:1px solid var(--line);border-ra
 main .planning>details#terms summary{cursor:pointer;min-height:44px;align-content:center}
 main .planning fieldset{border:1px solid var(--line);border-radius:12px;padding:12px}
 @media(max-width:480px){main>.toolset{gap:6px}main>.toolset>a{padding-inline:9px;font-size:.88rem}}
+
+form[aria-busy=true] button{cursor:progress;opacity:.76}
+form[aria-busy=true] button:focus::after{content:" …"}
+.connection:focus{outline:2px solid currentColor;outline-offset:3px}

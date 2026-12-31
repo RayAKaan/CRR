@@ -1,6 +1,7 @@
 """Build a local browser check page from the verified static demo."""
 
 import html
+import json
 import sys
 from pathlib import Path
 
@@ -8,21 +9,36 @@ ENTRIES = ("index", "ar/index", "crr/demo/index", "ar/crr/demo/index")
 SIZES = ((320, 568), (360, 640), (390, 844), (768, 720), (1280, 880), (844, 390))
 
 
-def harness(base: Path):
+def harness(base: Path, *, invited=False):
     frames = []
+    samples = {}
+    if invited:
+        from crr.invited import examples
+
+        samples = {title: slug for slug, title in examples().items()}
     for name in ENTRIES:
-        page = html.escape((base / (name + ".html")).read_text("utf8"))
+        if invited:
+            from crr.showcase import render
+
+            raw = render(name.startswith("ar/"), accounts=True, invited=True, demo="demo" in name)
+        else:
+            raw = (base / (name + ".html")).read_text("utf8")
+        page = html.escape(raw)
         for width, height in SIZES:
             frames.append(
                 f'<iframe title="{name}-{width}" width="{width}" height="{height}" '
                 f'srcdoc="{page}"></iframe>'
             )
-    return "<!doctype html><meta charset=utf-8><body>" + "".join(frames) + CHECKS
+    return (
+        "<!doctype html><meta charset=utf-8><body>"
+        + "".join(frames)
+        + CHECKS.replace("@SAMPLES@", json.dumps(samples).replace("<", r"\u003c"))
+    )
 
 
 CHECKS = """<script>
 window.addEventListener('load',()=>{
- const failures=[];let n=0,changes=0,scenes=0;
+ const samples=@SAMPLES@,failures=[];let n=0,changes=0,scenes=0;
  for(const f of document.querySelectorAll('iframe')){
   const d=f.contentDocument,by=id=>d.getElementById(id),rect=el=>el.getBoundingClientRect();
   const check=(ok,msg)=>{if(!ok)failures.push(f.title+' '+msg)};
@@ -52,6 +68,22 @@ window.addEventListener('load',()=>{
    check(select.options.length===16,'library');
    for(const el of select.options){
      select.value=el.value;select.dispatchEvent(new Event("change",{bubbles:true}));
+     const link=d.querySelector('[data-invited]');
+     check(!!link===!!Object.keys(samples).length,'invited mode');
+     if(link){
+       const slug=samples[el.value];
+       const ar=d.documentElement.lang==='ar';
+       for(const [i,key] of ['supply','source','cost','network','quality','reviews'].entries()){
+         goals[i].click();
+         const route=new URL(link.href).searchParams;
+         let expected=key+'-'+slug;
+         if(i===3)expected=ar?'network_ar':'network_en';
+         if(i===5)expected='reviews';
+         if(slug==='construction')expected=({0:'road-sample-standard',2:'road-sample-extra',
+           4:'road-missing-standard'})[i]||expected;
+         check(route.get('destination')===expected && select.value===el.value,'return '+expected);
+       }
+     }
      check(by('uses').children.length&&
        !by('uses').textContent.includes('undefined'),'uses '+el.value);
      check(by('lab').scrollWidth<=by('lab').clientWidth+1,'library width');changes++;
@@ -84,4 +116,6 @@ window.addEventListener('load',()=>{
 
 
 if __name__ == "__main__":
-    Path(sys.argv[2]).write_text(harness(Path(sys.argv[1])), encoding="utf8")
+    Path(sys.argv[2]).write_text(
+        harness(Path(sys.argv[1]), invited="--invited" in sys.argv[3:]), encoding="utf8"
+    )

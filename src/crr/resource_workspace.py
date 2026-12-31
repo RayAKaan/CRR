@@ -243,6 +243,18 @@ def home(
     api.require(request, principal, {"knowledge:read"})
     from crr import intake_workspace as intake
 
+    if "sample" in request.query_params:
+        from crr import invited, journey
+
+        choice = invited.sample(request.query_params["sample"])
+        if not invited.enabled(request) or not choice:
+            return intake.unavailable()
+        intent, slug = choice
+        records, now, _ = library(db, principal.organization_id, True)
+        selected = next((r for r in records if r[0].record_id == "demo-material-" + slug), None)
+        if not selected:
+            return intake.unavailable()
+        return journey.matches(selected, records, True, now, intent=intent)
     if (draft or drafts) and not intake.allowed(principal):
         return intake.unavailable()
     if intake.allowed(principal):

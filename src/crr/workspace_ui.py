@@ -199,11 +199,19 @@ OFFLINE_GUARD = """(() => {
   : "You’re offline. Keep this page open and try again when connected.";
  document.addEventListener("submit", event => {
    const form = event.target;
-   if (navigator.onLine !== false || form.method !== "post" || !form.closest("main")) return;
+   if (form.method !== "post" || !form.closest("main") || event.defaultPrevented) return;
+   if (navigator.onLine !== false) {
+     if (form.hasAttribute("aria-busy")) return event.preventDefault();
+     form.setAttribute("aria-busy","true");
+     setTimeout(() => form.removeAttribute("aria-busy"),15000);
+     return;
+   }
    event.preventDefault();
    (event.submitter || form).before(note);
    note.focus();
  });
+ window.addEventListener("pageshow", () => document.querySelectorAll('form[aria-busy]').forEach(
+   form => form.removeAttribute('aria-busy')));
  window.addEventListener("online", () => note.remove());
 })();"""
 
@@ -540,6 +548,13 @@ def overview(request, db, principal, inventory, banner, page, more):
             if returning
             else ""
         )
+        if request.query_params.get("welcome") == "1":
+            role = t("Reviewer", "مراجع") if view.reviewer else t("Operator", "مشغّل")
+            greeting = t("Welcome to CRR", "مرحبًا بك في CRR")
+            priority = (
+                f'<section class="flow"><h2>{greeting}</h2>'
+                f"<p><bdi>{escape(org.name)}</bdi> · {role}</p></section>" + priority
+            )
         page_title = f"<h1>{title}</h1>" if returning or not view.compare else ""
         heading = t("Start a case", "بدء حالة")
         body = (
@@ -564,6 +579,11 @@ def overview(request, db, principal, inventory, banner, page, more):
         ("ar", str(int(ar)), "crr_language"),
     ]:
         if key in request.query_params:
+            if view.preview and key == "ar":
+                from crr.accounts import remember_language
+
+                remember_language(response, ar, shared=True, max_age=31536000)
+                continue
             response.set_cookie(
                 cookie,
                 value,

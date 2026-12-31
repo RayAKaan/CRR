@@ -166,7 +166,7 @@ def start(records, demo, need, info):
     return screen(heading, body)
 
 
-def matches(selected, records, demo, now):
+def matches(selected, records, demo, now, *, intent=""):
     row = selected[0]
     need = row.kind == "APPLICATION"
     candidates = [r for r in records if r[0].kind != row.kind]
@@ -182,6 +182,30 @@ def matches(selected, records, demo, now):
             "فحص مبدئي فقط. تحقق من الجودة والتصاريح والطلب قبل الاعتماد على النتيجة.",
         )
     }</section>"""
+    if intent:
+        directions = {
+            "source": t(
+                "Choose a use to compare other materials against the same requirements.",
+                "اختر استخدامًا لمقارنة المواد الأخرى بالمتطلبات نفسها.",
+            ),
+            "cost": t(
+                "Check fit first. Then compare delivery and processing costs for a viable use.",
+                "تحقق من الملاءمة ثم قارن تكاليف النقل والمعالجة للاستخدام المناسب.",
+            ),
+            "supply": t(
+                "Find a possible use and check what a buyer would need from you.",
+                "ابحث عن استخدام محتمل وراجع ما يحتاجه المشتري منك.",
+            ),
+            "quality": t(
+                "Review missing tests and conflicts before requesting a quote.",
+                "راجع الفحوصات الناقصة والتعارضات قبل طلب عرض سعر.",
+            ),
+        }
+        slug = row.record_id.removeprefix("demo-material-")
+        language = t("العربية", "English")
+        switch = urlencode(dict(destination=f"{intent}-{slug}", ar=int(not current.get().arabic)))
+        body += f"""<div class="flow"><p>{directions[intent]}</p>
+        <a href="/login?{e(switch)}" lang="{t("ar", "en")}">{language}</a></div>"""
     if not results:
         body += f"<p>{
             t(
@@ -227,6 +251,10 @@ def matches(selected, records, demo, now):
                 body += f"<p>{name} · <bdi>{
                     e(', '.join(example_text(v, demo) for v in item[key]))
                 }</bdi></p>"
+        if intent == "source":
+            reverse = url(demo=1, ref=other[0].record_id)
+            compare = t("Compare inputs for this use", "قارن المواد لهذا الاستخدام")
+            body += f'<p><a href="{reverse}">{compare}</a></p>'
         if ready and current.get().compare:
             target = url(
                 "planner",

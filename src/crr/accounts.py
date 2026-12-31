@@ -13,6 +13,7 @@ from starlette.concurrency import run_in_threadpool
 from crr import identity, invited
 from crr.account_pages import page
 from crr.factors import Challenges
+from crr.intake import DIGITS
 from crr.models import Actor, BrowserSession, Organization
 from crr.nazmak import Denied, Unavailable
 
@@ -35,6 +36,10 @@ ROUTES = {
 def location(request, target, ar=False):
     from crr.workspace_api import _DESTINATIONS
 
+    if invited.enabled(request) and target == "welcome":
+        return f"/workspace?welcome=1&ar={int(ar)}"
+    if invited.enabled(request) and invited.sample(target):
+        return invited.PAGES["offer"] + "?" + urlencode({"sample": target})
     if invited.enabled(request) and invited.draft_url(target):
         return invited.draft_url(target)
     if invited.enabled(request) and target in invited.RETURNS:
@@ -60,7 +65,12 @@ def destination(values, preview=False):
         target = values["start"]
     if values.get("network") == "1" or target in ("network_en", "network_ar"):
         target = "network_ar" if ar else "network_en"
-    if preview and (target in invited.RETURNS or invited.draft_url(target)):
+    if preview and (
+        target == "welcome"
+        or target in invited.RETURNS
+        or invited.draft_url(target)
+        or invited.sample(target)
+    ):
         return ar, target
     return ar, target if target in _DESTINATIONS else ""
 
@@ -136,6 +146,12 @@ def story(request: Request, ar: bool = False):
 def account(request: Request):
     provider = request.app.state.nazmak
     ar, target = destination(request.query_params, invited.enabled(request))
+    if (
+        provider.preview
+        and "ar" not in request.query_params
+        and request.cookies.get("crr_language") == "1"
+    ):
+        ar, target = destination(dict(request.query_params, ar="1"), True)
     with request.app.state.session_factory() as db:
         principal = identity.principal(request, db)
         if principal:
@@ -143,26 +159,47 @@ def account(request: Request):
                 actor = db.get(Actor, principal.actor_id)
                 org = db.get(Organization, principal.organization_id)
                 role = "reviewer" if "qualifications:review" in principal.scopes else "operator"
-                return page(provider, ar, account=(actor.name, org.name, role))
+                response = page(provider, ar, account=(actor.name, org.name, role))
+                if provider.preview and "ar" in request.query_params:
+                    remember_language(response, ar, shared=provider.preview)
+                return response
             response = RedirectResponse(location(request, target, ar), 303)
             if "ar" in request.query_params:
-                remember_language(response, ar)
+                remember_language(response, ar, shared=provider.preview)
             return response
+    if provider.preview and request.url.path == "/settings":
+        return RedirectResponse(f"/login?ar={int(ar)}&destination=settings", 303)
     if request.url.path not in ("/login", "/signup"):
         return entry(request)
+    if provider.preview and request.url.path == "/signup" and not target:
+        target = "welcome"
     return page(
         provider,
         ar,
         target,
+        reset=provider.preview
+        and request.url.path == "/login"
+        and request.query_params.get("method") == "reset",
         signup=request.url.path == "/signup",
         password_mode=request.url.path == "/login"
         and request.query_params.get("method") == "password",
     )
 
 
-def remember_language(response, ar):
+def remember_language(response, ar, *, shared=False, max_age=None):
+    # Retire the old path-specific preference so it cannot shadow the shared language.
+    if shared:
+        response.delete_cookie(
+            "crr_language", path="/workspace", secure=True, httponly=True, samesite="lax"
+        )
     response.set_cookie(
-        "crr_language", str(int(ar)), path="/workspace", secure=True, httponly=True, samesite="lax"
+        "crr_language",
+        str(int(ar)),
+        path="/" if shared else "/workspace",
+        secure=True,
+        httponly=True,
+        samesite="lax",
+        max_age=max_age,
     )
 
 
@@ -196,14 +233,19 @@ def complete(request, result, ar, target, password="", factor_code=""):
             provider.call("user", {"password": password}, bearer=token, method="PUT")
             db.execute(delete(BrowserSession).where(BrowserSession.binding == member.id))
         response = RedirectResponse(location(request, target, ar), 303)
-        remember_language(response, ar)
+        remember_language(response, ar, shared=provider.preview)
         return identity.issue(request, db, response, member.id, lifetime)
 
 
 @router.post("/logout")
 def logout(request: Request):
     with request.app.state.session_factory() as db:
-        response = identity.sign_out(request, db, RedirectResponse("/login", 303))
+        next_page = "/login"
+        if invited.enabled(request) and request.query_params.get("recover") == "1":
+            next_page += "?method=reset&destination=settings&ar=" + str(
+                int(request.query_params.get("ar") == "1")
+            )
+        response = identity.sign_out(request, db, RedirectResponse(next_page, 303))
         for key in (MFA, FLOW):
             response.delete_cookie(key, path="/", secure=True, httponly=True, samesite="lax")
         return response
@@ -233,6 +275,9 @@ async def authenticate(request: Request):
     # Preserve the form the visitor came from when re-rendering a code challenge.
     signup = path == "/signup" or (verify and form.get("intent") == "signup")
     password_mode = path == "/login" and bool(form.get("password"))
+    if provider.preview and signup and not target:
+        target = "welcome"
+    reset = provider.preview and form.get("reset") == "1" and not signup and not password_mode
     if path == "/auth/google":
         if not provider.google:
             return Response(status_code=404)
@@ -254,27 +299,28 @@ async def authenticate(request: Request):
             return page(provider, not ar, target, mfa=True, reset=form.get("reset") == "1")
         if verify:
             address = form.get("email", "")[:254]
-            return page(provider, not ar, target, signup=signup, email=address)
-    if provider.preview and verify and password and not 12 <= len(password) <= 128:
+            return page(provider, not ar, target, signup=signup, reset=reset, email=address)
+    if provider.preview and verify and (reset or password) and not 12 <= len(password) <= 128:
         return page(
             provider,
             ar,
             target,
             signup=signup,
+            reset=reset,
             email=form.get("email", "")[:254],
             status=422,
             error="length",
         )
     if path == "/auth/factor":
-        code = form.get("code", "").strip()
+        code = form.get("code", "").strip().translate(DIGITS)
         try:
-            if not re.fullmatch("[0-9]{6}", code):
+            if not re.fullmatch("[0-9]{6}", code) or (reset and not 12 <= len(password) <= 128):
                 raise Denied
             response = await run_in_threadpool(complete, request, None, ar, target, password, code)
         except Denied:
-            response = page(provider, ar, target, status=401, error="expired")
+            response = page(provider, ar, target, reset=reset, status=401, error="expired")
         except Unavailable:
-            response = page(provider, ar, target, status=503, error="unavailable")
+            response = page(provider, ar, target, reset=reset, status=503, error="unavailable")
         response.delete_cookie(MFA, path="/", secure=True, httponly=True, samesite="lax")
         return response
     email = form.get("email", "").strip()
@@ -284,6 +330,7 @@ async def authenticate(request: Request):
             ar,
             target,
             signup=signup,
+            reset=reset,
             password_mode=password_mode,
             address=email[:254],
             status=422,
@@ -298,7 +345,7 @@ async def authenticate(request: Request):
             )
             return await run_in_threadpool(complete, request, result, ar, target)
         if verify:
-            code = form.get("code", "").strip()
+            code = form.get("code", "").strip().translate(DIGITS)
             if not re.fullmatch("[0-9]{6,10}", code):
                 raise Denied
             result = await run_in_threadpool(
@@ -311,7 +358,14 @@ async def authenticate(request: Request):
     except Denied:
         if verify:
             return page(
-                provider, ar, target, signup=signup, email=email, status=401, error="invalid"
+                provider,
+                ar,
+                target,
+                signup=signup,
+                reset=reset,
+                email=email,
+                status=401,
+                error="invalid",
             )
         if password_mode:
             return page(
@@ -324,13 +378,14 @@ async def authenticate(request: Request):
             ar,
             target,
             signup=signup,
+            reset=reset,
             email=email if verify else "",
             password_mode=password_mode,
             address=email[:254],
             status=503,
             error="unavailable",
         )
-    return page(provider, ar, target, signup=signup, email=email)
+    return page(provider, ar, target, signup=signup, reset=reset, email=email)
 
 
 @router.get("/auth/callback")

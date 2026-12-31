@@ -71,6 +71,10 @@ select{width:100%;font-size:17px;background:#fffdf8;border:1px solid #78908a;col
 #samples canvas{width:100%;height:auto;display:block}
 #samples button[aria-pressed=true]{border-color:var(--rust);background:#ffe6cb}
 #samples button:hover{background:#f6dbb9}
+.ways:empty{display:none}
+.ways a[data-invited]{display:block;text-align:center;background:#103c3b;color:#fff9ea;border-radius:30px;text-decoration:none;padding:14px 24px;flex:1;transition:transform .18s ease}
+.ways a[data-invited]:active{transform:scale(.98)}
+@media(prefers-reduced-motion:reduce){.ways a[data-invited]:active{transform:none}}
 #uses{background:#e3eddf;border-radius:15px;padding:6px 18px}
 .choice{gap:10px;padding:12px 0}
 .choice+.choice{border-top:1px solid var(--line)}
@@ -200,20 +204,21 @@ td:last-child{text-align:end;font-weight:bold}
 <section class="answer">
 <div aria-live="polite" aria-atomic="true"><h3 id="question"></h3><p id="answer"></p></div>
 <button id="jump">[[Show in the story|شاهد في القصة]] <span aria-hidden="true">↗</span></button></section>
-<h3>[[What could it become?|ماذا يمكن أن تصبح؟]]</h3>
+<h3 id="materialTitle">[[What could it become?|ماذا يمكن أن تصبح؟]]</h3>
 <div id="samples"></div>
 <label for="sample">[[All materials|كل المواد]]</label>
 <select id="sample"></select>
 <div id="uses" aria-live="polite"></div><p id="clues"></p>
+<div class="ways">@ENTER@</div>
 <p class="subtle">[[Possible uses need independent checks of quality, permissions and demand.|تحتاج الاستخدامات المحتملة إلى تحقق مستقل من الجودة والتصاريح والطلب.]]</p>
 <details id="network" name="proof"><summary>[[Concrete and the two plants|الخرسانة والمصنعان]]</summary>
 <p id="take"></p><p id="change"></p></details>
-<details name="proof"><summary>[[How did the trial compare?|هل وافقت التجربة التوقعات؟]]</summary>
+<details name="proof"><summary>[[How did the trial compare? · Concrete|هل وافقت التجربة التوقعات؟ · الخرسانة]]</summary>
 <table id="ledger"><tbody></tbody></table>
 <p class="subtle">[[These percentages compare one fictional trial with its revised forecast. An independent reviewer must check the evidence.|تقارن النسب تجربة افتراضية واحدة بالتوقع المعدّل. يجب أن يراجع شخص مستقل الأدلة.]]</p></details>
 @NOTES@
 <details name="proof"><summary>[[Read the story|اقرأ القصة]]</summary><div id="transcript"></div></details>
-<div class="ways"><button class="primary close">[[Back to the story|العودة للقصة]]</button>@ENTER@</div>
+<div class="ways"><button class="primary close">[[Back to the story|العودة للقصة]]</button></div>
 </div></dialog>
 <noscript>[[CRR checks which materials fit a buyer’s requirements, compares costs for both sides and revises routes when capacity changes. Enable JavaScript for examples.|يفحص CRR مطابقة المواد لاحتياجات المشتري ويقارن التكاليف للطرفين ويراجع المسارات عند تغير السعة. فعّل جافاسكربت للأمثلة.]] @NOTES@</noscript>
 <script>
