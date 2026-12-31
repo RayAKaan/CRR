@@ -40,3 +40,11 @@ uv run --locked python -m scripts.invited_postgres serve --monitor
 Deny ingress first. Stop the monitor and the process. Preserve the failing revision, redacted evidence and a protected database snapshot. If a known compatible revision exists, start it against a restored isolated copy, invalidate old sessions and verify readiness, access boundaries and sample consistency before switching traffic. Phase 2 uses a separate SQLite launcher. Never point it at the PostgreSQL database or overwrite a newer database with a previous fixture. When no compatible rollback exists, leave access closed and restore only the previous verified public static artifact. Require a separate release decision before reopening.
 
 Record CI URLs, candidate and rollback IDs, operator sign-off, provider checks, observation report, approved latency and recovery budgets and actual measurements. None are implied by this procedure.
+
+## Engineering evidence
+
+The Windows rehearsal used Python 3.12.16, SQLite 3.53.1 and the locked project environment. Run Ruff check and format on src and tests, the CI mypy scope and git diff --check. The initial local run of the staging, study, account, journey and intake tests passed 42 with the PostgreSQL test deferred to CI. The follow-up staging and preview run passed 10 with the same deferral. TestClient emitted a deprecation warning. An in-process polling loop was used because the sandbox blocks Windows asyncio socket pairs.
+
+Edge checked 176 English and Arabic frames and 216 offline submissions without failures. The public build verified 12 files. Across 30 warm TestClient requests per route, local p95 was 17.63 ms for readiness, 21.46 ms for the English demo, 76.91 ms for Arabic, 19.45 ms for login and 19.45 ms for the workspace redirect. These timings exclude TLS, real authentication and rendering.
+
+The first Phase 3 CI run restored the database with PostgreSQL 16.16 tools but the new staging test rejected the research organization seeded by migration q8f9a0b1c2d3. The revised initializer verifies its exact ID, name and status, rejects other pre-existing data and refuses reseeding. Startup also rejects extra organizations, actors outside the preview and changes to the reserved organization. Check the current branch run for final CI results.

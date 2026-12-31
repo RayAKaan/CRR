@@ -4,11 +4,14 @@ from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import update
 from test_nazmak_release import ORIGIN
 from test_nazmak_release import configured as configured
 from test_postgres_foundation import postgres_engine as postgres_engine
 
 from crr import identity, nazmak
+from crr.knowledge_model import PLATFORM_ORG
+from crr.models import Organization
 from scripts import invited_postgres
 
 
@@ -63,3 +66,9 @@ def test_invited_round_trip(configured, postgres_engine, monkeypatch):
         with app.state.session_factory.begin() as db:
             identity.manage(db, *args, "revoke", "nazmak-admin")
         assert client.get(path).status_code == 303
+    with postgres_engine.begin() as conn:
+        conn.execute(
+            update(Organization).where(Organization.id == PLATFORM_ORG).values(name="Changed")
+        )
+    with pytest.raises(RuntimeError, match="platform organization"):
+        invited_postgres.open_app(postgres_engine)

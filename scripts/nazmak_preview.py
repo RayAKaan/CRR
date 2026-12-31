@@ -12,7 +12,8 @@ from sqlalchemy.engine import make_url
 
 from crr import accounts, identity, nazmak
 from crr.database import make_engine
-from crr.models import APIKey, Base, Membership, Organization
+from crr.knowledge_model import PLATFORM_ORG
+from crr.models import Actor, APIKey, Base, Membership, Organization
 from scripts.recipient_demo import demo, seed_discovery, workspace
 
 # Distinct from the development workspace. Never upgrade or rotate developer keys here.
@@ -55,14 +56,18 @@ def initialize():
 
 
 def check_database(engine, app):
+    org = app.state.catalogue_development_tenant
+    expected = {org}
     with engine.connect() as conn:
         if conn.dialect.name == "sqlite":
             if conn.exec_driver_sql("PRAGMA application_id").scalar() != MARKER:
                 raise RuntimeError("Expected a Nazmak preview fixture.")
         elif conn.dialect.name == "postgresql":
-            from scripts.invited_postgres import verify_schema
+            from scripts.invited_postgres import verify_platform, verify_schema
 
             verify_schema(conn)
+            verify_platform(conn)
+            expected.add(PLATFORM_ORG)
         else:
             raise RuntimeError("Unsupported preview database.")
         schema = inspect(conn)
@@ -71,11 +76,11 @@ def check_database(engine, app):
                 c["name"] for c in schema.get_columns(name)
             }:
                 raise RuntimeError("Preview schema mismatch. Prepare a new fixture.")
-    org = app.state.catalogue_development_tenant
     with app.state.session_factory() as db:
         if (
             db.scalar(select(APIKey.id).limit(1)) is not None
-            or db.scalars(select(Organization.id)).all() != [org]
+            or set(db.scalars(select(Organization.id))) != expected
+            or db.scalar(select(Actor.id).where(Actor.organization_id != org).limit(1)) is not None
             or not all(
                 identity.active(db, org, k) for k in ("nazmak-admin", "operator", "reviewer")
             )

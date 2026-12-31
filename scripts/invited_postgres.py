@@ -6,12 +6,13 @@ from datetime import UTC, datetime
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from sqlalchemy import inspect
+from sqlalchemy import inspect, select
 from sqlalchemy.engine import make_url
 
 from crr import nazmak
 from crr.database import make_engine
-from crr.models import Base
+from crr.knowledge_model import PLATFORM_ORG
+from crr.models import Base, Organization
 from scripts import nazmak_preview
 from scripts.recipient_demo import demo, seed_discovery, workspace
 
@@ -43,6 +44,15 @@ def verify_schema(conn):
         raise RuntimeError("This staging candidate targets PostgreSQL 16.")
 
 
+def verify_platform(conn):
+    # Migration q8f9a0b1c2d3 installs this reserved research owner.
+    row = conn.execute(
+        select(Organization.name, Organization.status).where(Organization.id == PLATFORM_ORG)
+    ).one_or_none()
+    if row != ("CRR platform research (source-attributed, unqualified)", "ACTIVE"):
+        raise RuntimeError("Unexpected platform organization.")
+
+
 def initialize(engine):
     # Seed only the dedicated empty schema. Never migrate or reseed on startup.
     with engine.begin() as conn:
@@ -51,8 +61,12 @@ def initialize(engine):
         if tables != set(Base.metadata.tables) | {"alembic_version"}:
             raise RuntimeError("Unexpected staging schema.")
         conn.exec_driver_sql("LOCK TABLE organizations IN ACCESS EXCLUSIVE MODE")
+        verify_platform(conn)
         for table in Base.metadata.tables.values():
-            if conn.execute(table.select().limit(1)).first() is not None:
+            query = table.select()
+            if table is Organization.__table__:
+                query = query.where(table.c.id != PLATFORM_ORG)
+            if conn.execute(query.limit(1)).first() is not None:
                 raise RuntimeError("Expected an empty staging database.")
         demo(conn, account_only=True)
 
