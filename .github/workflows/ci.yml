@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-26.04
@@ -73,7 +76,20 @@ jobs:
         env:
           CRR_DATABASE_URL: postgresql+psycopg://crr:crr@127.0.0.1:5432/crr_test
         run: uv run --locked --extra dev pytest tests/test_phase1_conformance_closure.py::test_postgresql_parallel_successor_creation_has_one_winner -q
+      - name: Verify PostgreSQL 16 recovery tools in the service container
+        env:
+          PG_SERVICE: ${{ job.services.postgres.id }}
+        run: |
+          for tool in pg_dump pg_restore; do
+            docker exec "$PG_SERVICE" "$tool" --version | tee /dev/stderr | grep -E 'PostgreSQL\) 16\.'
+          done
       - name: Verify isolated PostgreSQL integrity and recovery
         env:
+          CRR_PG_CONTAINER: ${{ job.services.postgres.id }}
           CRR_TEST_POSTGRES_URL: postgresql+psycopg://crr:crr@127.0.0.1:5432/crr_test
-        run: uv run --locked --extra dev pytest tests/test_postgres_foundation.py -q
+        run: |
+          uv run --locked --extra dev pytest -q \
+            tests/test_postgres_foundation.py \
+            tests/test_invited_postgres.py::test_invited_round_trip \
+            tests/test_cloud_durable.py \
+            tests/test_genesis_md018.py::test_budget_reservation_concurrent_atomic_on_postgres

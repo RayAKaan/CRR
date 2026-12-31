@@ -177,6 +177,9 @@ def render(
             t("Reconcile a trial", "مطابقة نتائج التجربة")
         }</a></p>'
     html += controls(t, source, plan, ref, quotes)
+    if baseline:
+        html += ui.watch_actions(t, baseline, view.report)
+    html += ui.route_map(t, view, baseline)
     html += ui.compare(t, view, baseline, original, previous)
     if event:
         html += archive(t, ar, event, Projection(source, report), db, p) + refresh(t, ref)

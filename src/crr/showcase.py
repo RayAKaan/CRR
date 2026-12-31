@@ -13,6 +13,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from crr.decision_case import CONCRETE, REFERENCE, percentage, road_case
+from crr.invited import examples
 from crr.network_api import example
 from crr.network_operations import revised
 from crr.network_planning import Network, alerts, solve
@@ -170,6 +171,7 @@ def story_facts() -> str:
             revised=allocations(story["updated"]),
         ),
         "output": str(Decimal(load["output_t"]).normalize()),
+        "samples": {name: slug for slug, name in examples().items()},
         "uses": story["uses"],
         "moisture": story["materials"]["demo-material-agriculture"]["moisture"],
         "moistureLimit": story["materials"]["demo-material-agriculture"]["limit"],

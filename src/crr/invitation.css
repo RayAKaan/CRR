@@ -19,3 +19,8 @@ aside em{font:inherit;color:var(--clay)}
 @media(min-width:801px){main{padding-top:7rem}}
 @media(max-width:800px){main{padding-top:var(--pad)}aside{height:clamp(97px,17svh,145px)}}
 @media(max-width:380px){header{gap:8px}header b{font-size:1.2rem}header a{padding-inline:12px}}
+
+main .trail{border-inline-start:3px solid var(--clay);padding-inline-start:14px;line-height:1.5}
+main details .pair a{padding:12px 16px;background:#e4eee8;border-radius:24px}
+main [aria-invalid=true]{border-color:var(--clay);border-width:2px}
+main form[aria-busy=true] button{box-shadow:inset 0 -3px #d88656}

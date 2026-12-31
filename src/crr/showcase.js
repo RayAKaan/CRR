@@ -136,6 +136,7 @@ const states={
 };
 function showUses(){
   const value=sample.value;
+  chooseGoal(goal);
   [...el('samples').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(value===examples[i])));
   el('uses').replaceChildren();
   for(const [use,result] of Object.entries(f.uses[value])){
@@ -281,11 +282,40 @@ const goals=[
    tr('The trial retained about '+pct(f.net)+' of the revised forecast. Check both parties’ records and fees before reporting a gain.',
       'حققت التجربة نحو '+pct(f.net)+' من التوقع المعدّل. راجع سجلات الطرفين والرسوم قبل إعلان المكسب.')]
 ];
-let goal=0;
+let goal=0,manual=false;
+const intents=['supply','source','cost',null,'quality',null];
+function decision(value,i){
+  const entries=Object.entries(f.uses[value]);
+  const [use,status]=entries.find(([,state])=>state==='INVESTIGATE')||
+    entries.find(([,state])=>state==='MISSING_INPUT')||entries[0]||[];
+  const name=tr(value,translations[value]||value);
+  const label=tr(use,translations[use]||use);
+  const next=!status ? tr('Try another material. No use matches this profile yet.','جرّب مادة أخرى. لم نجد استخدامًا مطابقًا بعد.')
+    :status==='CONFLICT'?tr('This use falls outside the limits. Check another input before pricing.',
+      'هذه المادة خارج حدود الاستخدام. افحص مادة أخرى قبل التسعير.')
+    :status==='MISSING_INPUT'?tr('Ask for the missing test before comparing offers.',
+      'اطلب نتيجة الفحص الناقصة قبل مقارنة العروض.')
+    :i===1?tr('Compare other inputs for this use against the same requirements.',
+      'قارن المواد الأخرى لهذا الاستخدام وفق المتطلبات نفسها.')
+    :i===2?tr('Compare transport and processing with the current cost. A material match alone cannot predict savings.',
+      'قارن النقل والمعالجة بالتكلفة الحالية. تطابق المادة وحده لا يحدد الوفر.')
+    :i===4?tr('Verify the batch test and permissions before accepting this material.',
+      'تحقّق من فحص الدفعة والتصاريح قبل قبول هذه المادة.')
+    :tr('Ask a buyer to confirm the specification and volume they can take.',
+      'اطلب من المشتري تأكيد المواصفات والكمية التي يستطيع استلامها.');
+  return [status?name+' · '+label:name,next]
+}
 function chooseGoal(i){
   goal=i;
   const [,time,title,answer]=goals[i];
+  const value=sample.value,slug=f.samples[value];
+  const specific=intents[i]&&(slug!=='construction'||i===1);
   const workspace=lab.querySelector('.ways a');
+  if(workspace?.hasAttribute('data-invited')){
+    const group=workspace.parentElement;
+    const anchor=intents[i]?el('clues'):el('jump');
+    if(anchor.nextElementSibling!==group)anchor.after(group)
+  }
   if(workspace){
     const target=new URL(workspace.href);
     target.searchParams.delete('start');target.searchParams.delete('network');
@@ -295,12 +325,20 @@ function chooseGoal(i){
       target.searchParams.delete('start');target.searchParams.delete('network');
       const targets=['road-sample-standard','need','road-sample-extra',
         arabic?'network_ar':'network_en','road-missing-standard','reviews'];
-      target.searchParams.set('destination',targets[i])
+      target.searchParams.set('destination',specific?intents[i]+'-'+slug:targets[i]);
+      workspace.textContent=i===3?tr('Open network plan','فتح خطة الشبكة'):
+        i===5?tr('Open reviews','فتح المراجعات'):
+        tr('Continue with ','متابعة مع ')+tr(value,translations[value]||value)
     }
     workspace.href=target.href
   }
   [...el('goals').children].forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
-  el('question').textContent=title;el('answer').textContent=answer;
+  const [heading,detail]=specific?decision(value,i):[title,answer];
+  el('question').textContent=heading;
+  el('answer').textContent=i===1&&value==='Date seeds'?answer:detail;
+  el('materialTitle').textContent=intents[i]?tr('What could it become?','ماذا يمكن أن تصبح؟'):
+    tr('Explore a separate material','استكشف مادة أخرى بشكل مستقل');
+  el('jump').firstChild.textContent=specific?tr('Watch the story example ','شاهد مثال القصة '):tr('Show in the story ','شاهد في القصة ');
   el('jump').onclick=()=>{
     playing=false;t=time;lab.close();paint();playback();rail.focus({preventScroll:true})
   }
@@ -308,8 +346,9 @@ function chooseGoal(i){
 goals.forEach(([label],i)=>{
   const b=document.createElement('button');b.textContent=label;
   b.onclick=()=>{
-    chooseGoal(i);lab.dataset.chosen='1';
-    if(i<2){sample.value=examples[i];showUses()}
+    goal=i;lab.dataset.chosen='1';
+    if(!manual&&i<2)sample.value=examples[i];
+    showUses()
   };
   el('goals').append(b)
 });
@@ -321,8 +360,8 @@ function explore(){
   }
   showUses();lab.showModal();lab.scrollTop=0;playback()
 }
-lab.onchange=()=>{lab.dataset.chosen='1'};
-el('samples').addEventListener('click',()=>{lab.dataset.chosen='1'});
+lab.onchange=()=>{manual=true;lab.dataset.chosen='1'};
+el('samples').addEventListener('click',()=>{manual=true;lab.dataset.chosen='1'});
 lab.querySelectorAll('.close').forEach(b=>b.onclick=()=>lab.close());
 lab.addEventListener('close',()=>{playback();if(document.activeElement===document.body)el('methods').focus({preventScroll:true})});
 lab.onclick=e=>{
@@ -344,8 +383,14 @@ if(/^#\d{1,3}-[01]-[01]-[0-5]-\d{1,2}$/.test(location.hash)){
   const [position,run,open,i,selected]=location.hash.slice(1).split('-').map(Number);
   t=clamp(position/10);playing=playing&&!!run&&t<end;openExample=!!open;
   if(open&&selected<sample.length){
-    chooseGoal(i);sample.selectedIndex=selected;lab.dataset.chosen='1'
+    manual=true;chooseGoal(i);sample.selectedIndex=selected;lab.dataset.chosen='1'
   }
+}
+const resume=new URLSearchParams(location.search).get('example')||'';
+for(const [title,slug] of Object.entries(f.samples)){
+  const i=intents.findIndex(intent=>intent&&resume===intent+'-'+slug);
+  if(i<0||location.hash)continue;
+  manual=true;sample.value=title;goal=i;lab.dataset.chosen='1';openExample=true;break
 }
 paint();
 if(openExample)explore();
