@@ -294,3 +294,107 @@ def compare(t, view, baseline=None, original=None, previous=None):
     }
     · {e(view.report["as_of"])}</p>"""
     return html
+
+
+def route_map(t, view, baseline=None):
+    """Render selected edges only. Each row belongs to a single quoted route."""
+    edges = view.selected
+    if not edges:
+        return f"<p>{
+            t(
+                'Review exclusions below before requesting revised quotes.',
+                'راجع أسباب الاستبعاد أدناه قبل طلب عروض محدثة.',
+            )
+        }</p>"
+    suppliers = {lot.material_id: lot.supplier for lot in view.plan.lots}
+    best = D(view.best["downside_sar"])
+    base = sum(D(row["base"]["joint_delta_sar"]) for row in edges)
+    html = f"""<section class="route-map"><h2>{t("Route map", "خريطة المسارات")}</h2>
+    <p>{t("Base gain", "المكسب الأساسي")} {cash(base)} · {t("Downside gain", "المكسب المتحفظ")} {
+        cash(best)
+    }
+    · {t("Change under stress", "التغير تحت الضغط")} {cash(best - base, True)}</p>"""
+    if baseline is not None:
+        change = best - D(baseline["downside_sar"])
+        html += f"<p>{t('Change from saved or comparison forecast', 'التغير عن التوقع المرجعي')} {
+            cash(change, True)
+        }</p>"
+        if change < 0:
+            html += f"<p>{
+                t(
+                    'Forecast fell. Check new terms and lost routes before reporting.',
+                    'انخفض التوقع. راجع الشروط المعدلة والمسارات المفقودة قبل تسجيل النتيجة.',
+                )
+            }</p>"
+    for row in sorted(edges, key=lambda r: D(r["adverse"]["joint_delta_sar"]), reverse=True):
+        nodes = [
+            (
+                t("Supply", "التوريد"),
+                " + ".join(suppliers[k] for k in row["lots"]),
+                e(row["base"]["input_t"]) + " t",
+            ),
+            (
+                t("Processor", "المعالج"),
+                row["processor"],
+                e(row["adverse"]["output_t"]) + " " + t("t usable", "طن قابل للاستخدام"),
+            ),
+            (
+                t("Buyer", "المشتري"),
+                row["buyer"],
+                t("Route gain", "مكسب المسار") + " " + cash(row["adverse"]["joint_delta_sar"]),
+            ),
+        ]
+        html += f"<article><h3><bdi>{e(row['id'])}</bdi></h3><ol>"
+        for label, name, detail in nodes:
+            html += (
+                f"<li><small>{label}</small><strong><bdi>{e(name)}</bdi></strong>"
+                f"<span>{detail}</span></li>"
+            )
+        html += "</ol></article>"
+    first = min(edges, key=lambda r: r["through"])
+    return (
+        html
+        + f"""<p>{t("First quote to recheck", "أول عرض يحتاج للمراجعة")} · <bdi>{
+            e(first["quote"])
+        }</bdi>
+        · {t("Valid through", "صالح حتى")} <bdi>{e(first["through"])}</bdi></p></section>"""
+    )
+
+
+def watch_actions(t, baseline, report):
+    from crr.network_planning import alerts
+
+    steps = {
+        "PLAN_CHANGED": t("Check which routes changed.", "راجع المسارات التي تغيرت."),
+        "VALUE_DOWN": t(
+            "Compare the lower gain with the saved terms.", "قارن المكسب المنخفض بالشروط المحفوظة."
+        ),
+        "BLOCKED": t(
+            "Resolve the exclusion before considering this route.",
+            "عالج سبب الاستبعاد قبل النظر في المسار.",
+        ),
+        "EXPIRING": t(
+            "Refresh this quote within seven days or before it expires.",
+            "جدد العرض خلال سبعة أيام أو قبل انتهائه.",
+        ),
+        "CAPACITY": t(
+            "Compare expansion cost with the extra value ceiling.",
+            "قارن تكلفة التوسع بالحد الأعلى للقيمة الإضافية.",
+        ),
+        "PROFILE_UNAVAILABLE": t(
+            "Check profile access and availability.", "تحقق من توفر الملف وصلاحية الوصول."
+        ),
+    }
+    items = []
+    for notice in alerts(baseline, report):
+        code, _, target = notice.partition(":")
+        label = f"<bdi>{e(target)}</bdi> · " if target else ""
+        items.append(f"<li>{label}{steps[code]}</li>")
+    if not items:
+        return (
+            f"<p>{t('No new flags in this comparison.', 'لا توجد تنبيهات جديدة في المقارنة.')}</p>"
+        )
+    return (
+        f"<details open><summary>{t('Plan checks', 'فحوصات الخطة')} · {len(items)}</summary>"
+        f"<ul>{''.join(items)}</ul></details>"
+    )

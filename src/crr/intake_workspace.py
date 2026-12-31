@@ -112,6 +112,12 @@ def start(need, values=None, error="", invalid="note"):
     other = ROOT if need else "/workspace/market"
     body = f"""<div class="intake"><section class="paper">
     {form}{describe(data)}
+    <p class="hint">{
+        t(
+            "Jev finds names and a quantity. Add Batch: and Site: on separate lines.",
+            "يستخرج Jev الأسماء والكمية. اكتب دفعة: وموقع: في سطرين منفصلين.",
+        )
+    }</p>
     <p class="hint">{t("For example", "مثال")} · {example(need)}</p>
     <details {"open" if data.name or data.amount or invalid == "amount" else ""}><summary>{
         t("Enter details by hand", "إدخال التفاصيل يدويًا")
@@ -249,16 +255,36 @@ def results(data, selected, records, now):
             'سيناريو يستند إلى الملف المحدد وأدلته. تأكد من الدفعة والفحوصات والتصاريح بشكل مستقل.',
         )
     }</p>"
-    for match in matches:
+    body += f"<small>{
+        t(
+            'Review order follows evidence readiness, then fewer conflicts and missing facts.',
+            'الأولوية لجاهزية الأدلة ثم لأقل عدد من التعارضات والنواقص. لا يُفترض سعر.',
+        )
+    }</small>"
+    for rank, match in enumerate(sorted(matches, key=service.evidence_order), 1):
         pair = index[match["material" if data.need else "application"]["record_id"]]
         status = {
             "INVESTIGATE": t("Worth investigating", "يستحق الدراسة"),
             "MISSING_INPUT": t("Check evidence", "تحقق من الأدلة"),
             "CONFLICT": t("Requirement conflict", "تعارض مع المتطلبات"),
         }[match["status"]]
-        body += f'<article class="paper"><strong>{status}</strong><h3>{
+        body += f'<article class="paper"><strong>{rank} · {status}</strong><h3>{
             journey.title(pair, data.sample)
         }</h3>'
+        action = {
+            "INVESTIGATE": t(
+                "Confirm capacity and obtain current terms.", "تحقق من السعة واطلب الشروط الحالية."
+            ),
+            "MISSING_INPUT": t(
+                "Collect the missing evidence before comparing costs.",
+                "اجمع الأدلة الناقصة قبل مقارنة التكاليف.",
+            ),
+            "CONFLICT": t(
+                "Resolve the conflicting specification before proceeding.",
+                "عالج تعارض المواصفات قبل المتابعة.",
+            ),
+        }[match["status"]]
+        body += f"<p>{action}</p>"
         for check in match["checks"]:
             rule = check["required"]
             sign = "≤" if rule["bound"] == "max" else "≥"
@@ -357,7 +383,9 @@ def conflict(db, p, record, form):
     return review(db, p, record, warning, 409, recovery=panel)
 
 
-def review(db, p, record, warning="", status=200, *, pending=None, invalid="", recovery=""):
+def review(
+    db, p, record, warning="", status=200, *, pending=None, invalid="", recovery="", advice=""
+):
     if record is None:
         return unavailable()
     data = Draft.model_validate(record.payload)
@@ -396,6 +424,24 @@ def review(db, p, record, warning="", status=200, *, pending=None, invalid="", r
             )
         }</p>'
     if selected and not pending:
+        if data.sample and can_ask(p):
+            from crr.intelligence.adapters.registry import LAYA_KEY
+
+            body += f"""<details class="paper" {"open" if advice else ""}><summary>{
+                t("Ask Jev about this example", "اسأل Jev عن هذا المثال")
+            }</summary>
+            <p>{
+                t(
+                    "Only the sample title goes to local Laya. Advice cannot change the ranking.",
+                    "يُرسل عنوان المثال فقط إلى Laya المحلي. لا تغير الاقتراحات الترتيب.",
+                )
+            }</p>
+            <form method="post" action="{ROOT}/draft?draft={record.id}">
+            {hidden("draft", record.id)}{hidden("version", record.version)}
+            <button name="advisor" value="{LAYA_KEY}">{
+                t("Check with Laya", "تحقق باستخدام Laya")
+            }</button></form>
+            <p role="status"><bdi>{e(advice)}</bdi></p></details>"""
         body += results(data, selected, records, now)
     stamp = hidden("version", record.version) + hidden("draft", record.id)
     body += f'<form class="paper" method="post" action="{ROOT}/draft?draft={record.id}">{stamp}'
@@ -529,6 +575,7 @@ def create(db, p, form):
             need=need,
             sample=sample,
             note=note,
+            **service.note_fields(note),
             name=name,
             amount=amount,
             unit=unit,
@@ -553,9 +600,17 @@ def create(db, p, form):
     return RedirectResponse(url(key), 303)
 
 
+def can_ask(p):
+    from crr.industrial_source_api import WRITE
+
+    return "admin:*" in p.scopes or (WRITE | {"intelligence:advise"}) <= set(p.scopes)
+
+
 def submit(request, db, p, form):
     if not allowed(p):
         return unavailable()
+    if "advisor" in form and not form.get("draft"):
+        return unavailable(403)
     if "draft" not in form and "draft" not in request.query_params:
         return create(db, p, form)
     key = form.get("draft", "")
@@ -566,6 +621,33 @@ def submit(request, db, p, form):
         return conflict(db, p, record, form)
     old = Draft.model_validate(record.payload)
     _, choices, _ = catalogue(db, p, old)
+    if "advisor" in form:
+        from crr.industrial_source_api import advisory_hint
+        from crr.intelligence.adapters.registry import LAYA_KEY
+
+        if not (
+            old.sample
+            and old.profile in choices
+            and can_ask(p)
+            and form["advisor"] == LAYA_KEY
+            and request.headers.get("origin") == str(request.base_url).rstrip("/")
+        ):
+            return unavailable(403)
+        task, question = (
+            ("inverse-discovery", "feedstock") if old.need else ("discovery-focus", "focus")
+        )
+        hint = advisory_hint(
+            request, db, p, LAYA_KEY, task, question, choices[old.profile][0].title
+        )
+        answer = (
+            t(
+                "No local suggestion. Review the evidence below.",
+                "لا يوجد اقتراح محلي. راجع الأدلة أدناه.",
+            )
+            if isinstance(hint, str)
+            else str(hint[0])
+        )
+        return review(db, p, record, advice=answer)
     ref = form.get("profile", "")
     if ref and ref not in choices:
         return unavailable()

@@ -165,6 +165,19 @@ def principal(request, db):
             return None
         org, actor = member.organization_id, member.actor_id
         scopes = (WRITE if member.role == "operator" else REVIEW) | {"demands:read"}
+        if (
+            provider.preview
+            and member.role == "operator"
+            and actor
+            and actor == getattr(request.app.state, "sample_advisor_actor", "")
+            and org == getattr(request.app.state, "catalogue_development_tenant", None)
+            and (request.method, request.url.path)
+            in {
+                ("GET", "/workspace/paths"),
+                ("POST", "/workspace/paths/draft"),
+            }
+        ):
+            scopes |= {"intelligence:advise"}
     else:
         key = db.scalar(select(APIKey).where(APIKey.secret_hash == ticket.binding))
         if (

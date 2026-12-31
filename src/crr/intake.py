@@ -176,3 +176,34 @@ def create_once(db, p, items, token):
             if load(db, p, keys[0]) is None:
                 raise
     return keys[0]
+
+
+def note_fields(note):
+    """Single explicit source values only. Keep ambiguous mentions for manual review."""
+    fields = {}
+    for key, label in (
+        ("batch", r"batch(?: id)?|lot(?: id)?|دفعة|رقم الدفعة"),
+        ("site", r"site|location|الموقع|موقع"),
+    ):
+        hits = re.findall(
+            rf"^(?:{label})[ \t]*[:：][ \t]*(.*)$",
+            "\n".join(line.strip() for line in note.splitlines()),
+            re.I | re.M,
+        )
+        if len(hits) == 1:
+            value = hits[0].strip()
+            if re.fullmatch(r"[\w][\w .-]{0,79}", value) and value.casefold() not in {
+                "unknown",
+                "غير معروف",
+                "none",
+            }:
+                fields[key] = value
+    return fields
+
+
+def evidence_order(item):
+    return (
+        {"INVESTIGATE": 0, "MISSING_INPUT": 1, "CONFLICT": 2}[item["status"]],
+        len(item["conflicts"]),
+        len(item["missing"]),
+    )

@@ -276,6 +276,8 @@ def frame(
             if view.preview
             else path in {"sources", "planner", "sections"}
         )
+        if view.preview and path == "market" and view.path in {ROOT + "/paths", ROOT + "/market"}:
+            more = False
         if more:
             secondary += link
             if selected:

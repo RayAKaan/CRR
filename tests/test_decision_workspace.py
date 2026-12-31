@@ -58,6 +58,8 @@ def test_actual_allocations_and_binding_limits(operator):
     c = operator
     page = c.get(NET)
     assert page.status_code == 200 and "Where the material goes" in page.text
+    assert "Route map" in page.text and "Change under stress" in page.text
+    assert "خريطة المسارات" in c.get(NET + "?ar=1").text
     net = api.example()
     report = solve(net, library(None, None, True)[0], DAY.date())
     expectation = Projection(net, report)
@@ -151,6 +153,8 @@ def test_two_role_trial_variance(operator):
     )
     assert c.post(PILOT, data=report).status_code == 303
     ledger = c.get(PILOT)
+    assert "Net vs forecast after costs" in ledger.text and "-568.00" in ledger.text
+    assert "Waiting for review" in ledger.text
     assert "Awaiting independent review" in ledger.text
     assert "1836 − 100 − 50 = 1686 SAR" in ledger.text and "-418.00" in ledger.text
     assert 'value="accept"' not in ledger.text

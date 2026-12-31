@@ -96,6 +96,11 @@ def configure(app, provider):
     )
     if not provider:
         return
+    # An administrator may designate one operator for the sample-only local advisor.
+    # This setting is ignored outside the invited synthetic catalogue.
+    app.state.sample_advisor_actor = (
+        os.getenv("CRR_SAMPLE_ADVISOR_ACTOR", "") if app.state.nazmak.preview else ""
+    )
     app.state.challenges = Challenges()
     app.include_router(router)
 

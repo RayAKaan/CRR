@@ -532,6 +532,11 @@ def _lead(row, index, allow, values, lot, prior=None):
     return body + "</article>"
 
 
+def recipient_order(row):
+    # Prioritize expiring leads within this page. Keep the original quote field indices.
+    return bool(row["blockers"]), len(row["blockers"]), datetime.fromisoformat(row["closes"])
+
+
 def _results(request, db, principal, lot, values, error=""):
     after = values.get("after") or None
     data = discovery.search(
@@ -593,7 +598,14 @@ def _results(request, db, principal, lot, values, error=""):
         if allow and invited.enabled(request)
         else {}
     )
-    for i, row in enumerate(data["results"]):
+    body += f"<p>{
+        tr(
+            'On this page, fewer blockers rank first, then earlier deadlines.',
+            'في هذه الصفحة تظهر المواقع الأقل عوائق ثم الأقرب انتهاءً.',
+        )
+    }</p>"
+    ordered = sorted(enumerate(data["results"]), key=lambda item: recipient_order(item[1]))
+    for rank, (i, row) in enumerate(ordered, 1):
         key = row["demand_id"], row["version"]
         prefix = f"q{i}_"
         if (
@@ -610,6 +622,7 @@ def _results(request, db, principal, lot, values, error=""):
                     "تم تحميل الشروط. تحقق من المبالغ والصلاحية قبل الإرسال.",
                 )
             }</p>'
+        body += f"<small>{tr('Review order', 'ترتيب المراجعة')} {rank}</small>"
         body += _lead(row, i, allow, values, lot, prior.get(key))
     if count and allow:
         body += f'<section class="card batch"><h2>{

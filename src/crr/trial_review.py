@@ -1,5 +1,7 @@
 """Reconcile only the facts explicitly shared in the existing two-role ledger."""
 
+from decimal import Decimal
+
 from crr import pilot_outcomes as pilot
 from crr.recipient_workspace import hidden
 from crr.review_ui import cash, metric, pair
@@ -27,10 +29,29 @@ def records(t, request, p, ledger, ref="", reason="", *, invalid=False):
         html += f'<p><a href="/workspace/network">{
             t("Review a network plan", "راجع خطة الشبكة")
         }</a></p>'
+    pending = sum(item["review"] is None for item in ledger["items"])
+    if pending:
+        html += f'<p role="status">{t("Waiting for review", "بانتظار المراجعة")} · {pending} — {
+            t("Excluded from accepted net.", "غير مشمولة في صافي المقبول.")
+        }</p>'
     for x in sorted(ledger["items"], key=lambda item: (item["ref"] != ref, bool(item["review"]))):
         v = x["summary"]
         inputs = x["inputs"]
         decision = x["review"]
+        difference = Decimal(v["net_sar"]) - Decimal(v["forecast_sar"])
+        follow_up = (
+            t(
+                "Check the participant split before repeating this trial.",
+                "راجع توزيع القيمة بين الأطراف قبل تكرار التجربة.",
+            )
+            if v["either_party_loses"]
+            else t(
+                "Check output, fees and review costs against the forecast.",
+                "قارن الناتج والرسوم وتكاليف المراجعة بالتوقع.",
+            )
+            if difference < 0
+            else t("Confirm the evidence and recorded costs.", "تحقق من الأدلة والتكاليف المسجلة.")
+        )
         state = t("Awaiting independent review", "بانتظار مراجعة مستقلة")
         if decision:
             state = (
@@ -41,6 +62,10 @@ def records(t, request, p, ledger, ref="", reason="", *, invalid=False):
         html += f"""<section><h3><bdi>{e(inputs["evidence"])}</bdi> · {
             t(*CHOICES[inputs["disposition"]])
         }</h3>
+        <p>{t("Net vs forecast after costs", "صافي الفرق عن التوقع بعد التكاليف")} · {
+            cash(difference, True)
+        }</p>
+        <p>{follow_up}</p>
         <div class="verdict"><h2>{state}</h2>
         <div class="twins">{
             metric(
