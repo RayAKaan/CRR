@@ -209,7 +209,7 @@ def test_synthetic_adapter_structured_output_validated():
 # --- Laya hardware blocker preserved ----------------------------------------
 
 
-def test_laya_load_fails_closed_with_recorded_blocker():
+def test_laya_load_fails_closed_with_recorded_blocker(monkeypatch):
     from crr.intelligence.adapters.laya import LayaAdapter
     from crr.intelligence.errors import ProviderDisabledError
 
@@ -217,13 +217,14 @@ def test_laya_load_fails_closed_with_recorded_blocker():
     spec = next(s for s in models.list_all() if s.provider_id == "laya-local")
     adapter = LayaAdapter(spec, tasks)
     mem = adapter.host_mem_total_kb()
-    if mem is not None and mem < LayaAdapter.REQUIRED_MEM_TOTAL_KB:
-        with pytest.raises(ProviderDisabledError) as excinfo:
-            adapter.load()
-        assert "BLOCKED" in str(excinfo.value)
-        assert str(mem) in str(excinfo.value)
-    else:
-        pytest.skip("host has sufficient memory; blocker path not exercisable here")
+    if mem is None or mem >= LayaAdapter.REQUIRED_MEM_TOTAL_KB:
+        # Exercise the boundary on large runners without loading a model.
+        mem = LayaAdapter.REQUIRED_MEM_TOTAL_KB - 1
+        monkeypatch.setattr(adapter, "host_mem_total_kb", lambda: mem)
+    with pytest.raises(ProviderDisabledError) as excinfo:
+        adapter.load()
+    assert "BLOCKED" in str(excinfo.value)
+    assert str(mem) in str(excinfo.value)
 
 
 # --- durable execution + budgets ----------------------------------------------

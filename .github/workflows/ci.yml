@@ -87,4 +87,9 @@ jobs:
         env:
           CRR_PG_CONTAINER: ${{ job.services.postgres.id }}
           CRR_TEST_POSTGRES_URL: postgresql+psycopg://crr:crr@127.0.0.1:5432/crr_test
-        run: uv run --locked --extra dev pytest tests/test_postgres_foundation.py tests/test_invited_postgres.py -q
+        run: |
+          uv run --locked --extra dev pytest -q \
+            tests/test_postgres_foundation.py \
+            tests/test_invited_postgres.py::test_invited_round_trip \
+            tests/test_cloud_durable.py \
+            tests/test_genesis_md018.py::test_budget_reservation_concurrent_atomic_on_postgres
